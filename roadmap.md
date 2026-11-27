@@ -1,0 +1,21 @@
+# Redesign homepage BoostUp
+
+- [x] Zlepšit čitelnost drobných popisků, sjednotit obrysy všech karet na 2 px a zvýraznění balení podle příchutí; ceny a funkce zachovány, kontrola na počítači i mobilu.
+
+- [x] Zesílit obrysy dlaždic obou sekcí a Vojtovy fotografie; odstranit linky z benefitů, zachovat jednodušší limetkový styl; ověřeno na počítači i mobilu, detaily složení fungují.
+
+- [x] Aktuální úprava: sjednocené zaoblení karet a fotografií, tenké zelené obrysy a Vojtova fotografie podle předlohy; obsah, layout i pozice stínů zachovány, ověřeno na počítači i mobilu.
+
+- [x] Aktuální úprava: růžová lahvička s limetkovým kruhem, větší technický náčrt, karty vrstev s rozkliknutím detailu a odstranění běžícího pásu; ověřeno na počítači i mobilu.
+
+- [x] Opravit samovolné sjíždění stránky k fotkám; zachovat vzhled galerie, šipky i ostatní sekce.
+- [x] 1. Nové světlé barvy, ručně psané popisky a jemný „lift“ efekt (připraveno, zatím nepoužito).
+- [x] 2. Výběr příchutí a nákup přesunut hned pod úvod.
+- [x] 3. Světlejší úvod — krémové pozadí, nové texty, oddělená lahvička, ručně psané poznámky.
+- [x] 4. Scrollovací příběh (Benefits + Inside) ve světlém stylu.
+- [ ] 5. Zakladatel + Mendelova univerzita — citát doplněn z textu od Anny; fotky jako vodorovný pruh pod textem (samopřepínání + šipky); kolečko za lahví v úvodu vrácené na původní velikost a střed; čeká na fotku zakladatele a přesné znění spolupráce s Mendelovou univerzitou.
+- [ ] 6. Recenze a Instagram Reels — čeká na skutečné recenze a odkazy.
+- [ ] 7. Graf energie — čeká na data/obrázek ze starého webu se zdrojem.
+- [ ] 8. Doladění FAQ, závěrečné výzvy a lift efektů.
+- [ ] 9. Botanická scéna — čeká na fotky lístků a surovin.
+- Pokladna (/pokladna) je jen náhled — odeslání objednávky čeká na napojení e-shopu; cena Zásilkovny čeká na uživatelku

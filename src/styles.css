@@ -1,0 +1,283 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * BoostUp design system — derived from the brand manual (v2).
+ * Primary: Dark Green 60 %, Light Green (lime) 20 %, Off White (cream) 20 %.
+ * Extended: Orange, Wine, Blush — used for flavour theming.
+ * Type: Sora (titles ExtraBold, body Regular).
+ */
+
+@theme inline {
+  --font-sans: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-hand: "Caveat", ui-serif, cursive;
+
+  --color-surface-light: var(--surface-light);
+  --color-surface-paper: var(--surface-paper);
+
+  --radius-card: 1.25rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+
+  --color-forest: var(--forest);
+  --color-forest-deep: var(--forest-deep);
+  --color-lime: var(--lime);
+  --color-cream: var(--cream);
+  --color-ember: var(--ember);
+  --color-wine: var(--wine);
+  --color-blush: var(--blush);
+  --color-tag-blue: var(--tag-blue);
+  --color-tag-red: var(--tag-red);
+  --color-ink: var(--ink);
+
+  --color-flavor-bg: var(--flavor-bg);
+  --color-flavor-fg: var(--flavor-fg);
+  --color-flavor-accent: var(--flavor-accent);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 1.25rem;
+
+  /* Brand palette (manual HEX → oklch) */
+  --forest: oklch(0.42 0.075 134); /* #3A572C */
+  --forest-deep: oklch(0.3 0.06 134);
+  --lime: oklch(0.88 0.15 110); /* #DEE16B */
+  --cream: oklch(0.985 0.04 100); /* #FFF9DC */
+  --ember: oklch(0.63 0.16 45); /* #D56737 */
+  --wine: oklch(0.36 0.12 10); /* #74172D */
+  --blush: oklch(0.86 0.07 35); /* #F8BEB1 */
+  --tag-blue: oklch(0.45 0.2 264);
+  --tag-red: oklch(0.56 0.21 27);
+  --ink: oklch(0.2 0.03 134);
+
+  /* Flavour theming defaults (overridden per flavour) */
+  --flavor-bg: var(--forest);
+  --flavor-fg: var(--cream);
+  --flavor-accent: var(--lime);
+
+  --background: var(--cream);
+  --foreground: var(--forest-deep);
+  --card: oklch(1 0.02 100);
+  --card-foreground: var(--forest-deep);
+  --popover: var(--cream);
+  --popover-foreground: var(--forest-deep);
+  --primary: var(--forest);
+  --primary-foreground: var(--cream);
+  --secondary: var(--lime);
+  --secondary-foreground: var(--forest-deep);
+  --muted: oklch(0.95 0.04 105);
+  --muted-foreground: oklch(0.45 0.04 134);
+  --accent: var(--lime);
+  --accent-foreground: var(--forest-deep);
+  --destructive: var(--wine);
+  --destructive-foreground: var(--cream);
+  --border: oklch(0.42 0.075 134 / 18%);
+  --input: oklch(0.42 0.075 134 / 25%);
+  --ring: var(--forest);
+
+  --sidebar: var(--cream);
+  --sidebar-foreground: var(--forest-deep);
+  --sidebar-primary: var(--forest);
+  --sidebar-primary-foreground: var(--cream);
+  --sidebar-accent: var(--lime);
+  --sidebar-accent-foreground: var(--forest-deep);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--forest);
+
+  --shadow-bottle: drop-shadow(0 40px 50px oklch(0.15 0.04 134 / 45%));
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Light redesign surfaces (new tokens; existing ones untouched) */
+  --surface-light: var(--cream);
+  --surface-paper: oklch(0.965 0.035 100);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Subtle bounce/lift on hover — additive, opt-in */
+@utility hover-lift {
+  transition: transform 0.45s var(--ease-bounce);
+  &:hover {
+    transform: translateY(-4px);
+  }
+}
+
+/* Handwritten-style annotation label */
+@utility annotation {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+}
+
+/* Logo rendered from the original artwork as a mask, so its colour follows the brand pairings */
+@utility logo-mask {
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  mask-position: left center;
+}
+
+@utility bottle-shadow {
+  filter: var(--shadow-bottle);
+}
+
+@utility flavor-surface {
+  background-color: var(--flavor-bg);
+  color: var(--flavor-fg);
+  transition:
+    background-color 0.9s var(--ease-brand),
+    color 0.9s var(--ease-brand);
+}
+
+/* Organic leaf stripes motif (manual: "tmavě zelené proužky, oválné prvky") */
+@utility leaf-pattern {
+  background-image:
+    radial-gradient(ellipse 60% 120% at 110% 50%, color-mix(in oklab, currentColor 8%, transparent) 40%, transparent 41%),
+    radial-gradient(ellipse 50% 110% at -10% 40%, color-mix(in oklab, currentColor 6%, transparent) 40%, transparent 41%);
+}
+
+@utility tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@utility display-xl {
+  font-size: clamp(3rem, 9vw, 8.5rem);
+}
+@utility display-lg {
+  font-size: clamp(2.4rem, 7vw, 6.5rem);
+}
+@utility display-md {
+  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
+  line-height: 1.02;
+}
+/* Card / tile titles across the site */
+@utility title-card {
+  font-size: 1.25rem;
+  line-height: 1.15;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Hand-drawn tag outline (irregular radii + ink border) */
+@utility hand-tag {
+  border: 2px solid var(--forest-deep, currentColor);
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  box-shadow: 3px 4px 0 0 color-mix(in oklab, var(--forest-deep, black) 70%, transparent);
+}
+
+/* Hand-drawn underline: one marker stroke per wrapped line.
+   Stroked (not filled) so the thickness stays identical on short and long lines.
+   Needs line-height >= ~1.9em so each stroke lands in the gap below its line. */
+@utility underline-hand {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-bottom: 0.85em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 20' preserveAspectRatio='none'%3E%3Cpath d='M6 13.5C60 10 110 12 160 11C210 10 250 12.5 294 10.5' fill='none' stroke='%23D56737' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M28 13.2C70 10.6 112 12.4 156 11.6' fill='none' stroke='%23D56737' stroke-width='4.6' stroke-linecap='round'/%3E%3Cellipse cx='8' cy='13.4' rx='6.5' ry='3.6' fill='%23D56737'/%3E%3Cpath d='M272 11.8C282 10.6 292 9.4 299 8C293 9.4 283 11 272 11.2Z' fill='%23D56737'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0 calc(100% - 0.12em);
+  background-size: 100% 0.62em;
+}
+
+/* "Leads somewhere" CTA: colour sweep fills from the left, arrow nudges forward. */
+.cta-lead { position: relative; isolation: isolate; overflow: hidden; }
+.cta-lead::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--ease-bounce, ease);
+}
+.cta-lead-lime::before { background: var(--lime); }
+.cta-lead-forest::before { background: var(--forest); }
+.cta-lead-ember::before { background: var(--ember); }
+.cta-lead-ember:hover:not(:disabled) { color: var(--cream); border-color: var(--ember); }
+.cta-lead:hover:not(:disabled)::before { transform: scaleX(1); }
+.cta-lead-lime:hover:not(:disabled) { color: var(--forest-deep); }
+.cta-lead-forest:hover:not(:disabled) { color: var(--cream); }
+.cta-lead svg:last-child { transition: transform 0.35s ease; }
+.cta-lead:hover svg:last-child { transform: translateX(4px) rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) { .cta-lead::before, .cta-lead svg { transition: none; } }
+
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
