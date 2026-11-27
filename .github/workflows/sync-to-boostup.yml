@@ -1,0 +1,32 @@
+name: Sync main to boostup-energy-brew (lovable-final)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: sync-lovable-final
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    if: github.repository == 'Anna-boostup/pixel-perfect-picture-6829'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push to boostup-energy-brew (lovable-final)
+        env:
+          SYNC_BOOSTUP_TOKEN: ${{ secrets.SYNC_BOOSTUP_TOKEN }}
+        run: |
+          if [ -z "$SYNC_BOOSTUP_TOKEN" ]; then
+            echo "Chybí secret SYNC_BOOSTUP_TOKEN!"
+            exit 1
+          fi
+          git push --force "https://x-access-token:${SYNC_BOOSTUP_TOKEN}@github.com/Anna-boostup/boostup-energy-brew.git" HEAD:refs/heads/lovable-final
