@@ -154,7 +154,7 @@ export function Benefits() {
         <p className="mt-7 max-w-md text-lg text-forest-deep/80">
           Funkční 60ml shot pro chvíle, kdy chceš zůstat v tempu a dokončit, co máš rozdělané.
         </p>
-        <p className="mt-6 text-sm text-forest/70">Ilustrační situace · ukázkové citace</p>
+        <p className="mt-6 text-sm text-forest-deep/80">Ilustrační situace · ukázkové citace</p>
         <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {MOMENTS.map((m, k) => (
             <li key={m.title} className="min-w-0">
@@ -171,19 +171,19 @@ export function Benefits() {
                     <p className="mt-3 text-base font-semibold leading-snug text-forest-deep">
                       {m.quote}
                     </p>
-                    <p className="mt-3 text-sm text-forest-deep/70">— {m.who}</p>
+                    <p className="mt-3 text-sm text-forest-deep/85">— {m.who}</p>
                   </figcaption>
                 </figure>
               ) : (
                 <div className="flex h-full min-h-[280px] flex-col rounded-card border-2 border-forest bg-bu-cream p-5 lg:min-h-[370px]">
-                  <span className="text-sm font-semibold text-forest/70">
+                  <span className="text-sm font-semibold text-forest-deep/80">
                     0{k + 1} · Kdy sáhnout po shotu
                   </span>
                   <h3 className="title-card mt-6 text-forest">{m.title}</h3>
                   <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">
                     {m.quote}
                   </p>
-                  <p className="mt-3 text-sm text-forest-deep/70">— {m.who}</p>
+                  <p className="mt-3 text-sm text-forest-deep/80">— {m.who}</p>
                 </div>
               )}
             </li>

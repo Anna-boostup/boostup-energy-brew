@@ -65,6 +65,7 @@ describe('totalBottles', () => {
     });
     it('počítá mix konfiguraci (součet příchutí × množství)', () => {
         expect(totalBottles([{ mixConfiguration: { lemon: 2, red: 1, silky: 0 }, quantity: 2 }])).toBe(6);
+        expect(totalBottles([{ mixConfiguration: { ginger: 3, apple: 3, currant: 3, berry: 3 }, quantity: 2 }])).toBe(24);
     });
     it('padá zpět na quantity bez sku i mixu', () => {
         expect(totalBottles([{ quantity: 4 }])).toBe(4);
@@ -218,6 +219,14 @@ describe('computeRequiredStock', () => {
     });
     it('mix konfigurace (součet příchutí × množství)', () => {
         expect(computeRequiredStock([{ mixConfiguration: { lemon: 1, red: 2, silky: 0 }, quantity: 3 }])).toEqual({ lemon: 3, red: 6, silky: 0 });
+        expect(computeRequiredStock([{ sku: 'ginger-12', quantity: 1 }, { mixConfiguration: { apple: 2, berry: 1 }, quantity: 2 }])).toEqual({
+            lemon: 0,
+            red: 0,
+            silky: 0,
+            ginger: 12,
+            apple: 4,
+            berry: 2,
+        });
     });
     it('SKU bez rozpoznané příchuti se ignoruje', () => {
         expect(computeRequiredStock([{ sku: 'MERCH-TSHIRT-1', quantity: 5 }])).toEqual({ lemon: 0, red: 0, silky: 0 });

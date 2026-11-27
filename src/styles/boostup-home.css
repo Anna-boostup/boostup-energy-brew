@@ -16,16 +16,21 @@
   --flavor-accent: var(--bu-lime);
 }
 
-.boostup-v2 {
+html:has(.boostup-v2) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
+div:where(.boostup-v2) {
   background-color: var(--bu-cream);
   color: var(--bu-forest-deep);
   font-family: "Sora", "Poppins", ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.5;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
 }
 
-.boostup-v2 h1,
-.boostup-v2 h2,
-.boostup-v2 h3 {
+:is(h1, h2, h3):where(.boostup-v2 *) {
   font-family: "Sora", "Poppins", ui-sans-serif, system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: 0;
@@ -33,14 +38,14 @@
   text-transform: uppercase;
 }
 
-.boostup-v2 .bu-hover-lift {
+:where(.boostup-v2 .bu-hover-lift) {
   transition: transform 0.45s var(--bu-ease-bounce);
 }
-.boostup-v2 .bu-hover-lift:hover {
+:where(.boostup-v2 .bu-hover-lift):hover {
   transform: translateY(-4px);
 }
 
-.boostup-v2 .annotation {
+:where(.boostup-v2 .annotation) {
   font-family: "Caveat", ui-serif, cursive;
   font-weight: 700;
   font-size: 1.35rem;
@@ -49,7 +54,7 @@
   text-transform: none;
 }
 
-.boostup-v2 .logo-mask {
+:where(.boostup-v2 .logo-mask) {
   background-color: currentColor;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
@@ -59,11 +64,11 @@
   mask-position: left center;
 }
 
-.boostup-v2 .bottle-shadow {
+:where(.boostup-v2 .bottle-shadow) {
   filter: var(--bu-shadow-bottle);
 }
 
-.boostup-v2 .flavor-surface {
+:where(.boostup-v2 .flavor-surface) {
   background-color: var(--flavor-bg);
   color: var(--flavor-fg);
   transition:
@@ -71,7 +76,7 @@
     color 0.9s var(--bu-ease-brand);
 }
 
-.boostup-v2 .tag {
+:where(.boostup-v2 .tag) {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -85,20 +90,20 @@
   text-transform: uppercase;
 }
 
-.boostup-v2 .display-xl {
+:where(.boostup-v2 .display-xl) {
   font-size: clamp(3rem, 9vw, 8.5rem);
 }
 
-.boostup-v2 .display-lg {
+:where(.boostup-v2 .display-lg) {
   font-size: clamp(2.4rem, 7vw, 6.5rem);
 }
 
-.boostup-v2 .display-md {
+:where(.boostup-v2 .display-md) {
   font-size: clamp(2.25rem, 4.2vw, 3.25rem);
   line-height: 1.02;
 }
 
-.boostup-v2 .title-card {
+:where(.boostup-v2 .title-card) {
   font-size: 1.25rem;
   line-height: 1.15;
   font-weight: 800;
@@ -156,17 +161,8 @@
 @media (prefers-reduced-motion: reduce) {
   .cta-lead::before,
   .cta-lead svg,
-  .boostup-v2 .bu-hover-lift,
-  .boostup-v2 .flavor-surface {
+  .bu-hover-lift,
+  .flavor-surface {
     transition: none !important;
-  }
-}
-
-@keyframes bu-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
   }
 }

@@ -171,7 +171,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
                 exit={reducedMotion ? { opacity: 0 } : { y: -20, opacity: 0 }}
                 transition={{ duration: reducedMotion ? 0.01 : 0.45, ease: EXPO_OUT }}
               >
-                <h3 className="display-md">{mix ? "Mix příchutí" : flavor.name}</h3>
+                <h2 className="display-md">{mix ? "Mix příchutí" : flavor.name}</h2>
                 <p className="mt-1 text-lg font-semibold opacity-80">
                   {mix ? "Namíchej si vlastní kombinaci" : flavor.subtitleCz}
                 </p>
@@ -313,7 +313,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
                       )}
                     >
                       {p.freeShipping && (
-                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ember px-1.5 py-0.5 text-xs font-extrabold uppercase tracking-normal text-bu-cream">
+                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#C43B16] px-1.5 py-0.5 text-xs font-extrabold uppercase tracking-normal text-bu-cream">
                           Doprava zdarma
                         </span>
                       )}
@@ -334,10 +334,14 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
               </div>
 
               <p className="mt-5 text-lg font-extrabold text-forest">Možnosti nákupu:</p>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-sm font-semibold">
+              <div
+                role="radiogroup"
+                aria-label="Možnosti nákupu"
+                className="mt-2 grid grid-cols-2 gap-2 text-sm font-semibold"
+              >
                 {[
-                  { v: false, l: "Jednorázově" },
-                  { v: true, l: "Předplatné" },
+                  { v: false, l: "Jednorázově", testId: "purchase-type-onetime" },
+                  { v: true, l: "Předplatné", testId: "purchase-type-subscription" },
                 ].map((o) => {
                   const on = subscription === o.v;
                   return (
@@ -345,6 +349,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
                       type="button"
                       variant="ghost"
                       key={o.l}
+                      data-testid={o.testId}
                       role="radio"
                       aria-checked={on}
                       onClick={() => setSubscription(o.v)}

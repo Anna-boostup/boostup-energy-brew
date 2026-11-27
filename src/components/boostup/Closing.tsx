@@ -281,7 +281,7 @@ export function Footer() {
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-bu-cream/15 py-7 text-xs leading-relaxed text-bu-cream/80">
           <p>© {new Date().getFullYear()} BoostUp Supplements s.r.o. Všechna práva vyhrazena.</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <span className="font-mono text-[11px] uppercase tracking-widest text-bu-cream/50">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-bu-cream/75">
               v{typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "dev"}
               {typeof __COMMIT_SHA__ !== "undefined" ? " · " + __COMMIT_SHA__ : ""}
             </span>

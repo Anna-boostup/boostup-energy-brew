@@ -146,7 +146,7 @@ export function HeroStory() {
                 <Leaf className="size-3.5" />
               </span>
             </div>
-            <h3 className="title-card mt-8 text-forest">{item.q}</h3>
+            <h2 className="title-card mt-8 text-forest">{item.q}</h2>
             <p className="mt-2 text-base leading-snug text-forest">{item.a}</p>
           </motion.li>
         ))}

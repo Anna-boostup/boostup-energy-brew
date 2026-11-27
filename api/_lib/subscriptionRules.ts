@@ -37,7 +37,11 @@ export function totalBottles(items: any[] | null | undefined): number {
     for (const it of (items || [])) {
         const qty = Number(it?.quantity) || 0;
         if (it?.mixConfiguration) {
-            n += ((Number(it.mixConfiguration.lemon) || 0) + (Number(it.mixConfiguration.red) || 0) + (Number(it.mixConfiguration.silky) || 0)) * qty;
+            const mixSum = Object.values(it.mixConfiguration).reduce<number>(
+                (sum, val) => sum + (Number(val) || 0),
+                0,
+            );
+            n += mixSum * qty;
         } else if (it?.sku) {
             const parts = String(it.sku).split('-');
             const pack = parseInt(parts[parts.length - 1]) || 1;
@@ -124,22 +128,29 @@ export function isRenewalProcessed(lastInvoiceId?: string | null, invoiceId?: st
     return !!lastInvoiceId && !!invoiceId && lastInvoiceId === invoiceId;
 }
 
+const KNOWN_SUBSCRIPTION_FLAVORS = ['ginger', 'apple', 'currant', 'berry', 'lemon', 'red', 'silky'] as const;
+
 /** Potřebný sklad (lahvičky po příchutích) z položek objednávky/předplatného. */
 export function computeRequiredStock(items: any[] | null | undefined): Record<string, number> {
     const req: Record<string, number> = { lemon: 0, red: 0, silky: 0 };
     for (const item of (items || [])) {
         const qty = Number(item?.quantity) || 0;
         if (item?.mixConfiguration) {
-            req.lemon += (Number(item.mixConfiguration.lemon) || 0) * qty;
-            req.red += (Number(item.mixConfiguration.red) || 0) * qty;
-            req.silky += (Number(item.mixConfiguration.silky) || 0) * qty;
+            for (const [key, val] of Object.entries(item.mixConfiguration)) {
+                const count = (Number(val) || 0) * qty;
+                if (count > 0) {
+                    req[key] = (req[key] || 0) + count;
+                }
+            }
         } else if (item?.sku) {
             const skuStr = String(item.sku);
             const parts = skuStr.split('-');
             const pack = parseInt(parts[parts.length - 1]) || 1;
             const low = skuStr.toLowerCase();
-            const flavor = low.includes('lemon') ? 'lemon' : low.includes('red') ? 'red' : low.includes('silky') ? 'silky' : null;
-            if (flavor) req[flavor] += qty * pack;
+            const flavor = KNOWN_SUBSCRIPTION_FLAVORS.find((k) => low.includes(k)) || null;
+            if (flavor && qty * pack > 0) {
+                req[flavor] = (req[flavor] || 0) + qty * pack;
+            }
         }
     }
     return req;

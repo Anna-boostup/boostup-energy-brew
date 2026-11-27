@@ -83,7 +83,7 @@ export function PhotoGalleryFrame({ className }: { className?: string }) {
 
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 lg:px-8">
         <span
-          className="font-semibold tabular-nums tracking-widest text-forest/70"
+          className="font-semibold tabular-nums tracking-widest text-forest-deep/80"
           aria-live="polite"
         >
           {String(i + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
