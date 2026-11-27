@@ -36,8 +36,96 @@
   ],
   "rewrites": [
     {
+      "source": "/api/ares",
+      "destination": "/api/edge-router?__route=ares"
+    },
+    {
+      "source": "/api/subscription-admin",
+      "destination": "/api/edge-router?__route=subscription-admin"
+    },
+    {
+      "source": "/api/subscription-cancel-public",
+      "destination": "/api/edge-router?__route=subscription-cancel-public"
+    },
+    {
+      "source": "/api/subscription-manage",
+      "destination": "/api/edge-router?__route=subscription-manage"
+    },
+    {
+      "source": "/api/sync-payments",
+      "destination": "/api/edge-router?__route=sync-payments"
+    },
+    {
+      "source": "/api/github-to-slack",
+      "destination": "/api/edge-router?__route=github-to-slack"
+    },
+    {
+      "source": "/api/vercel-to-slack",
+      "destination": "/api/edge-router?__route=vercel-to-slack"
+    },
+    {
+      "source": "/api/create-packeta-packet",
+      "destination": "/api/packeta-router?__route=create-packeta-packet"
+    },
+    {
+      "source": "/api/get-packeta-label",
+      "destination": "/api/packeta-router?__route=get-packeta-label"
+    },
+    {
+      "source": "/api/get-bulk-packeta-labels",
+      "destination": "/api/packeta-router?__route=get-bulk-packeta-labels"
+    },
+    {
+      "source": "/api/sync-packeta-status",
+      "destination": "/api/packeta-router?__route=sync-packeta-status"
+    },
+    {
+      "source": "/api/inbound-email",
+      "destination": "/api/comms-router?__route=inbound-email"
+    },
+    {
+      "source": "/api/send-reply",
+      "destination": "/api/comms-router?__route=send-reply"
+    },
+    {
+      "source": "/api/unsubscribe",
+      "destination": "/api/comms-router?__route=unsubscribe"
+    },
+    {
+      "source": "/api/abandoned-cart",
+      "destination": "/api/comms-router?__route=abandoned-cart"
+    },
+    {
+      "source": "/api/cron-abandoned-carts",
+      "destination": "/api/comms-router?__route=cron-abandoned-carts"
+    },
+    {
+      "source": "/api/cron-monthly-report",
+      "destination": "/api/comms-router?__route=cron-monthly-report"
+    },
+    {
+      "source": "/api/generate-invoice",
+      "destination": "/api/docs-router?__route=generate-invoice"
+    },
+    {
+      "source": "/api/money-s3-export",
+      "destination": "/api/docs-router?__route=money-s3-export"
+    },
+    {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap.xml"
+      "destination": "/api/docs-router?__route=sitemap.xml"
+    },
+    {
+      "source": "/api/sitemap.xml",
+      "destination": "/api/docs-router?__route=sitemap.xml"
+    },
+    {
+      "source": "/api/feed-google",
+      "destination": "/api/docs-router?__route=feed-google"
+    },
+    {
+      "source": "/api/feed-heureka",
+      "destination": "/api/docs-router?__route=feed-heureka"
     },
     {
       "source": "/((?!api/).*)",
