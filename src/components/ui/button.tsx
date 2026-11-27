@@ -21,6 +21,12 @@ const buttonVariants = cva(
         "flavor-lemon": "border-lime bg-lime/10 text-lime-dark hover:bg-lime hover:text-foreground",
         "flavor-red": "border-terracotta bg-terracotta/10 text-terracotta-dark hover:bg-terracotta hover:text-primary-foreground",
         "flavor-green": "border-olive bg-olive/10 text-olive-light hover:bg-olive hover:text-primary-foreground",
+        "bu-lime":
+          "cta-lead cta-lead-ember !rounded-full border-2 border-forest-deep bg-bu-lime text-forest-deep font-bold hover:-translate-y-0.5 transition-all duration-300 shadow-none",
+        forest:
+          "cta-lead cta-lead-ember !rounded-full border-2 border-forest-deep bg-forest text-bu-cream font-bold hover:-translate-y-0.5 transition-all duration-300 shadow-none",
+        ghostLight:
+          "!rounded-full border-2 border-current bg-transparent font-semibold hover:bg-bu-cream hover:text-forest-deep hover:border-bu-cream transition-all duration-300",
       },
       size: {
         default: "h-10 px-4 py-2",

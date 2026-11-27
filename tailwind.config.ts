@@ -85,8 +85,22 @@ export default {
           DEFAULT: "hsl(var(--orange))",
           dark: "hsl(var(--orange-dark))",
         },
+        // Redesign homepage v2 brand palette (non-colliding)
+        forest: {
+          DEFAULT: "#3A572C",
+          deep: "#1F3516",
+        },
+        ember: "#D56737",
+        wine: "#74172D",
+        blush: "#F8BEB1",
+        "bu-lime": "#DEE16B",
+        "bu-cream": "#FFF9DC",
+        "flavor-bg": "var(--flavor-bg)",
+        "flavor-fg": "var(--flavor-fg)",
+        "flavor-accent": "var(--flavor-accent)",
       },
       borderRadius: {
+        card: "1.25rem",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

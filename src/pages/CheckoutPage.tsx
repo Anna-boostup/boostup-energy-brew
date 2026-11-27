@@ -32,12 +32,24 @@ import bottleRed from "@/assets/bottle-red.webp";
 import bottleSilky from "@/assets/bottle-silky.webp";
 const bottlesHero = "/hero-vse.webp";
 
+const KNOWN_FLAVOR_KEYS = ['ginger', 'apple', 'currant', 'berry', 'lemon', 'red', 'silky'] as const;
+
+const resolveFlavorKey = (raw?: string | null): string | null => {
+  if (!raw) return null;
+  const lower = raw.toLowerCase();
+  return KNOWN_FLAVOR_KEYS.find(k => lower.includes(k)) || null;
+};
+
 const getFallbackImage = (item: any) => {
-  if (item.flavorMode === 'mix') return bottlesHero;
-  const name = (item.name || "").toLowerCase();
-  if (name.includes('lemon')) return bottleLemon;
-  if (name.includes('red')) return bottleRed;
-  if (name.includes('silky')) return bottleSilky;
+  if (item.flavorMode === 'mix') return '/boostup/boostup-four-bottles-cropped.png';
+  const key = resolveFlavorKey(item.flavor) || resolveFlavorKey(item.name);
+  if (key === 'ginger') return '/boostup/bottle-ginger-v2.webp';
+  if (key === 'apple') return '/boostup/bottle-apple-v2.webp';
+  if (key === 'currant') return '/boostup/bottle-currant-v2.webp';
+  if (key === 'berry') return '/boostup/bottle-berry-v2.webp';
+  if (key === 'lemon') return bottleLemon;
+  if (key === 'red') return bottleRed;
+  if (key === 'silky') return bottleSilky;
   return bottlesHero;
 };
 
@@ -79,7 +91,7 @@ const CheckoutPage = () => {
   const isSalesEnabled = content.isSalesEnabled !== false;
   const { cart, cartTotal, discountAmount, appliedPromoCode, applyPromoCode, removePromoCode, clearCart } = useCart();
   const hasSubscription = cart.some(item => item.subscriptionInterval);
-  const { addOrder, decrementStock, getStock } = useInventory();
+  const { addOrder, decrementStock, getStock, products } = useInventory();
   const { user } = useAuth();
   const { pct: subDiscountPct } = useSubscriptionDiscount();
   const { toast } = useToast();
@@ -343,19 +355,19 @@ const CheckoutPage = () => {
       return;
     }
 
-    // Calculate total required bottles per base flavor
-    const requiredStock: Record<string, number> = { lemon: 0, red: 0, silky: 0 };
+    // Calculate total required bottles per base flavor (supports both 4 new flavors and 3 legacy flavors)
+    const requiredStock: Record<string, number> = {};
 
     cart.forEach(item => {
       if (item.flavorMode === 'mix' && item.mixConfiguration) {
-        requiredStock.lemon = (requiredStock.lemon || 0) + (item.mixConfiguration.lemon || 0) * item.quantity;
-        requiredStock.red = (requiredStock.red || 0) + (item.mixConfiguration.red || 0) * item.quantity;
-        requiredStock.silky = (requiredStock.silky || 0) + (item.mixConfiguration.silky || 0) * item.quantity;
+        Object.entries(item.mixConfiguration).forEach(([key, count]) => {
+          const qtyCount = Number(count) || 0;
+          if (qtyCount > 0) {
+            requiredStock[key] = (requiredStock[key] || 0) + qtyCount * item.quantity;
+          }
+        });
       } else if (item.flavor) {
-        const flavorKey = item.flavor.toLowerCase().includes('lemon') ? 'lemon'
-          : item.flavor.toLowerCase().includes('red') ? 'red'
-            : item.flavor.toLowerCase().includes('silky') ? 'silky' : null;
-
+        const flavorKey = resolveFlavorKey(item.flavor);
         if (flavorKey) {
           // Stock is tracked at bottle level; multiply packs × pack size
           requiredStock[flavorKey] = (requiredStock[flavorKey] || 0) + item.quantity * (item.pack ?? 1);
@@ -363,12 +375,16 @@ const CheckoutPage = () => {
       }
     });
 
-    // 1. Stock Check (bottle level per flavor)
+    // 1. Stock Check (bottle level per flavor, enforced for SKUs registered in Supabase inventory)
     for (const [flavorKey, amount] of Object.entries(requiredStock)) {
-      if (amount > 0 && getStock(flavorKey) < amount) {
+      const invProduct = products.find(p => p.sku === flavorKey);
+      if (amount > 0 && invProduct && (invProduct.is_active === false || getStock(flavorKey) < amount)) {
+        const missing = Math.max(0, amount - getStock(flavorKey));
         toast({
           title: "Chyba objednávky",
-          description: `Nedostatek skladových zásob pro příchuť ${flavorKey.toUpperCase()}. Chybí ${(amount - getStock(flavorKey))} ks lahviček.`,
+          description: invProduct.is_active === false
+            ? `Příchuť ${flavorKey.toUpperCase()} je momentálně nedostupná.`
+            : `Nedostatek skladových zásob pro příchuť ${flavorKey.toUpperCase()}. Chybí ${missing} ks lahviček.`,
           variant: "destructive"
         });
         return;
@@ -424,9 +440,9 @@ const CheckoutPage = () => {
 
       const orderNumber = `BUP${Math.floor(Date.now() / 1000)}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
 
-      // 2. Decrement Stock
+      // 2. Decrement Stock (only for SKUs tracked in Supabase inventory)
       for (const [flavor, amount] of Object.entries(requiredStock)) {
-        if (amount > 0) {
+        if (amount > 0 && products.some(p => p.sku === flavor)) {
           await decrementStock(flavor, amount);
         }
       }
