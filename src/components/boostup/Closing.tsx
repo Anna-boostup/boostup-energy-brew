@@ -166,7 +166,6 @@ const FOOT_COLS: { t: string; l: { label: string; href: string; anchor?: boolean
       { label: "O nás", href: "#proc", anchor: true },
       { label: "Produkty", href: "#prichute", anchor: true },
       { label: "Složení", href: "#slozeni", anchor: true },
-      { label: "Blog", href: "/blog" },
       { label: "Pro firmy", href: "#firmy", anchor: true },
     ],
   },

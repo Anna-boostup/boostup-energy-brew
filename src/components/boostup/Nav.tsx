@@ -86,14 +86,6 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
               </a>
             </li>
           ))}
-          <li>
-            <Link
-              to="/blog"
-              className="rounded-full px-3 py-2 text-sm font-medium text-forest transition-colors hover:bg-bu-lime/50"
-            >
-              Blog
-            </Link>
-          </li>
         </ul>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
@@ -205,16 +197,6 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
                       </a>
                     </li>
                   ))}
-                  <li>
-                    <Link
-                      to="/blog"
-                      onClick={() => setMenu(false)}
-                      className="flex items-center justify-between gap-4 py-4 text-xl font-bold text-forest hover:text-forest-deep"
-                    >
-                      Blog
-                      <ArrowRight aria-hidden className="size-5" />
-                    </Link>
-                  </li>
                   <li>
                     <Link
                       to={accountHref}

@@ -40,8 +40,7 @@ export default defineConfig(({ mode }) => ({
         '/doprava-a-platba',
         '/reklamace',
         '/odstoupeni-od-smlouvy',
-        '/podminky-opakovane-platby',
-        '/blog'
+        '/podminky-opakovane-platby'
       ]
     }),
     // Sentry plugin must be after other plugins

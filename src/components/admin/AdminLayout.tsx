@@ -215,7 +215,6 @@ const AdminLayoutInner = () => {
             title: "MARKETING & OBSAH",
             icon: Megaphone,
             items: [
-                { icon: PenTool, label: "Blog", path: "/admin/blog" },
                 { icon: MessageSquareQuote, label: "Recenze", path: "/admin/reviews" },
                 { icon: Sparkles, label: content?.admin?.navigation?.promoCodes, path: "/admin/promo-codes" },
                 { icon: Mail, label: content?.admin?.navigation?.emails, path: "/admin/emails" },

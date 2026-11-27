@@ -17,8 +17,6 @@ const Register = lazy(() => import("./pages/Register"));
 const Logout = lazy(() => import("./pages/Logout"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
-const Blog = lazy(() => import("./pages/Blog"));
-const BlogPost = lazy(() => import("./pages/BlogPost"));
 
 // Account pages
 const AccountLayout = lazy(() => import("./pages/account/AccountLayout"));
@@ -45,8 +43,6 @@ const PricingStatistics = lazy(() => import("./pages/admin/PricingStatistics"));
 const PromoCodes = lazy(() => import("./pages/admin/PromoCodes"));
 const Messages = lazy(() => import("./pages/admin/Messages"));
 const EmailManagement = lazy(() => import("./pages/admin/EmailManagement"));
-const BlogManagement = lazy(() => import("./pages/admin/BlogManagement"));
-const BlogEditor = lazy(() => import("./pages/admin/BlogEditor"));
 const AdminHelp = lazy(() => import("./pages/admin/AdminHelp"));
 const AdminInsights = lazy(() => import("./pages/admin/AdminInsights"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
@@ -226,9 +222,6 @@ const App = () => (
                               <Route path="shipping" element={<ShippingSettings />} />
                               <Route path="banner" element={<BannerSettings />} />
                               <Route path="emails" element={<EmailManagement />} />
-                              <Route path="blog" element={<BlogManagement />} />
-                              <Route path="blog/new" element={<BlogEditor />} />
-                              <Route path="blog/edit/:id" element={<BlogEditor />} />
                               <Route path="profile" element={<AdminProfile />} />
                               <Route path="help" element={<AdminHelp />} />
                             </Route>
@@ -243,10 +236,6 @@ const App = () => (
                             <Route path="/zruseni-predplatneho" element={<SubscriptionCancel />} />
                             <Route path="/podminky-opakovane-platby" element={<RecurringPaymentTerms />} />
                             <Route path="/unsubscribe" element={<Unsubscribe />} />
-
-                            {/* Blog Routes */}
-                            <Route path="/blog" element={<Blog />} />
-                            <Route path="/blog/:slug" element={<BlogPost />} />
 
                             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                             <Route path="*" element={<NotFound />} />
