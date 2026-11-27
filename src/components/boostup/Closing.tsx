@@ -2,9 +2,7 @@ import { useState } from "react";
 import { ArrowRight, Mail } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { FLAVORS } from "@/lib/products";
 import { PhotoGalleryFrame } from "./PhotoGallery";
-import { Logo } from "./Logo";
 import toast from "@/assets/boostup-toast-cutout.webp.asset.json";
 import vojta from "@/assets/vojta-hlavicka.webp.asset.json";
 
@@ -38,7 +36,7 @@ export function Why() {
               <p className="text-2xl font-extrabold uppercase leading-[1.15] text-lime md:text-4xl">
                 „Nechtěl jsem vytvořit další energy drink. Chtěl jsem něco pro chvíle, kdy tělo ještě stíhá, ale hlava už ne.“
               </p>
-              <p className="mt-6 max-w-xl text-lg font-semibold leading-relaxed md:text-xl">
+              <p className="mt-6 max-w-xl text-base font-normal leading-relaxed md:text-lg">
                 Začalo to jako studentský projekt, dnes z BoostUpu budujeme značku pro lidi, kteří chtějí zvládnout víc.
               </p>
             </blockquote>
@@ -61,7 +59,7 @@ export function Why() {
       <section className="overflow-x-clip bg-cream pt-24 pb-10 text-forest-deep">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <span className="tag bg-forest text-lime">Komunita</span>
-          <h2 className="display-md mt-5">BoostUp v akci.</h2>
+          <h2 className="display-md mt-5 text-forest">BoostUp v akci.</h2>
         </div>
         <PhotoGalleryFrame className="mt-10" />
       </section>
@@ -120,22 +118,19 @@ export function FinalCta() {
       <div className="mx-auto grid max-w-7xl items-end gap-8 px-5 pt-14 lg:grid-cols-12 lg:px-8">
         <div className="pb-2 lg:col-span-5 lg:self-center lg:pb-14">
           <span className="tag bg-forest text-lime">Pro firmy</span>
-          <h2 className="mt-4 display-md">Vaše vlastní firemní lahvička.</h2>
-          <p className="mt-4 max-w-md text-base leading-relaxed">
+          <h2 className="mt-5 display-md">Vaše vlastní<br />firemní lahvička.</h2>
+          <p className="mt-6 max-w-md text-base leading-relaxed">
             Připravíme BoostUp s personalizovanou etiketou pro vaši firmu — na konference, firemní akce, teambuildingy
             nebo jako dárek pro partnery a klienty.
           </p>
-          <ul className="mt-4 space-y-1.5 text-sm font-semibold">
+          <ul className="mt-6 grid gap-3 text-sm font-semibold leading-snug sm:grid-cols-2">
             <li>— Etiketa s vaším logem a barvami</li>
             <li>— Na akce, eventy i jako firemní dárek</li>
             <li>— Domluvíme množství i termín na míru</li>
           </ul>
-          <a
-            href="mailto:info@drinkboostup.cz?subject=Firemn%C3%AD%20lahvi%C4%8Dka%20BoostUp"
-            className="mt-7 cta-lead cta-lead-ember inline-flex items-center gap-3 rounded-full border-2 border-forest-deep bg-forest px-8 py-4 text-lg font-bold text-cream transition-all duration-300 hover:-translate-y-0.5"
-          >
-            <Mail className="size-5" /> Napište nám na info@drinkboostup.cz
-          </a>
+          <Button asChild variant="forest" size="lg" className="mt-8">
+            <a href="mailto:info@drinkboostup.cz?subject=Firemn%C3%AD%20lahvi%C4%8Dka%20BoostUp" aria-label="Napište nám na info@drinkboostup.cz">Napište nám <Mail /></a>
+          </Button>
         </div>
         <div className="lg:col-span-7">
           <img
@@ -166,7 +161,7 @@ function Newsletter() {
   // No newsletter service connected yet: the form opens an e-mail to BoostUp instead of pretending to subscribe.
   return (
     <form
-      className="flex w-full items-center gap-2 rounded-full bg-cream p-1.5 pl-5"
+      className="flex w-full items-center gap-2 rounded-full border-2 border-forest-deep bg-cream p-1.5 pl-4"
       onSubmit={(e) => {
         e.preventDefault();
         window.location.href = `mailto:info@drinkboostup.cz?subject=Newsletter%20BoostUp&body=${encodeURIComponent(`Chci odebírat novinky: ${email}`)}`;
@@ -174,9 +169,9 @@ function Newsletter() {
     >
       <label htmlFor="nl" className="sr-only">E-mail</label>
       <input id="nl" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tvuj@email.cz" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-forest-deep outline-none placeholder:text-forest-deep/50" />
-      <button type="submit" className="cta-lead cta-lead-ember inline-flex shrink-0 items-center gap-1.5 rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-forest-deep transition">
+      <Button type="submit" variant="lime" size="sm" className="shrink-0">
         Odebírat <ArrowRight className="size-4" />
-      </button>
+      </Button>
     </form>
   );
 }
@@ -188,7 +183,7 @@ export function Footer() {
   return (
     <footer className="overflow-hidden bg-forest-deep text-cream">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
-        <div className="grid gap-10 pt-14 pb-10 lg:grid-cols-12 lg:gap-12">
+        <div className="grid gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
             <h2 className="display-md">Fresh drops. First sips.</h2>
             <p className="mt-3 max-w-sm text-sm text-cream/70">
@@ -222,16 +217,13 @@ export function Footer() {
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-cream/15 py-5 text-sm uppercase tracking-normal text-cream/80">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-cream/15 py-7 text-xs leading-relaxed text-cream/80">
           <p>© 2024 BoostUp Supplements s.r.o. Všechna práva vyhrazena.</p>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
             <a className="hover:text-lime" href="/obchodni-podminky">Obchodní podmínky</a>
             <a className="hover:text-lime" href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a>
           </div>
         </div>
-      </div>
-      <div aria-hidden className="mt-4 flex h-[8vw] justify-center overflow-hidden px-5">
-        <Logo className="h-auto w-[78vw] max-w-none self-start text-lime" />
       </div>
     </footer>
   );

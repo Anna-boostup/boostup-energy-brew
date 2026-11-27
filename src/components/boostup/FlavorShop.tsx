@@ -124,57 +124,55 @@ export function FlavorShop() {
               <p className="text-lg font-extrabold text-forest">Příchuť:</p>
               <div role="tablist" aria-label="Příchutě" className="mt-2 flex flex-wrap gap-2">
                 {FLAVORS.map((f, i) => (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={f.id}
                     role="tab"
                     aria-selected={i === idx && !mix}
                     onClick={() => go(i)}
                     className={cn(
-                      "flex items-center gap-1.5 rounded-[7px] border-2 px-3 py-2 text-sm font-semibold transition-all",
+                      "flex h-auto items-center gap-1.5 rounded-full border-2 px-3 py-2 text-sm font-semibold transition-all hover:bg-forest/10",
                       i === idx && !mix ? "border-2 border-forest bg-forest/10" : "border-forest/20 hover:border-forest/50",
                     )}
                   >
                     <span className="size-3 shrink-0 rounded-full ring-2 ring-current/20" style={{ background: f.id === "ginger" ? "var(--forest)" : f.theme.bg }} />
                     <span className="truncate">{f.name}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
               <div className="mt-2 flex">
-                <button
+                <Button
+                  variant="ghost"
                   aria-pressed={mix}
                   onClick={() => { if (!mix) spread(pack.count); setMix((m) => !m); }}
                   className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-[7px] border-2 px-3 py-2 text-sm font-semibold transition-all",
+                    "flex h-auto items-center justify-center gap-1.5 rounded-full border-2 px-3 py-2 text-sm font-semibold transition-all hover:bg-forest/10",
                     mix ? "border-2 border-forest bg-forest/10" : "border-forest/20 hover:border-forest/50",
                   )}
                 >
                   {mix && <Check className="size-3" />} Mix příchutí
-                </button>
+                </Button>
               </div>
 
               {mix && (
-                <div className="mt-3 rounded-card border-2 border-forest bg-muted p-3">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="mt-4 border-y-2 border-forest/20 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-semibold uppercase tracking-normal">Namíchej si vlastní mix</p>
                     <span className={cn("rounded-full px-2.5 py-0.5 text-sm font-bold", mixReady ? "bg-forest text-lime" : "bg-cream text-ember")}>
                       Vybráno: {mixTotal} / {pack.count} ks
                     </span>
                   </div>
-                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
                     {FLAVORS.map((f) => (
-                      <div key={f.id} className="flex items-center justify-between gap-1 rounded-lg bg-cream py-1 pl-2.5 pr-1">
+                      <div key={f.id} className="flex items-center justify-between gap-3 py-1">
                         <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
                           <span className="size-3 shrink-0 rounded-full" style={{ background: f.theme.bg }} />
                           <span className="truncate">{f.name}</span>
                         </span>
-                        <span className="flex items-center">
-                          <button className="p-1.5 disabled:opacity-30" aria-label={`Méně ${f.name}`} disabled={!mixCounts[f.id]} onClick={() => bump(f.id, -1)}>
-                            <Minus className="size-3.5" />
-                          </button>
-                          <span className="w-5 text-center text-sm font-bold">{mixCounts[f.id] ?? 0}</span>
-                          <button className="p-1.5 disabled:opacity-30" aria-label={`Více ${f.name}`} disabled={mixTotal >= pack.count} onClick={() => bump(f.id, 1)}>
-                            <Plus className="size-3.5" />
-                          </button>
+                        <span className="flex shrink-0 items-center rounded-full border-2 border-forest/30 bg-cream p-0.5">
+                          <Button variant="ghost" size="icon" className="size-9 rounded-full hover:bg-lime" aria-label={`Méně ${f.name}`} disabled={!mixCounts[f.id]} onClick={() => bump(f.id, -1)}><Minus /></Button>
+                          <span className="w-7 text-center text-sm font-bold tabular-nums" aria-live="polite">{mixCounts[f.id] ?? 0}</span>
+                          <Button variant="ghost" size="icon" className="size-9 rounded-full hover:bg-lime" aria-label={`Více ${f.name}`} disabled={mixTotal >= pack.count} onClick={() => bump(f.id, 1)}><Plus /></Button>
                         </span>
                       </div>
                     ))}
@@ -183,17 +181,18 @@ export function FlavorShop() {
               )}
 
               <p className="mt-5 text-lg font-extrabold text-forest">Balení:</p>
-              <div className="mt-3 grid grid-cols-3 gap-2 md:gap-3">
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-3">
                 {PACKS.map((p) => {
                   const active = p.id === packId;
                   const perShot = formatCzk(Math.round((unitPrice(p, subscription) / p.count) * 100) / 100);
                   return (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={p.id}
                       aria-pressed={active}
                       onClick={() => { setPackId(p.id); if (mix) spread(p.count); }}
                       className={cn(
-                        "relative flex flex-col items-center justify-center gap-1 rounded-card border-2 px-2 py-4 text-center text-forest-deep transition-all",
+                        "relative grid h-auto grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 whitespace-normal rounded-card border-2 px-5 py-5 text-left text-forest-deep transition-all hover:bg-forest/10 sm:flex sm:flex-col sm:justify-center sm:gap-1 sm:px-2 sm:py-4 sm:text-center",
                         active ? "border-forest bg-forest/10" : "border-forest/20 bg-cream hover:border-forest/50",
                       )}
                     >
@@ -208,7 +207,7 @@ export function FlavorShop() {
                       <span className={cn("mt-1 rounded-full px-2.5 py-0.5 text-sm font-bold", active ? "bg-forest text-lime" : "bg-forest/10 text-forest-deep/90")}>
                         {perShot} / shot
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -221,39 +220,36 @@ export function FlavorShop() {
                 ].map((o) => {
                   const on = subscription === o.v;
                   return (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={o.l}
                       role="radio"
                       aria-checked={on}
                       onClick={() => setSubscription(o.v)}
-                      className={cn("flex flex-wrap items-center gap-2 rounded-[7px] border-2 px-3 py-3 text-left transition", on ? "border-2 border-forest bg-forest/10" : "border-forest/20 hover:border-forest/50")}
+                      className={cn("flex h-auto flex-wrap items-center justify-start gap-2 whitespace-normal rounded-card border-2 px-3 py-3 text-left transition hover:bg-forest/10", on ? "border-2 border-forest bg-forest/10" : "border-forest/20 hover:border-forest/50")}
                     >
                       <span className={cn("grid size-4 shrink-0 place-items-center rounded-full border", on ? "border-forest" : "border-forest/30")}>
                         {on && <span className="size-2 rounded-full bg-forest" />}
                       </span>
                       {o.l}
                       {o.v && <span className="rounded-full bg-lime px-2 py-0.5 text-sm font-bold">sleva −10 %</span>}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
 
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-1 rounded-[10px] border border-forest/20 px-1">
-                  <button className="p-2.5" aria-label="Méně" onClick={() => setQty((q) => Math.max(1, q - 1))}>
-                    <Minus className="size-4" />
-                  </button>
+                <div className="flex shrink-0 items-center gap-1 rounded-full border-2 border-forest/30 p-0.5">
+                  <Button variant="ghost" size="icon" className="size-10 rounded-full" aria-label="Méně" onClick={() => setQty((q) => Math.max(1, q - 1))}><Minus /></Button>
                   <span className="w-6 text-center font-bold" aria-live="polite">
                     {qty}
                   </span>
-                  <button className="p-2.5" aria-label="Více" onClick={() => setQty((q) => q + 1)}>
-                    <Plus className="size-4" />
-                  </button>
+                  <Button variant="ghost" size="icon" className="size-10 rounded-full" aria-label="Více" onClick={() => setQty((q) => q + 1)}><Plus /></Button>
                 </div>
                 <Button
                   variant="lime"
                   size="lg"
-                  className="flex-1"
+                  className="min-w-[200px] flex-1"
                   disabled={!mixReady}
                   onClick={() =>
                     add({

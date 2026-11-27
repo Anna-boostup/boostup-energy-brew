@@ -101,7 +101,7 @@ export function PhotoGalleryFrame({ className }: { className?: string }) {
             type="button"
             onClick={() => go(1)}
             aria-label="Další fotka"
-            className="hover-lift group grid size-12 place-items-center rounded-full bg-forest p-0 text-lime transition-colors hover:bg-ember hover:text-cream [&_svg]:size-5"
+            className="hover-lift group grid size-12 place-items-center rounded-full border-2 border-forest-deep bg-lime p-0 text-forest transition-colors hover:bg-ember hover:text-forest-deep [&_svg]:size-5"
           >
             <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" />
           </Button>

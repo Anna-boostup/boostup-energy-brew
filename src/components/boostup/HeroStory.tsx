@@ -79,10 +79,10 @@ export function HeroStory() {
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold text-forest">0{i + 1}</span>
-              <span className={`grid size-7 place-items-center rounded-full ${item.dot}`}><Leaf className="size-3.5" /></span>
+              <span aria-hidden className={`grid size-8 place-items-center rounded-full ${item.dot}`}><Leaf className="size-3.5" /></span>
             </div>
             <h3 className="mt-8 title-card text-forest">{item.q}</h3>
-            <p className="mt-2 text-base leading-relaxed text-forest">{item.a}</p>
+            <p className="mt-2 text-base leading-snug text-forest">{item.a}</p>
           </li>
         ))}
       </ul>

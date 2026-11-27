@@ -108,7 +108,7 @@ export function CartDrawer() {
               <span className="text-sm font-bold uppercase tracking-[0.1em] text-forest-deep/75">Mezisoučet</span>
               <span className="text-2xl font-extrabold text-forest">{formatCzk(total)}</span>
             </div>
-            <Button asChild variant="forest" size="xl" className="w-full" onClick={() => setOpen(false)}>
+            <Button asChild variant="lime" size="xl" className="w-full" onClick={() => setOpen(false)}>
               <Link to="/pokladna">Pokračovat k pokladně <ArrowRight /></Link>
             </Button>
           </div>

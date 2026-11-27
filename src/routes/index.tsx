@@ -6,6 +6,7 @@ import { FlavorShop } from "@/components/boostup/FlavorShop";
 import { Why, Faq, FinalCta, Footer } from "@/components/boostup/Closing";
 import { CartDrawer } from "@/components/boostup/CartDrawer";
 import { CartProvider } from "@/lib/cart";
+import cover from "@/assets/boostup-four-bottles-cropped.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -18,6 +19,8 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "BoostUp Pure Shot — Brain. Body. Balance." },
       { property: "og:description", content: "Funkční shot pro mentální výkon. Síla 2,5 espressa v 60 ml." },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: cover.url },
+      { name: "twitter:image", content: cover.url },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
