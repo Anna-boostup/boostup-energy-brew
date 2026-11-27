@@ -69,13 +69,13 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
     >
       <nav
         aria-label="Hlavní navigace"
-        className="mx-auto flex h-[72px] max-w-7xl items-center gap-2 px-4 sm:px-5 lg:px-8 xl:gap-5"
+        className="mx-auto flex h-[72px] max-w-7xl items-center gap-2 px-3 sm:px-5 lg:gap-4 lg:px-8"
       >
         <a href="#top" className="shrink-0 text-forest" aria-label="BoostUp – domů">
-          <Logo className="h-4 min-[360px]:h-5 sm:h-6 xl:h-7" />
+          <Logo className="h-4 min-[380px]:h-5 sm:h-6 lg:h-7" />
         </a>
 
-        <ul className="ml-auto hidden items-center gap-0.5 xl:flex">
+        <ul className="ml-auto hidden items-center gap-0.5 lg:flex">
           {ANCHOR_LINKS.map((l) => (
             <li key={l.href}>
               <a
@@ -88,12 +88,12 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
           ))}
         </ul>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5 lg:ml-0">
           <Button
             asChild
             variant="bu-lime"
             size="lg"
-            className="h-11 px-3 text-sm min-[360px]:px-4 sm:h-12 sm:px-6 sm:text-base [&_svg]:hidden min-[360px]:[&_svg]:block"
+            className="h-10 px-3 text-xs min-[380px]:px-3.5 min-[380px]:text-sm sm:h-12 sm:px-6 sm:text-base [&_svg]:hidden min-[400px]:[&_svg]:block"
           >
             <a href="#koupit">
               Koupit <ArrowRight />
@@ -105,7 +105,7 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
               asChild
               variant="ghost"
               size="icon"
-              className="relative hidden size-11 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:inline-flex"
+              className="relative hidden size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:inline-flex sm:size-11"
               aria-label="Zprávy"
               title="Zprávy"
             >
@@ -124,7 +124,7 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
             asChild
             variant="ghost"
             size="icon"
-            className="hidden size-11 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:inline-flex"
+            className="inline-flex size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
             aria-label={accountLabel}
             title={accountLabel}
           >
@@ -138,7 +138,7 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
             variant="ghost"
             size="icon"
             onClick={onOpenCart}
-            className="relative size-11 !rounded-full text-forest-deep hover:bg-bu-lime/50"
+            className="relative size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
             aria-label={`Košík, ${cartCount} položek`}
             title="Košík"
           >
@@ -155,7 +155,7 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
               <Button
                 variant="forest"
                 size="icon"
-                className="size-11 !rounded-full xl:hidden"
+                className="size-10 !rounded-full sm:size-11 lg:hidden"
                 aria-label="Otevřít menu"
                 title="Menu"
               >
@@ -197,19 +197,6 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
                       </a>
                     </li>
                   ))}
-                  <li>
-                    <Link
-                      to={accountHref}
-                      onClick={() => setMenu(false)}
-                      className="flex items-center justify-between gap-4 py-4 text-xl font-bold text-forest hover:text-forest-deep"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <User className="size-5" />
-                        {accountLabel}
-                      </span>
-                      <ArrowRight aria-hidden className="size-5" />
-                    </Link>
-                  </li>
                 </ul>
               </nav>
 
