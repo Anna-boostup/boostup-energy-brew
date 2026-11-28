@@ -53,11 +53,11 @@ test.describe('Full Subscription E2E — nákup + zrušení', () => {
     // ─── 1. Vybrat PŘEDPLATNÉ a přidat do košíku ─────────────────────────────
     await page.goto('/', { waitUntil: 'load', timeout: 30000 });
 
-    const subBtn = page.locator('button:has-text("Předplatné"), button[data-testid="purchase-type-subscription"]').first();
+    const subBtn = page.locator('button[data-testid="purchase-type-subscription"], button:has-text("Předplatné")').first();
     await subBtn.waitFor({ state: 'visible', timeout: 30000 });
     await expect(async () => {
       await subBtn.click();
-      await expect(subBtn).toHaveClass(/bg-amber-500/, { timeout: 2000 });
+      await expect(subBtn).toHaveAttribute('aria-checked', 'true', { timeout: 2000 });
     }).toPass({ intervals: [1000, 2000], timeout: 15000 });
     await page.waitForTimeout(500);
 
@@ -66,10 +66,13 @@ test.describe('Full Subscription E2E — nákup + zrušení', () => {
     await addBtn.click();
 
     // ─── 2. Košík → checkout ─────────────────────────────────────────────────
+    const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
     await page.waitForTimeout(800);
-    await page.getByTestId('header-cart-btn').filter({ visible: true }).first().click({ force: true });
-    await page.getByTestId('cart-drawer-checkout-btn').waitFor({ state: 'visible', timeout: 15000 });
-    await page.getByTestId('cart-drawer-checkout-btn').click();
+    if (!(await checkoutBtn.isVisible())) {
+      await page.getByTestId('header-cart-btn').filter({ visible: true }).first().click({ force: true });
+    }
+    await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
+    await checkoutBtn.click();
     await expect(page).toHaveURL(/.*checkout/, { timeout: 30000 });
 
     // ─── 3. Vyplnit údaje ────────────────────────────────────────────────────

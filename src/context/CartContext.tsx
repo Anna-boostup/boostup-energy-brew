@@ -5,6 +5,17 @@ import { track } from '@vercel/analytics';
 import { useCookieConsent } from './CookieContext';
 import { useAuth } from './AuthContext';
 
+export type MixFlavorKey =
+    | 'lemon'
+    | 'red'
+    | 'silky'
+    | 'ginger'
+    | 'apple'
+    | 'currant'
+    | 'berry';
+
+export type MixConfiguration = Partial<Record<MixFlavorKey, number>>;
+
 export interface CartItem {
     id: string;
     name: string;
@@ -14,19 +25,20 @@ export interface CartItem {
     pack?: number;
     flavorMode?: 'single' | 'mix';
     image?: string;
-    mixConfiguration?: {
-        lemon: number;
-        red: number;
-        silky: number;
-    };
+    mixConfiguration?: MixConfiguration;
     subscriptionInterval?: 'monthly' | 'bimonthly';
     cartItemId?: string;
 }
 
 export const getCartItemId = (item: CartItem): string => {
     const sub = item.subscriptionInterval || 'onetime';
-    const mix = item.mixConfiguration 
-        ? `-${item.mixConfiguration.lemon}-${item.mixConfiguration.red}-${item.mixConfiguration.silky}` 
+    const mix = item.mixConfiguration
+        ? '-' +
+          Object.entries(item.mixConfiguration)
+              .filter(([, count]) => (count ?? 0) > 0)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([k, count]) => `${k}${count}`)
+              .join('-')
         : '';
     const flavorStr = item.flavor ? `-${item.flavor.replace(/\s+/g, '')}` : '';
     return `${item.id}${flavorStr}-${item.pack || ''}-${sub}${mix}`;

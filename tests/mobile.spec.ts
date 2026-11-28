@@ -32,14 +32,15 @@ test.describe('Mobile UI & Checkout Audit', () => {
         // Wait for visual feedback of item added
         await page.waitForTimeout(2000); 
 
-        // 3. Test Mobile Cart Access - specifically target the visible one
-        const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
-        await expect(cartBtn).toBeVisible({ timeout: 10000 });
-        await cartBtn.click({ force: true });
+        // 3. Test Mobile Cart Access - open if not already auto-opened
+        const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
+        if (!(await checkoutBtn.isVisible())) {
+            const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
+            await expect(cartBtn).toBeVisible({ timeout: 10000 });
+            await cartBtn.click({ force: true });
+        }
 
         // Verify cart drawer is open
-        const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
-        // Give it plenty of time for the drawer animation
         await checkoutBtn.waitFor({ state: 'visible', timeout: 20000 });
         await expect(checkoutBtn).toBeVisible();
     });
@@ -50,11 +51,15 @@ test.describe('Mobile UI & Checkout Audit', () => {
         const heroBuyBtn = page.getByTestId('add-to-cart-hero-btn');
         await heroBuyBtn.click();
 
-        // 2. Go to checkout - target visible cart button
-        const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
-        await page.waitForTimeout(1000);
-        await cartBtn.click({ force: true });
-        await page.getByTestId('cart-drawer-checkout-btn').click();
+        // 2. Go to checkout
+        const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
+        await page.waitForTimeout(800);
+        if (!(await checkoutBtn.isVisible())) {
+            const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
+            await cartBtn.click({ force: true });
+        }
+        await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
+        await checkoutBtn.click();
         
         await expect(page).toHaveURL(/.*checkout/);
 

@@ -58,7 +58,7 @@ jobs:
       - name: Static Analysis (Lint & TypeCheck)
         run: |
           npm run lint
-          npx tsc --noEmit
+          npm run typecheck:ci
 
       - name: Unit Tests (Vitest)
         run: npm run test
@@ -78,6 +78,11 @@ jobs:
         id: deploy
         run: |
           DEPLOYMENT_URL=$(vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }} --scope ${{ env.VERCEL_ORG_ID }} | tail -n 1)
+          echo "Deployment created: $DEPLOYMENT_URL"
+          case "$DEPLOYMENT_URL" in
+            https://*) ;;
+            *) echo "::error::vercel deploy nevrátil URL nasazení — deploy selhal, alias se nemění (viz výstup výše)"; exit 1 ;;
+          esac
           vercel alias set $DEPLOYMENT_URL test.drinkboostup.cz --token=${{ secrets.VERCEL_TOKEN }} --scope ${{ env.VERCEL_ORG_ID }}
           # Keep the www.* alias in sync too (Stripe webhook may target www.test.*); tolerate a missing domain
           vercel alias set $DEPLOYMENT_URL www.test.drinkboostup.cz --token=${{ secrets.VERCEL_TOKEN }} --scope ${{ env.VERCEL_ORG_ID }} || echo "www.test.drinkboostup.cz alias not configured — skipping"

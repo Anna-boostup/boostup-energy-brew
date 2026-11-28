@@ -8,7 +8,13 @@ import { useInventory, RecipeRule } from "@/context/InventoryContext";
 import { useManufacture } from "@/context/ManufactureContext";
 import { useToast } from "@/hooks/use-toast";
 import { FLAVORS } from "@/config/product-data";
+import { BOOSTUP_FLAVORS } from "@/lib/boostup-products";
 import { Info } from "lucide-react";
+
+const ALL_RECIPE_FLAVORS = [
+    ...BOOSTUP_FLAVORS.map(f => ({ id: f.id, name: f.name })),
+    ...FLAVORS.map(f => ({ id: f.id, name: f.name })),
+];
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 
 interface Props {
@@ -48,7 +54,7 @@ export const RecipeRuleDialog = ({ isOpen, onClose, rule }: Props) => {
             setBasis(rule.input_basis === 'batch' ? 'batch' : 'unit');
             setBatchBottles(rule.batch_bottles ? rule.batch_bottles.toString() : "1000");
         } else {
-            setProductSku(FLAVORS[0]?.id || "lemon");
+            setProductSku(ALL_RECIPE_FLAVORS[0]?.id || "ginger");
             if (materials.length > 0) {
                 setMaterialId(materials[0].id);
             } else {
@@ -155,7 +161,7 @@ export const RecipeRuleDialog = ({ isOpen, onClose, rule }: Props) => {
                                 <SelectValue placeholder="Vyberte příchuť" />
                             </SelectTrigger>
                             <SelectContent className="bg-popover border shadow-md rounded-md">
-                                {FLAVORS.map(f => (
+                                {ALL_RECIPE_FLAVORS.map(f => (
                                     <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
                                 ))}
                             </SelectContent>

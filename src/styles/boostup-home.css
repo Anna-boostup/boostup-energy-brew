@@ -1,0 +1,168 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Sora:wght@400;500;600;700;800&display=swap");
+
+:root {
+  --bu-forest: #3A572C;
+  --bu-forest-deep: #1F3516;
+  --bu-lime: #DEE16B;
+  --bu-cream: #FFF9DC;
+  --bu-ember: #D56737;
+  --bu-wine: #74172D;
+  --bu-blush: #F8BEB1;
+  --bu-ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+  --bu-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --bu-shadow-bottle: drop-shadow(0 40px 50px rgba(18, 32, 12, 0.45));
+  --flavor-bg: var(--bu-forest);
+  --flavor-fg: var(--bu-cream);
+  --flavor-accent: var(--bu-lime);
+}
+
+html:has(.boostup-v2) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
+div:where(.boostup-v2) {
+  background-color: var(--bu-cream);
+  color: var(--bu-forest-deep);
+  font-family: "Sora", "Poppins", ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.5;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+:is(h1, h2, h3):where(.boostup-v2 *) {
+  font-family: "Sora", "Poppins", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+:where(.boostup-v2 .bu-hover-lift) {
+  transition: transform 0.45s var(--bu-ease-bounce);
+}
+:where(.boostup-v2 .bu-hover-lift):hover {
+  transform: translateY(-4px);
+}
+
+:where(.boostup-v2 .annotation) {
+  font-family: "Caveat", ui-serif, cursive;
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:where(.boostup-v2 .logo-mask) {
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: left center;
+  mask-position: left center;
+}
+
+:where(.boostup-v2 .bottle-shadow) {
+  filter: var(--bu-shadow-bottle);
+}
+
+:where(.boostup-v2 .flavor-surface) {
+  background-color: var(--flavor-bg);
+  color: var(--flavor-fg);
+  transition:
+    background-color 0.9s var(--bu-ease-brand),
+    color 0.9s var(--bu-ease-brand);
+}
+
+:where(.boostup-v2 .tag) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 2px solid var(--bu-forest-deep);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+:where(.boostup-v2 .display-xl) {
+  font-size: clamp(3rem, 9vw, 8.5rem);
+}
+
+:where(.boostup-v2 .display-lg) {
+  font-size: clamp(2.4rem, 7vw, 6.5rem);
+}
+
+:where(.boostup-v2 .display-md) {
+  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
+  line-height: 1.02;
+}
+
+:where(.boostup-v2 .title-card) {
+  font-size: 1.25rem;
+  line-height: 1.15;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+.cta-lead {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 9999px;
+}
+
+.cta-lead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s var(--bu-ease-bounce, ease);
+}
+
+.cta-lead-lime::before {
+  background: var(--bu-lime);
+}
+.cta-lead-forest::before {
+  background: var(--bu-forest);
+}
+.cta-lead-ember::before {
+  background: var(--bu-ember);
+}
+.cta-lead-ember:hover:not(:disabled) {
+  color: var(--bu-forest-deep);
+  border-color: var(--bu-forest-deep);
+}
+.cta-lead:hover:not(:disabled)::before {
+  transform: scaleX(1);
+}
+.cta-lead-lime:hover:not(:disabled) {
+  color: var(--bu-forest-deep);
+}
+.cta-lead-forest:hover:not(:disabled) {
+  color: var(--bu-cream);
+}
+.cta-lead svg:last-child {
+  transition: transform 0.35s ease;
+}
+.cta-lead:hover svg:last-child {
+  transform: translateX(4px) rotate(-45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-lead::before,
+  .cta-lead svg,
+  .bu-hover-lift,
+  .flavor-surface {
+    transition: none !important;
+  }
+}

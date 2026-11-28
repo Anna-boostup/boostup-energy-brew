@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useContent } from "@/context/ContentContext";
-import { useCart } from "@/context/CartContext";
+import { useCart, type MixConfiguration } from "@/context/CartContext";
 import { useInventory } from "@/context/InventoryContext";
 import { useToast } from "@/hooks/use-toast";
 import { FLAVORS, PACK_SIZES, type FlavorType } from "@/config/product-data";
@@ -166,7 +166,7 @@ export const useProductLogic = () => {
             pack: selectedPack,
             flavorMode: flavorMode,
             image: productImageSrc,
-            mixConfiguration: mixConfig as { lemon: number; red: number; silky: number },
+            mixConfiguration: mixConfig as MixConfiguration | undefined,
             subscriptionInterval: purchaseType === 'subscription' ? 'monthly' : undefined
         });
 

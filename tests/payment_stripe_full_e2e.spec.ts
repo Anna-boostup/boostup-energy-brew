@@ -64,10 +64,10 @@ test.describe('Full Stripe E2E — Real Gateway + Webhook', () => {
     const subBtn = page.locator('button:has-text("Předplatné"), button[data-testid="purchase-type-subscription"]').first();
     await subBtn.waitFor({ state: 'visible', timeout: 30000 });
     
-    // Klikneme na tlačítko a ověříme výběr (třída bg-amber-500) – řeší případnou pomalou hydrataci Reactu
+    // Klikneme na tlačítko a ověříme výběr (aria-checked="true") – řeší případnou pomalou hydrataci Reactu
     await expect(async () => {
       await subBtn.click();
-      await expect(subBtn).toHaveClass(/bg-amber-500/, { timeout: 2000 });
+      await expect(subBtn).toHaveAttribute('aria-checked', 'true', { timeout: 2000 });
     }).toPass({
       intervals: [1000, 2000],
       timeout: 15000
@@ -79,10 +79,13 @@ test.describe('Full Stripe E2E — Real Gateway + Webhook', () => {
     await addBtn.click();
 
     // 2. Otevřít košík a přejít na checkout
+    const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
     await page.waitForTimeout(800);
-    await page.getByTestId('header-cart-btn').filter({ visible: true }).first().click({ force: true });
-    await page.getByTestId('cart-drawer-checkout-btn').waitFor({ state: 'visible', timeout: 15000 });
-    await page.getByTestId('cart-drawer-checkout-btn').click();
+    if (!(await checkoutBtn.isVisible())) {
+      await page.getByTestId('header-cart-btn').filter({ visible: true }).first().click({ force: true });
+    }
+    await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
+    await checkoutBtn.click();
     await expect(page).toHaveURL(/.*checkout/, { timeout: 30000 });
 
     // 3. Vyplnit údaje
@@ -194,10 +197,10 @@ test.describe('Full Stripe E2E — Real Gateway + Webhook', () => {
     const subBtn = page.locator('button:has-text("Předplatné"), button[data-testid="purchase-type-subscription"]').first();
     await subBtn.waitFor({ state: 'visible', timeout: 30000 });
     
-    // Klikneme na tlačítko a ověříme výběr (třída bg-amber-500) – řeší případnou pomalou hydrataci Reactu
+    // Klikneme na tlačítko a ověříme výběr (aria-checked="true") – řeší případnou pomalou hydrataci Reactu
     await expect(async () => {
       await subBtn.click();
-      await expect(subBtn).toHaveClass(/bg-amber-500/, { timeout: 2000 });
+      await expect(subBtn).toHaveAttribute('aria-checked', 'true', { timeout: 2000 });
     }).toPass({
       intervals: [1000, 2000],
       timeout: 15000
@@ -207,9 +210,13 @@ test.describe('Full Stripe E2E — Real Gateway + Webhook', () => {
     await page.getByTestId('add-to-cart-hero-btn').waitFor({ state: 'visible', timeout: 60000 });
     await page.getByTestId('add-to-cart-hero-btn').click();
 
+    const checkoutBtn2 = page.getByTestId('cart-drawer-checkout-btn');
     await page.waitForTimeout(800);
-    await page.getByTestId('header-cart-btn').filter({ visible: true }).first().click({ force: true });
-    await page.getByTestId('cart-drawer-checkout-btn').click();
+    if (!(await checkoutBtn2.isVisible())) {
+      await page.getByTestId('header-cart-btn').filter({ visible: true }).first().click({ force: true });
+    }
+    await checkoutBtn2.waitFor({ state: 'visible', timeout: 15000 });
+    await checkoutBtn2.click();
     await expect(page).toHaveURL(/.*checkout/, { timeout: 30000 });
 
     await page.fill('input[name="firstName"]', 'Decline');

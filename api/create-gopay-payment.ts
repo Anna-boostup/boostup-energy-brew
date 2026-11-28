@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { calculateSecureOrderTotal } from './secure-calculator.js';
+import { calculateSecureOrderTotal } from './_lib/secure-calculator.js';
 import { checkRateLimit } from './_rate-limit.js';
 
 // GoPay API URLs

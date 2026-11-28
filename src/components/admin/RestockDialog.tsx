@@ -7,12 +7,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useInventory, SKU } from "@/context/InventoryContext";
 import { Plus, Minus, AlertCircle } from "lucide-react";
-import { FLAVORS, FlavorType } from "@/config/product-data";
+import { FLAVORS } from "@/config/product-data";
+import { BOOSTUP_FLAVORS } from "@/lib/boostup-products";
 import { useContent } from "@/context/ContentContext";
 
-const BASE_FLAVOR_IDS = FLAVORS.map(f => f.id);
-const isValidFlavor = (value: string): value is FlavorType =>
-    BASE_FLAVOR_IDS.includes(value as FlavorType);
+const ALL_FLAVORS = [
+    ...BOOSTUP_FLAVORS.map(f => ({ id: f.id, name: f.name })),
+    ...FLAVORS.map(f => ({ id: f.id, name: f.name })),
+];
+const BASE_FLAVOR_IDS = new Set<string>(ALL_FLAVORS.map(f => f.id));
+const isValidFlavor = (value: string): boolean => BASE_FLAVOR_IDS.has(value);
 interface RestockDialogProps {
     isOpen: boolean;
     onClose: () => void;
@@ -40,7 +44,7 @@ export const RestockDialog = ({ isOpen, onClose, sku, currentStock, initialMode 
 
     // Derive the base flavor SKU (e.g. "lemon-3" → "lemon")
     const baseFlavor = sku ? sku.split('-')[0] : null;
-    const flavorConfig = FLAVORS.find(f => f.id === baseFlavor);
+    const flavorConfig = ALL_FLAVORS.find(f => f.id === baseFlavor);
     const flavorDisplayName = flavorConfig?.name ?? baseFlavor ?? '';
 
     const inputCount = parseInt(bottles) || 0;

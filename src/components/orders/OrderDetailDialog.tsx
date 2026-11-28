@@ -225,7 +225,10 @@ export const OrderDetailDialog = ({ order }: { order: any }) => {
                                 <TableRow key={idx}>
                                     <TableCell className="font-medium text-slate-900">
                                         {item.mixConfiguration
-                                            ? item.name.replace('(MIX)', `(MIX-${(item.mixConfiguration.lemon || 0) + (item.mixConfiguration.red || 0) + (item.mixConfiguration.silky || 0)})`)
+                                            ? item.name.replace(
+                                                '(MIX)',
+                                                `(MIX-${Object.values(item.mixConfiguration).reduce<number>((s, n) => s + (Number(n) || 0), 0)})`
+                                              )
                                             : item.name
                                         }
                                     </TableCell>

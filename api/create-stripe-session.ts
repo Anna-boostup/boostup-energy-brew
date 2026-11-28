@@ -1,5 +1,5 @@
 import { Stripe } from 'stripe';
-import { calculateSecureOrderTotal } from './secure-calculator.js';
+import { calculateSecureOrderTotal } from './_lib/secure-calculator.js';
 import { checkRateLimit } from './_rate-limit.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {

@@ -57,11 +57,7 @@ export interface Order {
         name: string;
         quantity: number;
         price: number;
-        mixConfiguration?: {
-            lemon: number;
-            red: number;
-            silky: number;
-        };
+        mixConfiguration?: Partial<Record<string, number>>;
         subscriptionInterval?: 'monthly' | 'bimonthly';
     }[];
     total: number;
@@ -427,7 +423,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         order.items.forEach(item => {
             let packSize = 1;
             if (item.mixConfiguration) {
-                packSize = (item.mixConfiguration.lemon || 0) + (item.mixConfiguration.red || 0) + (item.mixConfiguration.silky || 0);
+                packSize = Object.values(item.mixConfiguration).reduce<number>((sum, n) => sum + (Number(n) || 0), 0) || 1;
             } else if (item.sku) {
                 const parts = item.sku.split('-');
                 packSize = parseInt(parts[parts.length - 1]) || 1;
@@ -779,22 +775,25 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             }
 
             // Calculate total bottles in order to avoid multiple movements per flavor
-            const totals: Record<string, number> = { lemon: 0, red: 0, silky: 0 };
-            
+            const totals: Record<string, number> = {};
+            const knownFlavors = ['ginger', 'apple', 'currant', 'berry', 'lemon', 'red', 'silky'];
+
             currentOrder.items.forEach(item => {
                 if (item.mixConfiguration) {
-                    totals.lemon += (item.mixConfiguration.lemon || 0) * item.quantity;
-                    totals.red += (item.mixConfiguration.red || 0) * item.quantity;
-                    totals.silky += (item.mixConfiguration.silky || 0) * item.quantity;
+                    Object.entries(item.mixConfiguration).forEach(([key, count]) => {
+                        const n = Number(count) || 0;
+                        if (n > 0) {
+                            totals[key] = (totals[key] || 0) + n * item.quantity;
+                        }
+                    });
                 } else if (item.sku) {
-                    const flavorKey = item.sku.toLowerCase().includes('lemon') ? 'lemon'
-                        : item.sku.toLowerCase().includes('red') ? 'red'
-                        : item.sku.toLowerCase().includes('silky') ? 'silky' : null;
-                    
+                    const skuLower = item.sku.toLowerCase();
+                    const flavorKey = knownFlavors.find(k => skuLower.includes(k)) || null;
+
                     if (flavorKey) {
                         const packParts = item.sku.split('-');
                         const packSize = parseInt(packParts[packParts.length - 1]) || 1;
-                        totals[flavorKey] += item.quantity * packSize;
+                        totals[flavorKey] = (totals[flavorKey] || 0) + item.quantity * packSize;
                     }
                 }
             });
@@ -805,7 +804,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             const note = isNowCancelling ? `Storno obj. ${orderId}` : `Reaktivace obj. ${orderId}`;
 
             for (const [flavor, amount] of Object.entries(totals)) {
-                if (amount > 0) {
+                if (amount > 0 && products.some(p => p.sku === flavor)) {
                     console.log(`[Inventory] ${isNowCancelling ? 'Returning' : 'Re-decrementing'} ${amount} ${flavor} bottles for order ${orderId}`);
                     await addMovement(flavor, amount * multiplier, movementType, note);
                 }

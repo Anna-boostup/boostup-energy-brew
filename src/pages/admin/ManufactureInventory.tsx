@@ -12,6 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useContent } from "@/context/ContentContext";
 import { FLAVORS } from "@/config/product-data";
+import { BOOSTUP_FLAVORS } from "@/lib/boostup-products";
+
+const ALL_ADMIN_FLAVORS = [
+    ...BOOSTUP_FLAVORS.map(f => ({ id: f.id, name: f.name })),
+    ...FLAVORS.map(f => ({ id: f.id, name: f.name })),
+];
 
 // Zobrazení základu receptury (na lahvičku / na várku) + přepočet na 1 ks
 const recipeBasisLabel = (rule: any) =>
@@ -500,7 +506,7 @@ const ManufactureInventory = () => {
                                         </thead>
                                         <tbody className="divide-y divide-olive/5">
                                             {recipeRules.map((rule) => {
-                                                const flavorName = FLAVORS.find(f => f.id === rule.product_sku)?.name || rule.product_sku;
+                                                const flavorName = ALL_ADMIN_FLAVORS.find(f => f.id === rule.product_sku)?.name || rule.product_sku;
                                                 return (
                                                 <tr key={rule.id} className="hover:bg-white/40 transition-colors group">
                                                     <td className="px-10 py-8">
@@ -576,7 +582,7 @@ const ManufactureInventory = () => {
                                 {/* Mobile View Card Grid */}
                                 <div className="md:hidden space-y-6">
                                     {recipeRules.map((rule) => {
-                                        const flavorName = FLAVORS.find(f => f.id === rule.product_sku)?.name || rule.product_sku;
+                                        const flavorName = ALL_ADMIN_FLAVORS.find(f => f.id === rule.product_sku)?.name || rule.product_sku;
                                         return (
                                         <div key={rule.id} className="glass-card rounded-[2.5rem] p-6 sm:p-8 space-y-6 border-none shadow-xl animate-in fade-in slide-in-from-bottom-6">
                                             <div className="flex justify-between items-start gap-4">

@@ -1,7 +1,7 @@
 import { Stripe } from 'stripe';
 import { createClient } from '@supabase/supabase-js';
-import { resolveShippingCountry, shippingForMethod, convertToCurrency } from './secure-calculator.js';
-import { checkModifiable, performPauseResume, performCancel, performChangeDate, performChangeShipping } from './_lib/subscriptionRules.js';
+import { resolveShippingCountry, shippingForMethod, convertToCurrency } from '../_lib/secure-calculator.js';
+import { checkModifiable, performPauseResume, performCancel, performChangeDate, performChangeShipping } from '../_lib/subscriptionRules.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', { apiVersion: '2023-10-16' });
 const supabaseUrl = process.env.VITE_SUPABASE_URL || '';
