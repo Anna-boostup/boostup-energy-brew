@@ -273,11 +273,9 @@
 .cta-lead-lime::before { background: var(--lime); }
 .cta-lead-forest::before { background: var(--forest); }
 .cta-lead-ember::before { background: var(--ember); }
-.cta-lead-ember:hover:not(:disabled) { color: var(--lime); border-color: var(--lime); }
-.cta-lead-ember:hover:not(:disabled) svg { color: var(--lime); }
+.cta-lead-ember:hover:not(:disabled) { color: var(--forest-deep); border-color: var(--forest-deep); }
 .cta-lead:hover:not(:disabled)::before { transform: scaleX(1); }
-.cta-lead-lime:hover:not(:disabled) { color: var(--forest-deep); border-color: var(--forest-deep); }
-.cta-lead-lime:hover:not(:disabled) svg { color: var(--forest-deep); }
+.cta-lead-lime:hover:not(:disabled) { color: var(--forest-deep); }
 .cta-lead-forest:hover:not(:disabled) { color: var(--cream); }
 .cta-lead svg:last-child { transition: transform 0.35s ease; }
 .cta-lead:hover svg:last-child { transform: translateX(4px) rotate(-45deg); }
