@@ -275,8 +275,10 @@
 .cta-lead-lime::before { background: var(--lime); }
 .cta-lead-forest::before { background: var(--forest); }
 .cta-lead-ember::before { background: var(--ember); }
-/* Hover: cream text + icons, ember border. Reverts with the button's own transition-all. */
-.cta-lead:hover:not(:disabled) { color: var(--cream); border-color: var(--ember); }
+/* Hover: cream text + icons, border gone (transparent + background clipped to the padding
+   box, so the 2px ring shows the page behind instead of the button's own fill — the layout
+   box, text position and neighbours never move). Reverts with the button's own transition-all. */
+.cta-lead:hover:not(:disabled) { color: var(--cream); border-color: transparent; background-clip: padding-box; }
 .cta-lead:hover:not(:disabled)::before { transform: scaleX(1); }
 .cta-lead svg:last-child { transition: transform 0.35s ease; }
 .cta-lead:hover svg:last-child { transform: translateX(4px) rotate(-45deg); }

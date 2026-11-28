@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] CTA tlačítka při hoveru: text i ikony v krémové #FFF9DC (barva hlavního pozadí webu), ohraničení zcela zmizí — žádné oranžové ani jiné; po odjetí myše se vše plynule vrátí včetně původního ohraničení. Rozměry, pozice textu i okolí se nepřesunou (2px ohraničení zůstává v rozvržení, jen je neviditelné), nájezd oranžové výplně zůstává beze změny. Ověřeno změřením a vyfocením na všech osmi tlačítkách (navigace, úvod, příchutě, firmy, newsletter, košík) na světlém, limetkovém i tmavě zeleném pozadí; 14 testů prošlo.
+
 - [x] Desktopová navigace: střední část (Příchutě, Kdy, Složení, Proč BoostUp, FAQ, Pro firmy) i s dekorativními linkami je přišpendlená přesně na vodorovný střed obrazovky, nezávisle na šířce loga vlevo a košíku s tlačítkem vpravo; logo zůstalo vlevo, košík a CTA vpravo, odsazení od okrajů, typografie, barvy, velikosti i animace beze změny. Při menších desktopových rozlišeních se položky s ničím nepřekrývají (nejmenší vůle 16 px) a stránka se nerozšiřuje. Ověřeno měřením i z pixelů na 1280, 1300, 1366, 1440, 1535, 1536, 1600, 1728, 1881 a 1920 px; tablet 768–1279 a mobil 390 px beze změny, 2 testy navigace prošly.
 
 - [x] Mobilní navigační lišta: vlevo hamburger s rozbalením všech odkazů, logo přesně na středu obrazovky, vpravo jen košík, CTA z lišty pryč; vše vertikálně vycentrované a symetrické (16 px od okrajů). Desktopová lišta beze změny. Ověřeno na 393, 320 i 1440 px, 12 testů prošlo.
