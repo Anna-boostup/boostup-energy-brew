@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] Odstranit obrysové ohraničení u všech popisků sekcí nad hlavními nadpisy (Komunita, FAQ, Pro firmy); ověřeno v prohlížeči, že mají nula px ohraničení a zůstávají čitelné.
+
 - [x] Vrátit trvale viditelné odkazy horní navigace bez rozbalovacího menu, odkrýt druhou fotku a odstranit nadpis „Ilustrační situace · ukázkové citace“; ukázkové citace označeny jednotlivě, ověřeno na počítači i mobilu, 5 testů prošlo.
 
 - [x] Vrátit navigaci podle dodané předlohy a obnovit situační fotky: první odkrytá, ostatní při najetí myší nebo zaměření; ověřeno odkrývání i zakrývání, dotykové otevření, menu a detaily složení; 8 testů prošlo.
