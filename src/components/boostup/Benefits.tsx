@@ -54,22 +54,21 @@ export function Benefits() {
           </span>
         </h2>
         <p className="mt-7 max-w-md text-lg text-forest-deep/80">Funkční 60ml shot pro chvíle, kdy chceš zůstat v tempu a dokončit, co máš rozdělané.</p>
-        <p className="mt-6 text-sm text-forest/70">Ilustrační situace · ukázkové citace</p>
         <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {MOMENTS.map((m, k) => (
             <li key={m.title} className="min-w-0">
               <figure
                 className="moment-tile relative isolate"
-                data-revealed={k === 0 ? "true" : undefined}
-                tabIndex={k === 0 ? undefined : 0}
+                data-revealed={k === 1 ? "true" : undefined}
+                tabIndex={k === 1 ? undefined : 0}
                 aria-label={m.title}
-                onClick={k === 0 ? undefined : (event) => event.currentTarget.focus({ preventScroll: true })}
+                onClick={k === 1 ? undefined : (event) => event.currentTarget.focus({ preventScroll: true })}
               >
                 <img src={m.image} alt={`Ilustrační fotografie: ${m.title}`} loading="lazy" className="moment-photo absolute inset-0 size-full rounded-card border-2 border-forest object-cover" />
                 <figcaption className="moment-cover relative flex h-full flex-col rounded-card border-2 border-forest bg-cream p-5 text-forest">
                   <h3 className="title-card">{m.title}</h3>
                   <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
-                  <p className="mt-3 text-sm text-forest-deep/70">— {m.who}</p>
+                  <p className="mt-3 text-sm text-forest-deep/70">— {m.who} (ukázka)</p>
                 </figcaption>
               </figure>
             </li>

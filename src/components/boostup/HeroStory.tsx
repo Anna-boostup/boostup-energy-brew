@@ -27,7 +27,7 @@ export function HeroStory() {
   }, []);
 
   return (
-    <section ref={root} id="top" className="relative overflow-x-clip bg-cream pb-20 pt-32 md:pt-40">
+    <section ref={root} id="top" className="relative overflow-x-clip bg-cream pb-20 pt-48 min-[480px]:pt-32 md:pt-40">
       <div className="mx-auto max-w-6xl px-5 text-center lg:px-8">
         <h1 className="display-xl !text-[clamp(2.4rem,7.2vw,6.5rem)] !leading-[1.12] text-forest" data-hero-in>
           <span className="relative inline-block">

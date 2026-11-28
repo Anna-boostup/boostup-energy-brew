@@ -283,7 +283,7 @@
 @media (prefers-reduced-motion: reduce) { .cta-lead::before, .cta-lead svg { transition: none; } }
 
 
-/* Covered situation photos: the first is always open; others respond to pointer or focus. */
+/* Covered situation photos: the second is always open; others respond to pointer or focus. */
 .moment-tile {
   height: 300px;
   margin-block: 36px 88px;

@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] Vrátit trvale viditelné odkazy horní navigace bez rozbalovacího menu, odkrýt druhou fotku a odstranit nadpis „Ilustrační situace · ukázkové citace“; ukázkové citace označeny jednotlivě, ověřeno na počítači i mobilu, 5 testů prošlo.
+
 - [x] Vrátit navigaci podle dodané předlohy a obnovit situační fotky: první odkrytá, ostatní při najetí myší nebo zaměření; ověřeno odkrývání i zakrývání, dotykové otevření, menu a detaily složení; 8 testů prošlo.
 
 - [x] Připomínky z přílohy: pevná navigace a mobilní CTA, jednotná kulatá tlačítka a štítky, limetková šipka galerie, čitelnější CEO a firemní sekce, mobilní balení a složení, statické situační karty, vzdušnější patička; ověřen mix, košík, menu a detaily složení na počítači i mobilu; příklad kocoviny podle odpovědi uživatelky nyní vynechán.
