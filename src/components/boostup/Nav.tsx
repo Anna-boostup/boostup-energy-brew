@@ -62,24 +62,26 @@ export function Nav() {
               <Menu className="size-6" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="top" className="border-none bg-forest text-cream md:hidden [&>button]:text-cream" aria-describedby={undefined}>
+          <SheetContent side="top" className="bg-cream text-forest-deep md:hidden [&>button]:text-forest-deep" aria-describedby={undefined}>
             <SheetTitle className="sr-only">Menu</SheetTitle>
-            <ul className="mt-10 flex flex-col gap-2 pb-6">
+            <ul className="mt-10 flex flex-col gap-6 pb-6">
               {LINKS.map((l) => (
                 <li key={l.href}>
                   <a
                     href={l.href}
                     onClick={() => setMenu(false)}
-                    className="block py-2 text-4xl font-extrabold uppercase tracking-tight text-cream hover:text-lime"
+                    className="block whitespace-nowrap rounded-full px-4 py-3 text-center text-base font-medium text-forest transition-colors hover:bg-lime/50"
                   >
                     {l.label}
                   </a>
                 </li>
               ))}
             </ul>
-            <Button asChild variant="lime" size="lg">
-              <a href="#koupit" onClick={() => setMenu(false)}>Koupit <ArrowRight /></a>
-            </Button>
+            <div className="flex justify-center">
+              <Button asChild variant="lime" size="lg">
+                <a href="#koupit" onClick={() => setMenu(false)}>Koupit <ArrowRight /></a>
+              </Button>
+            </div>
           </SheetContent>
         </Sheet>
 
