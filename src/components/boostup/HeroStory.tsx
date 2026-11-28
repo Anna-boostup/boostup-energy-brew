@@ -18,7 +18,7 @@ export function HeroStory() {
   return (
     <section ref={root} id="top" className="relative overflow-x-clip bg-bu-cream pb-20 pt-48 min-[480px]:pt-32 md:pt-40">
       <div className="mx-auto max-w-6xl px-5 text-center lg:px-8">
-        <h1 className="display-xl !text-[clamp(2.4rem,7.2vw,6.5rem)] !leading-[1.12] text-forest" data-hero-in>
+        <h1 className="display-xl !text-[clamp(2.4rem,7.2vw,6.5rem)] !leading-[1.2] text-forest" data-hero-in>
           <span className="relative inline-block">
             PIJ V
             <svg aria-hidden viewBox="0 0 320 130" preserveAspectRatio="none" className="pointer-events-none absolute -left-[16%] -top-[20%] h-[140%] w-[132%] text-wine" fill="none">
