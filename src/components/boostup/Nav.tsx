@@ -94,24 +94,33 @@ export function Nav() {
         {cartButton}
       </nav>
 
-      {/* Desktop: unchanged */}
+      {/* Desktop: logo left, links + lines pinned to the screen centre, cart + CTA right */}
       <nav
         aria-label="Hlavní navigace"
-        className="mx-auto hidden min-h-[72px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-3 sm:px-5 md:flex xl:h-[98px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8"
+        className="relative mx-auto hidden min-h-[72px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-3 sm:px-5 md:flex xl:h-[98px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8"
       >
         <a href="#top" className="shrink-0 text-forest" aria-label="BoostUp – domů">
           <Logo className="h-4 min-[360px]:h-5 sm:h-6 xl:h-9" />
         </a>
-        <span aria-hidden className="ml-auto hidden h-[2px] min-w-6 max-w-[152px] flex-1 bg-forest xl:block" />
-        <ul className="order-last grid w-full grid-cols-3 items-center gap-x-1 gap-y-0 py-2 min-[480px]:flex min-[480px]:justify-between xl:order-none xl:w-auto xl:shrink-0 xl:gap-1 xl:py-0 2xl:gap-4">
-          {LINKS.map((l) => (
-            <li key={l.href}>
-              <a href={l.href} className="block whitespace-nowrap rounded-full px-2 py-2 text-center text-sm font-medium text-forest transition-colors hover:bg-lime/50 xl:px-3 xl:text-base 2xl:text-lg">{l.label}</a>
-            </li>
-          ))}
-        </ul>
-        <span aria-hidden className="hidden h-[2px] min-w-6 max-w-[152px] flex-1 bg-forest xl:block" />
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
+        {/*
+          Centre group (links + decorative lines) is taken out of the flow at xl+ and pinned to the
+          horizontal centre of the nav box, so logo width / cart+CTA width cannot push it sideways.
+          Its width leaves room for the wider side group (cart + CTA, 210px at xl, 242px at 2xl)
+          plus the 32px edge padding and a 16px gap: 2*(32+210+16)=516, 2*(32+242+16)=580.
+          Below xl the wrapper is `display: contents`, so the links keep their own full-width row.
+        */}
+        <div className="contents xl:absolute xl:left-1/2 xl:top-1/2 xl:flex xl:w-[calc(100%-516px)] xl:max-w-[1004px] xl:-translate-x-1/2 xl:-translate-y-1/2 xl:items-center xl:justify-center xl:gap-6 2xl:w-[calc(100%-580px)]">
+          <span aria-hidden className="hidden h-[2px] min-w-6 max-w-[152px] flex-1 bg-forest xl:block" />
+          <ul className="order-last grid w-full grid-cols-3 items-center gap-x-1 gap-y-0 py-2 min-[480px]:flex min-[480px]:justify-between xl:order-none xl:w-auto xl:shrink-0 xl:gap-1 xl:py-0 2xl:gap-4">
+            {LINKS.map((l) => (
+              <li key={l.href}>
+                <a href={l.href} className="block whitespace-nowrap rounded-full px-2 py-2 text-center text-sm font-medium text-forest transition-colors hover:bg-lime/50 xl:px-3 xl:text-base 2xl:text-lg">{l.label}</a>
+              </li>
+            ))}
+          </ul>
+          <span aria-hidden className="hidden h-[2px] min-w-6 max-w-[152px] flex-1 bg-forest xl:block" />
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <Button variant="ghost" size="icon" onClick={() => setOpen(true)} className="relative size-11 rounded-full text-forest-deep hover:bg-lime/50" aria-label={`Košík, ${count} položek`} title="Košík">
             <ShoppingBag className="size-5" />
             {count > 0 && <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-forest-deep">{count}</span>}

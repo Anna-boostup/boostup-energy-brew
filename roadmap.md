@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] Desktopová navigace: střední část (Příchutě, Kdy, Složení, Proč BoostUp, FAQ, Pro firmy) i s dekorativními linkami je přišpendlená přesně na vodorovný střed obrazovky, nezávisle na šířce loga vlevo a košíku s tlačítkem vpravo; logo zůstalo vlevo, košík a CTA vpravo, odsazení od okrajů, typografie, barvy, velikosti i animace beze změny. Při menších desktopových rozlišeních se položky s ničím nepřekrývají (nejmenší vůle 16 px) a stránka se nerozšiřuje. Ověřeno měřením i z pixelů na 1280, 1300, 1366, 1440, 1535, 1536, 1600, 1728, 1881 a 1920 px; tablet 768–1279 a mobil 390 px beze změny, 2 testy navigace prošly.
+
 - [x] Mobilní navigační lišta: vlevo hamburger s rozbalením všech odkazů, logo přesně na středu obrazovky, vpravo jen košík, CTA z lišty pryč; vše vertikálně vycentrované a symetrické (16 px od okrajů). Desktopová lišta beze změny. Ověřeno na 393, 320 i 1440 px, 12 testů prošlo.
 
 - [x] Hlavní nadpisy sekcí: mírně zvětšeno řádkování (nadpisy sekcí 1,02 → 1,18, úvodní nadpis 1,12 → 1,20), aby se háčky a čárky nedotýkaly předchozího řádku; velikost písma, font, řez, prostrkání i zarovnání zachovány, stejné poměry na počítači i mobilu; ostatní texty (karetní nadpisy, právní texty) beze změny. Ověřeno změřením i vyfocením.
