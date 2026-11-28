@@ -38,4 +38,4 @@ use the editor.
 
 - Main CTAs use the shared Button brand variants; size variants never override their pill radius, so navigation, founder, newsletter and purchase actions stay consistent.
 - Situation tiles use a permanent second photo reveal and CSS hover/focus reveals for the rest; touch focus and reduced-motion styles keep the same content accessible without scroll-driven state.
-- On mobile the bar stays a single centred row — hamburger at the left, logo on the horizontal centre of the screen, cart at the right, no purchase CTA — with the links opening from the hamburger; from the xl breakpoint up the full desktop bar with all links visible is used unchanged.
+- Keep navigation variants isolated at md (768px): mobile has a centred logo, hamburger left and cart right, with purchase CTA inside the menu only; md+ uses the original desktop layout and CTA, including its xl sizing. Close the mobile dialog when crossing to desktop so its portal, overlay and scroll lock cannot affect desktop navigation.

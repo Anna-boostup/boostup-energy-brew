@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Menu, ShoppingBag } from "lucide-react";
 import { Logo } from "./Logo";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,15 @@ const LINKS = [
 export function Nav() {
   const { count, setOpen } = useCart();
   const [menu, setMenu] = useState(false);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeMobileMenu = () => {
+      if (desktop.matches) setMenu(false);
+    };
+    desktop.addEventListener("change", closeMobileMenu);
+    return () => desktop.removeEventListener("change", closeMobileMenu);
+  }, []);
 
   const cartButton = (
     <Button
@@ -39,19 +48,21 @@ export function Nav() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-forest/70 bg-cream/95 backdrop-blur-md">
       {/* Mobile: hamburger (left) – logo centred on the screen – cart (right) */}
-      <nav aria-label="Hlavní navigace" className="relative flex h-16 items-center justify-between px-4 xl:hidden">
+      <nav aria-label="Hlavní navigace" className="relative flex h-16 items-center justify-between px-4 md:hidden">
         <Sheet open={menu} onOpenChange={setMenu}>
           <SheetTrigger asChild>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               className="grid size-11 shrink-0 place-items-center rounded-full text-forest-deep transition-colors hover:bg-lime/50"
               aria-label="Otevřít menu"
               aria-expanded={menu}
             >
               <Menu className="size-6" />
-            </button>
+            </Button>
           </SheetTrigger>
-          <SheetContent side="top" className="border-none bg-forest text-cream [&>button]:text-cream">
+          <SheetContent side="top" className="border-none bg-forest text-cream md:hidden [&>button]:text-cream" aria-describedby={undefined}>
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <ul className="mt-10 flex flex-col gap-2 pb-6">
               {LINKS.map((l) => (
@@ -66,6 +77,9 @@ export function Nav() {
                 </li>
               ))}
             </ul>
+            <Button asChild variant="lime" size="lg">
+              <a href="#koupit" onClick={() => setMenu(false)}>Koupit <ArrowRight /></a>
+            </Button>
           </SheetContent>
         </Sheet>
 
@@ -83,7 +97,7 @@ export function Nav() {
       {/* Desktop: unchanged */}
       <nav
         aria-label="Hlavní navigace"
-        className="mx-auto hidden min-h-[72px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-3 sm:px-5 xl:flex xl:h-[98px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8"
+        className="mx-auto hidden min-h-[72px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-3 sm:px-5 md:flex xl:h-[98px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8"
       >
         <a href="#top" className="shrink-0 text-forest" aria-label="BoostUp – domů">
           <Logo className="h-4 min-[360px]:h-5 sm:h-6 xl:h-9" />
