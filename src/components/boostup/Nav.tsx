@@ -1,6 +1,8 @@
-import { ArrowRight, ShoppingBag } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Menu, ShoppingBag } from "lucide-react";
 import { Logo } from "./Logo";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useCart } from "@/lib/cart";
 
 const LINKS = [
@@ -14,10 +16,75 @@ const LINKS = [
 
 export function Nav() {
   const { count, setOpen } = useCart();
+  const [menu, setMenu] = useState(false);
+
+  const cartButton = (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={() => setOpen(true)}
+      className="relative size-11 shrink-0 rounded-full text-forest-deep hover:bg-lime/50"
+      aria-label={`Košík, ${count} položek`}
+      title="Košík"
+    >
+      <ShoppingBag className="size-5" />
+      {count > 0 && (
+        <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-forest-deep">
+          {count}
+        </span>
+      )}
+    </Button>
+  );
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-forest/70 bg-cream/95 backdrop-blur-md">
-      <nav aria-label="Hlavní navigace" className="mx-auto flex min-h-[72px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-3 sm:px-5 xl:h-[98px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8">
+      {/* Mobile: hamburger (left) – logo centred on the screen – cart (right) */}
+      <nav aria-label="Hlavní navigace" className="relative flex h-16 items-center justify-between px-4 xl:hidden">
+        <Sheet open={menu} onOpenChange={setMenu}>
+          <SheetTrigger asChild>
+            <button
+              type="button"
+              className="grid size-11 shrink-0 place-items-center rounded-full text-forest-deep transition-colors hover:bg-lime/50"
+              aria-label="Otevřít menu"
+              aria-expanded={menu}
+            >
+              <Menu className="size-6" />
+            </button>
+          </SheetTrigger>
+          <SheetContent side="top" className="border-none bg-forest text-cream [&>button]:text-cream">
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            <ul className="mt-10 flex flex-col gap-2 pb-6">
+              {LINKS.map((l) => (
+                <li key={l.href}>
+                  <a
+                    href={l.href}
+                    onClick={() => setMenu(false)}
+                    className="block py-2 text-4xl font-extrabold uppercase tracking-tight text-cream hover:text-lime"
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </SheetContent>
+        </Sheet>
+
+        <a
+          href="#top"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-forest"
+          aria-label="BoostUp – domů"
+        >
+          <Logo className="h-5 min-[360px]:h-6" />
+        </a>
+
+        {cartButton}
+      </nav>
+
+      {/* Desktop: unchanged */}
+      <nav
+        aria-label="Hlavní navigace"
+        className="mx-auto hidden min-h-[72px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-3 sm:px-5 xl:flex xl:h-[98px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8"
+      >
         <a href="#top" className="shrink-0 text-forest" aria-label="BoostUp – domů">
           <Logo className="h-4 min-[360px]:h-5 sm:h-6 xl:h-9" />
         </a>
