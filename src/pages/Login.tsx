@@ -164,10 +164,10 @@ const Login = () => {
     };
 
     return (
-        <main className="min-h-screen flex items-center justify-center bg-[hsl(var(--cream))] px-4 relative">
+        <main className="min-h-screen flex items-center justify-center bg-[hsl(var(--cream))] px-4 pt-20 pb-10 relative">
             <Link 
                 to="/" 
-                className="absolute top-8 left-8 flex items-center gap-2 text-sm font-bold text-olive/50 hover:text-olive transition-colors"
+                className="absolute top-6 left-5 sm:top-8 sm:left-8 z-20 flex items-center gap-2 text-sm font-bold text-olive/70 hover:text-olive transition-colors"
             >
                 <ChevronLeft className="w-4 h-4" />
                 Zpět na web
@@ -186,7 +186,7 @@ const Login = () => {
                             </div>
                         </div>
                         <h1 className="text-3xl font-black text-olive tracking-tight">PŘIHLÁŠENÍ</h1>
-                        <p className="text-olive/40 text-xs font-bold uppercase tracking-widest">Vítejte zpět v boostup.cz</p>
+                        <p className="text-olive/80 text-xs font-bold uppercase tracking-widest">Vítejte zpět v boostup.cz</p>
                     </div>
 
                     <AnimatePresence>
@@ -225,27 +225,28 @@ const Login = () => {
                                 <button
                                     type="button"
                                     onClick={handleForgotPassword}
-                                    className="text-[10px] font-black uppercase tracking-widest text-olive/60 hover:text-olive transition-colors"
+                                    className="text-[10px] font-black uppercase tracking-widest text-olive/80 hover:text-olive transition-colors"
                                     disabled={loading}
                                 >
                                     Zapomenuto?
                                 </button>
                             </div>
                             <div className="relative group">
-                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/50 group-focus-within:text-olive transition-colors" />
+                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-olive/60 group-focus-within:text-olive transition-colors" />
                                 <Input
                                     id="password"
                                     type={showPassword ? "text" : "password"}
                                     placeholder="••••••••"
-                                    className="h-14 pl-12 pr-12 bg-white/60 border border-olive/10 rounded-2xl focus:bg-white focus:ring-2 focus:ring-olive/20 transition-all font-bold placeholder:text-olive/50 text-olive"
+                                    className="h-14 pl-12 pr-12 bg-white/60 border border-olive/10 rounded-2xl focus:bg-white focus:ring-2 focus:ring-olive/20 transition-all font-bold placeholder:text-olive/60 text-olive"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
                                 />
                                 <button
                                     type="button"
+                                    aria-label={showPassword ? "Skrýt heslo" : "Zobrazit heslo"}
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-olive/50 hover:text-olive transition-colors"
+                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-olive/70 hover:text-olive transition-colors"
                                 >
                                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                 </button>
@@ -266,7 +267,7 @@ const Login = () => {
                         <div className="absolute inset-0 flex items-center">
                             <span className="w-full border-t border-olive/5" />
                         </div>
-                        <div className="relative flex justify-center text-[10px] font-black tracking-widest text-olive/10">
+                        <div className="relative flex justify-center text-[10px] font-black tracking-widest text-olive/75">
                             <span className="bg-transparent px-4">NEBO</span>
                         </div>
                     </div>
@@ -274,16 +275,16 @@ const Login = () => {
                     <Button
                         type="button"
                         variant="ghost"
-                        className="w-full h-14 bg-white/20 border border-olive/5 hover:bg-olive hover:text-white rounded-2xl transition-all font-bold text-xs"
+                        className="w-full h-14 bg-white/40 border border-olive/15 text-olive hover:bg-olive hover:text-white rounded-2xl transition-all font-bold text-xs"
                         onClick={handleMagicLink}
                         disabled={loading}
                     >
-                        <Zap className="w-4 h-4 text-lime mr-2" />
+                        <Zap className="w-4 h-4 text-olive group-hover:text-lime mr-2" />
                         PŘIHLÁSIT SE MAGIC LINKEM
                     </Button>
 
                     <div className="text-center">
-                        <p className="text-[10px] font-bold text-olive/30 uppercase tracking-widest">
+                        <p className="text-[10px] font-bold text-olive/80 uppercase tracking-widest">
                             Nemáte účet?{" "}
                             <Link to="/register" className="text-olive font-black hover:underline underline-offset-4">
                                 ZAREGISTROVAT SE

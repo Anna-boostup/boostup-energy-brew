@@ -151,7 +151,7 @@ export function FinalCta() {
             src={TOAST_URL}
             alt="Dvě lahvičky BoostUp při přípitku"
             loading="lazy"
-            className="mx-auto block w-full max-w-none lg:w-[115%] lg:max-w-[860px]"
+            className="mx-auto block w-full max-w-none xl:w-[110%] xl:max-w-[820px]"
           />
         </div>
       </div>
@@ -191,7 +191,7 @@ function Newsletter() {
   const [email, setEmail] = useState("");
   return (
     <form
-      className="flex w-full items-center gap-2 rounded-full border-2 border-forest-deep bg-bu-cream p-1.5 pl-4"
+      className="flex w-full min-w-0 items-center gap-1.5 rounded-full border-2 border-forest-deep bg-bu-cream p-1.5 pl-3.5 sm:gap-2 sm:pl-4"
       onSubmit={(e) => {
         e.preventDefault();
         window.location.href = `mailto:info@drinkboostup.cz?subject=Newsletter%20BoostUp&body=${encodeURIComponent(`Chci odebírat novinky: ${email}`)}`;
@@ -207,16 +207,21 @@ function Newsletter() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="tvuj@email.cz"
-        className="min-w-0 flex-1 bg-transparent py-2 text-sm text-forest-deep outline-none placeholder:text-forest-deep/50"
+        className="w-0 min-w-0 flex-1 bg-transparent py-2 text-sm text-forest-deep outline-none placeholder:text-forest-deep/50"
       />
-      <Button type="submit" variant="bu-lime" size="sm" className="shrink-0">
+      <Button
+        type="submit"
+        variant="bu-lime"
+        size="sm"
+        className="shrink-0 px-3 text-xs sm:px-4 sm:text-sm"
+      >
         Odebírat <ArrowRight className="size-4" />
       </Button>
     </form>
   );
 }
 
-const linkCls = "block text-sm text-bu-cream/85 transition hover:text-bu-lime";
+const linkCls = "block break-words text-sm text-bu-cream/85 transition hover:text-bu-lime";
 const headCls = "mb-3 text-sm font-bold uppercase tracking-normal text-bu-lime";
 
 export function Footer() {
@@ -224,13 +229,13 @@ export function Footer() {
     <footer className="overflow-hidden bg-forest-deep text-bu-cream">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="grid gap-12 pb-16 pt-16 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <h2 className="display-md">Fresh drops. First sips.</h2>
             <p className="mt-3 max-w-sm text-sm text-bu-cream/70">
               6 hodin soustředění a čisté energie ze stimulantů. Síla 2,5 espressa bez nervozity.
               Žádná umělá sladidla a aromata.
             </p>
-            <div className="mt-4 flex gap-5 text-sm">
+            <div className="mt-4 flex flex-wrap gap-5 text-sm">
               {SOCIAL.map(([n, h]) => (
                 <a key={n} className="hover:text-bu-lime" href={h} target="_blank" rel="noreferrer">
                   {n}
@@ -238,7 +243,7 @@ export function Footer() {
               ))}
             </div>
           </div>
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <Newsletter />
             <div className="mt-8 grid gap-8 sm:grid-cols-3">
               {FOOT_COLS.map((c) => (

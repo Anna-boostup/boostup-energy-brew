@@ -29,6 +29,8 @@ const PATHS = [
     '/login',
     '/register',
     '/checkout',
+    '/payment/success?orderNumber=BUP123456&amount=849&status=pending',
+    '/payment/error?message=Testovac%C3%AD%20chyba%20platby',
     '/obchodni-podminky',
     '/doprava-a-platba',
     '/reklamace',
@@ -181,55 +183,266 @@ const auditTextRendering = (): TextIssue[] => {
             }
         }
 
-        // --- 2) písmo a česká diakritika ---
+        // --- 2) písmo a česká diakritika (všechny unikátní české znaky v prvku vč. text-transform: uppercase) ---
 
-        const diaMatch = ownText.match(DIACRITICS);
-        if (!diaMatch) continue;
+        const rawMatches = ownText.match(/[ěščřžýáíéúůťďňóĚŠČŘŽÝÁÍÉÚŮŤĎŇÓ]/g);
+        if (!rawMatches) continue;
 
         const famRaw = (cs.fontFamily.split(',')[0] ?? '').replace(/['"]/g, '').trim();
         const family = normFamily(famRaw);
+        const SYSTEM_FAMILIES = new Set([
+            'system-ui',
+            'ui-sans-serif',
+            'sans-serif',
+            'serif',
+            'ui-serif',
+            'monospace',
+            'ui-monospace',
+            '-apple-system',
+            'blinkmacsystemfont',
+        ]);
+        if (!family || SYSTEM_FAMILIES.has(family)) continue;
+
         const faces = facesByFamily.get(family);
-        if (!faces || faces.length === 0) continue; // systémové písmo — glyfy řeší OS
-
-        const wantedWeight = parseInt(cs.fontWeight, 10) || 400;
-        const ch = diaMatch[0];
-        const code = ch.codePointAt(0)!;
-        const issueKey = `${family}|${wantedWeight}|${ch}`;
-        if (fontIssueKeys.has(issueKey)) continue;
-
-        const loaded = faces.filter((f) => f.status === 'loaded');
-        if (loaded.length === 0) {
-            fontIssueKeys.add(issueKey);
-            issues.push({
-                type: 'pismo-nenacteno',
-                selector: shortSelector(el),
-                text,
-                detail: `písmo "${family}" má ${faces.length} řezů, ale žádný se nenačetl (status: ${faces.map((f) => f.status).join(', ')})`,
-            });
+        if (!faces || faces.length === 0) {
+            const missingKey = `${family}|missing-font-face`;
+            if (!fontIssueKeys.has(missingKey)) {
+                fontIssueKeys.add(missingKey);
+                issues.push({
+                    type: 'pismo-nedeklarovano',
+                    selector: shortSelector(el),
+                    text,
+                    detail: `prvek vyžaduje webfont "${famRaw}", ale v document.fonts pro něj neexistuje žádné @font-face — mobilní prohlížeč vykreslil náhradní písmo`,
+                });
+            }
             continue;
         }
 
+        const wantedWeight = parseInt(cs.fontWeight, 10) || 400;
+        const loaded = faces.filter((f) => f.status === 'loaded');
+        if (loaded.length === 0) {
+            const unloadKey = `${family}|unloaded`;
+            if (!fontIssueKeys.has(unloadKey)) {
+                fontIssueKeys.add(unloadKey);
+                issues.push({
+                    type: 'pismo-nenacteno',
+                    selector: shortSelector(el),
+                    text,
+                    detail: `písmo "${family}" má ${faces.length} řezů, ale žádný se nenačetl (status: ${faces.map((f) => f.status).join(', ')})`,
+                });
+            }
+            continue;
+        }
+
+        const uniqueChars = Array.from(
+            new Set(
+                rawMatches.map((c) =>
+                    cs.textTransform === 'uppercase'
+                        ? c.toLocaleUpperCase('cs-CZ')
+                        : cs.textTransform === 'lowercase'
+                          ? c.toLocaleLowerCase('cs-CZ')
+                          : c
+                )
+            )
+        );
+
         const quoted = `"${famRaw}"`;
-        if (!glyphRenders(quoted, wantedWeight, ch)) {
-            fontIssueKeys.add(issueKey);
-            const coveredBy = loaded
-                .filter((f) => rangeCovers(f, code))
-                .map((f) => f.weight)
-                .join(', ');
-            if (wantedWeight >= 600 && glyphRenders(quoted, 400, ch)) {
-                issues.push({
-                    type: 'tucny-rez-bez-ceskych-znaku',
-                    selector: shortSelector(el),
-                    text,
-                    detail: `znak „${ch}“ (U+${code.toString(16).toUpperCase()}) má písmo "${family}" jen v netučném řezu — ve váze ${wantedWeight} se kreslí náhradním písmem`,
-                });
-            } else {
-                issues.push({
-                    type: 'pismo-bez-ceskych-znaku',
-                    selector: shortSelector(el),
-                    text,
-                    detail: `písmo "${family}" ve váze ${wantedWeight} znak „${ch}“ (U+${code.toString(16).toUpperCase()}) neobsahuje — kreslí se náhradním písmem (řezy deklarující znak: ${coveredBy || 'žádný'})`,
-                });
+        for (const ch of uniqueChars) {
+            const code = ch.codePointAt(0)!;
+            const issueKey = `${family}|${wantedWeight}|${ch}`;
+            if (fontIssueKeys.has(issueKey)) continue;
+
+            if (!glyphRenders(quoted, wantedWeight, ch)) {
+                fontIssueKeys.add(issueKey);
+                const coveredBy = loaded
+                    .filter((f) => rangeCovers(f, code))
+                    .map((f) => f.weight)
+                    .join(', ');
+                if (wantedWeight >= 600 && glyphRenders(quoted, 400, ch)) {
+                    issues.push({
+                        type: 'tucny-rez-bez-ceskych-znaku',
+                        selector: shortSelector(el),
+                        text,
+                        detail: `znak „${ch}“ (U+${code.toString(16).toUpperCase()}) má písmo "${family}" jen v netučném řezu — ve váze ${wantedWeight} se kreslí náhradním písmem`,
+                    });
+                } else {
+                    issues.push({
+                        type: 'pismo-bez-ceskych-znaku',
+                        selector: shortSelector(el),
+                        text,
+                        detail: `písmo "${family}" ve váze ${wantedWeight} znak „${ch}“ (U+${code.toString(16).toUpperCase()}) neobsahuje — kreslí se náhradním písmem (řezy deklarující znak: ${coveredBy || 'žádný'})`,
+                    });
+                }
+            }
+        }
+    }
+
+    // --- 3) přesah skutečné kresby znaků (háčky, čárky, kroužky) přes rámeček/pozadí prvku a kolize řádků ---
+    if (ctx && issues.length < 20) {
+        const metricCache = new Map<string, { fAsc: number; fDesc: number; aAsc: number; aDesc: number }>();
+        const getGlyphMetrics = (fontSpec: string, ch: string) => {
+            const key = `${fontSpec}|${ch}`;
+            let m = metricCache.get(key);
+            if (!m) {
+                ctx.font = fontSpec;
+                const tm = ctx.measureText(ch);
+                m = {
+                    fAsc: tm.fontBoundingBoxAscent ?? 0,
+                    fDesc: tm.fontBoundingBoxDescent ?? 0,
+                    aAsc: tm.actualBoundingBoxAscent ?? 0,
+                    aDesc: tm.actualBoundingBoxDescent ?? 0,
+                };
+                metricCache.set(key, m);
+            }
+            return m;
+        };
+
+        const parseBoxBounds = (boxEl: Element) => {
+            const bcs = getComputedStyle(boxEl);
+            const bt = parseFloat(bcs.borderTopWidth) || 0;
+            const bb = parseFloat(bcs.borderBottomWidth) || 0;
+            const hasTopBorder = bt >= 1 && bcs.borderTopStyle !== 'none';
+            const hasBottomBorder = bb >= 1 && bcs.borderBottomStyle !== 'none';
+            const bg = bcs.backgroundColor || '';
+            let hasBg = false;
+            if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+                const nums = bg.match(/[\d.]+/g);
+                const alpha = nums && nums.length >= 4 ? parseFloat(nums[3]) : 1;
+                if (alpha > 0.08 && !/^(BODY|MAIN|SECTION|HEADER|FOOTER|HTML)$/.test(boxEl.tagName)) {
+                    hasBg = true;
+                }
+            }
+            const clipsY = bcs.overflowY === 'hidden' || bcs.overflowY === 'clip';
+            const checkTop = hasTopBorder || hasBg || clipsY;
+            const checkBottom = hasBottomBorder || hasBg || clipsY;
+            if (!checkTop && !checkBottom) return null;
+            const r = boxEl.getBoundingClientRect();
+            return {
+                el: boxEl,
+                checkTop,
+                checkBottom,
+                innerTop: r.top + bt,
+                innerBottom: r.bottom - bb,
+            };
+        };
+
+        const range = document.createRange();
+        type GlyphBox = { ch: string; left: number; right: number; baselineY: number; inkTopY: number; inkBottomY: number; selector: string; word: string };
+        const blockGlyphs = new Map<Element, GlyphBox[]>();
+        const reportedBoxes = new Set<Element>();
+
+        for (const el of Array.from(document.querySelectorAll('body *'))) {
+            if (issues.length >= 20) break;
+            if (el.closest('[data-allow-text-clip], .sr-only')) continue;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+            if (cs.clip === 'rect(0px, 0px, 0px, 0px)') continue;
+            const elRect = el.getBoundingClientRect();
+            if (elRect.width < 4 || elRect.height < 4) continue;
+
+            // Najdeme těsný vizuální obal (samotný prvek, případně bezprostřední rodič u tlačítka/štítku)
+            const ownBox = parseBoxBounds(el);
+            const parentBox =
+                !ownBox && cs.position === 'static' && el.parentElement
+                    ? parseBoxBounds(el.parentElement)
+                    : null;
+            const activeBox = ownBox || parentBox;
+
+            const fontSpec = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            const lineBlock = el.closest('h1, h2, h3, h4, p, button, a, label, li') || el;
+
+            for (const node of Array.from(el.childNodes)) {
+                if (node.nodeType !== Node.TEXT_NODE) continue;
+                const raw = node.nodeValue || '';
+                if (!raw.trim()) continue;
+
+                for (let idx = 0; idx < raw.length; idx++) {
+                    const origChar = raw[idx];
+                    if (/\s/.test(origChar)) continue;
+                    // Pro výkon měříme znaky s diakritikou, velká písmena v rámečku a znaky se spodním přesahem
+                    const renderedChar =
+                        cs.textTransform === 'uppercase'
+                            ? origChar.toLocaleUpperCase('cs-CZ')
+                            : cs.textTransform === 'lowercase'
+                              ? origChar.toLocaleLowerCase('cs-CZ')
+                              : origChar;
+
+                    const isTallOrDescender = /[ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýžgjpqyQ()]/.test(renderedChar);
+                    if (!isTallOrDescender && !ownBox) continue;
+
+                    range.setStart(node, idx);
+                    range.setEnd(node, idx + 1);
+                    const cr = range.getBoundingClientRect();
+                    if (cr.width < 1 || cr.height < 1) continue;
+
+                    const gm = getGlyphMetrics(fontSpec, renderedChar);
+                    const totalFontH = gm.fAsc + gm.fDesc;
+                    if (totalFontH <= 0 || gm.aAsc <= 0) continue;
+
+                    const scale = cr.height / totalFontH;
+                    const baselineY = cr.top + gm.fAsc * scale;
+                    const inkTopY = baselineY - gm.aAsc * scale;
+                    const inkBottomY = baselineY + gm.aDesc * scale;
+
+                    if (activeBox && !reportedBoxes.has(activeBox.el)) {
+                        if (activeBox.checkTop && inkTopY < activeBox.innerTop + 0.5) {
+                            reportedBoxes.add(activeBox.el);
+                            issues.push({
+                                type: 'pretekajici-diakritika-nahoru',
+                                selector: shortSelector(activeBox.el),
+                                text: raw.trim().slice(0, 40),
+                                detail: `znak „${renderedChar}“ přetéká přes horní okraj/rámeček o ${(activeBox.innerTop - inkTopY).toFixed(1)}px (inkTop=${inkTopY.toFixed(1)}, boxInnerTop=${activeBox.innerTop.toFixed(1)})`,
+                            });
+                        } else if (activeBox.checkBottom && inkBottomY > activeBox.innerBottom - 0.5) {
+                            reportedBoxes.add(activeBox.el);
+                            issues.push({
+                                type: 'pretekajici-pismo-dolu',
+                                selector: shortSelector(activeBox.el),
+                                text: raw.trim().slice(0, 40),
+                                detail: `znak „${renderedChar}“ přetéká přes spodní okraj/rámeček o ${(inkBottomY - activeBox.innerBottom).toFixed(1)}px`,
+                            });
+                        }
+                    }
+
+                    if (isTallOrDescender && cs.position !== 'absolute' && cs.position !== 'fixed') {
+                        if (!blockGlyphs.has(lineBlock)) blockGlyphs.set(lineBlock, []);
+                        blockGlyphs.get(lineBlock)!.push({
+                            ch: renderedChar,
+                            left: cr.left,
+                            right: cr.right,
+                            baselineY,
+                            inkTopY,
+                            inkBottomY,
+                            selector: shortSelector(el),
+                            word: raw.trim().slice(0, 40),
+                        });
+                    }
+                }
+            }
+        }
+
+        // Kontrola svislé kolize mezi 1. a 2. řádkem téhož nadpisu/odstavce (např. háček na 2. řádku naráží do 1. řádku)
+        for (const [blk, glyphs] of blockGlyphs.entries()) {
+            if (issues.length >= 20 || glyphs.length < 2) continue;
+            let collided = false;
+            for (let i = 0; i < glyphs.length && !collided; i++) {
+                for (let j = i + 1; j < glyphs.length && !collided; j++) {
+                    const a = glyphs[i];
+                    const b = glyphs[j];
+                    if (Math.abs(a.baselineY - b.baselineY) < 8) continue; // stejný řádek
+                    const upper = a.baselineY < b.baselineY ? a : b;
+                    const lower = a.baselineY < b.baselineY ? b : a;
+                    const overlapX = Math.min(upper.right, lower.right) - Math.max(upper.left, lower.left);
+                    if (overlapX > 2 && lower.inkTopY < upper.inkBottomY - 0.5) {
+                        collided = true;
+                        issues.push({
+                            type: 'kolize-radku-diakritika',
+                            selector: shortSelector(blk),
+                            text: `${upper.word} / ${lower.word}`,
+                            detail: `znak „${lower.ch}“ na nižším řádku zasahuje o ${(upper.inkBottomY - lower.inkTopY).toFixed(1)}px do vyššího řádku („${upper.ch}“)`,
+                        });
+                    }
+                }
             }
         }
     }
@@ -241,6 +454,27 @@ test.describe('Mobilní vykreslení textů', () => {
     for (const path of PATHS) {
         test(`Texty na ${path} se vejdou na displej a kreslí se správným písmem`, async ({ page }) => {
             const found: string[] = [];
+
+            if (path.startsWith('/checkout')) {
+                await page.goto('/');
+                await page.evaluate(() => {
+                    localStorage.setItem(
+                        'boostup_cart',
+                        JSON.stringify([
+                            {
+                                id: 'ginger-12',
+                                name: 'BoostUp 12x Pack (Ginger Twist)',
+                                price: 849,
+                                quantity: 1,
+                                flavor: 'ginger',
+                                pack: 12,
+                                flavorMode: 'single',
+                                image: '/boostup/bottle-ginger-v2.webp',
+                            },
+                        ])
+                    );
+                });
+            }
 
             for (const width of WIDTHS) {
                 await page.setViewportSize({ width, height: 844 });
@@ -269,4 +503,69 @@ test.describe('Mobilní vykreslení textů', () => {
                 .toEqual([]);
         });
     }
+
+    test('Mobilní portály (hamburger menu, košík, etiketa složení) používají stejný font s českou diakritikou jako desktop', async ({ page }) => {
+        // 1. Zjistíme primární rodinu písma na desktopu (1280px)
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('/', { waitUntil: 'networkidle', timeout: 60000 });
+        await page.evaluate(() => document.fonts.ready);
+        const desktopHeadingFont = await page.evaluate(() =>
+            (getComputedStyle(document.querySelector('h1')!).fontFamily.split(',')[0] ?? '')
+                .replace(/['"]/g, '')
+                .trim()
+                .toLowerCase()
+        );
+
+        // 2. Přepneme na mobil (360×800) a ověříme shodu fontu + všechny mobilní portály
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.goto('/', { waitUntil: 'networkidle', timeout: 60000 });
+        await page.evaluate(() => document.fonts.ready);
+
+        const mobileHeadingFont = await page.evaluate(() =>
+            (getComputedStyle(document.querySelector('h1')!).fontFamily.split(',')[0] ?? '')
+                .replace(/['"]/g, '')
+                .trim()
+                .toLowerCase()
+        );
+        expect(mobileHeadingFont, 'Mobilní zobrazení nesmí přepnout na jiný primární font než desktop').toBe(desktopHeadingFont);
+
+        // Zkontrolovat mobilní navigaci (přímo viditelné odkazy v liště, případně otevřené hamburger menu)
+        const menuBtn = page.locator('button[aria-label="Otevřít menu"]');
+        if ((await menuBtn.count()) > 0 && (await menuBtn.isVisible())) {
+            await menuBtn.click();
+            await expect(page.locator('[role="dialog"]')).toBeVisible();
+            const menuPortalFont = await page.evaluate(() =>
+                (getComputedStyle(document.querySelector('[role="dialog"] nav a')!).fontFamily.split(',')[0] ?? '')
+                    .replace(/['"]/g, '')
+                    .trim()
+                    .toLowerCase()
+            );
+            expect(menuPortalFont, 'Mobilní menu v portálu musí dědit primární font Sora').toBe(desktopHeadingFont);
+            expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v otevřeném mobilním menu').toEqual([]);
+            await page.locator('button[aria-label="Zavřít menu"]').click();
+        } else {
+            const inlineNavFont = await page.evaluate(() =>
+                (getComputedStyle(document.querySelector('[data-site-header] nav ul a')!).fontFamily.split(',')[0] ?? '')
+                    .replace(/['"]/g, '')
+                    .trim()
+                    .toLowerCase()
+            );
+            expect(inlineNavFont, 'Mobilní odkazy v horní liště musí používat primární font Sora').toBe(desktopHeadingFont);
+        }
+
+        // Otevřít modál etikety složení na mobilu
+        const labelBtn = page.getByRole('button', { name: /Složení a nutriční hodnoty/i });
+        await labelBtn.scrollIntoViewIfNeeded();
+        await labelBtn.click();
+        await expect(page.locator('[role="dialog"]').first()).toBeVisible();
+        expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v mobilním modálu složení').toEqual([]);
+        await page.keyboard.press('Escape');
+
+        // Přidat položku do košíku a zkontrolovat otevřený mobilní CartDrawer
+        const addBtn = page.getByTestId('add-to-cart-hero-btn');
+        await addBtn.scrollIntoViewIfNeeded();
+        await addBtn.click();
+        await expect(page.getByTestId('cart-drawer-checkout-btn')).toBeVisible();
+        expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v mobilním košíku').toEqual([]);
+    });
 });

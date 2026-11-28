@@ -1,26 +1,24 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Mail, Menu, ShoppingBag, User, X } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ArrowRight, ShoppingBag, User, Mail } from "lucide-react";
 import { Logo } from "./Logo";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 
-const ANCHOR_LINKS = [
-  { href: "#prichute", label: "Příchutě", mobileLabel: "Příchutě & produkty" },
-  { href: "#kdy", label: "Kdy", mobileLabel: "Kdy" },
-  { href: "#slozeni", label: "Složení", mobileLabel: "Složení" },
-  { href: "#proc", label: "Proč BoostUp", mobileLabel: "Proč BoostUp" },
-  { href: "#faq", label: "FAQ", mobileLabel: "FAQ" },
-  { href: "#firmy", label: "Pro firmy", mobileLabel: "Pro firmy" },
+const LINKS = [
+  { href: "#prichute", label: "Příchutě" },
+  { href: "#kdy", label: "Kdy" },
+  { href: "#slozeni", label: "Složení" },
+  { href: "#proc", label: "Proč BoostUp" },
+  { href: "#faq", label: "FAQ" },
+  { href: "#firmy", label: "Pro firmy" },
 ];
 
 export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
   const { cartCount } = useCart();
   const { user, profile } = useAuth();
-  const [menu, setMenu] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
@@ -28,22 +26,20 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
       setUnreadCount(0);
       return;
     }
-
-    const fetchUnreadCount = async () => {
+    const fetchUnread = async () => {
       try {
-        const { count } = await supabase
+        const { cartCount } = await supabase
           .from("messages")
-          .select("*", { count: "exact", head: true })
+          .select("*", { cartCount: "exact", head: true })
           .eq("is_read", false);
-        setUnreadCount(count || 0);
+        setUnreadCount(cartCount || 0);
       } catch {
-        // Non-critical
+        // ignore
       }
     };
-
-    fetchUnreadCount();
-    const interval = setInterval(fetchUnreadCount, 60000);
-    return () => clearInterval(interval);
+    fetchUnread();
+    const id = setInterval(fetchUnread, 60000);
+    return () => clearInterval(id);
   }, [profile]);
 
   const accountHref = user
@@ -63,43 +59,21 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
     : "Přihlásit se";
 
   return (
-    <header
-      data-site-header
-      className="fixed inset-x-0 top-0 z-40 border-b-2 border-forest bg-bu-cream/95 backdrop-blur-md"
-    >
-      <nav
-        aria-label="Hlavní navigace"
-        className="mx-auto flex h-[72px] max-w-7xl items-center gap-2 px-3 sm:px-5 lg:gap-4 lg:px-8"
-      >
+    <header data-site-header className="fixed inset-x-0 top-0 z-40 border-b border-forest/70 bg-bu-cream/95 backdrop-blur-md">
+      <nav aria-label="Hlavní navigace" className="mx-auto flex min-h-[72px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-3 sm:px-5 xl:h-[98px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8">
         <a href="#top" className="shrink-0 text-forest" aria-label="BoostUp – domů">
-          <Logo className="h-4 min-[380px]:h-5 sm:h-6 lg:h-7" />
+          <Logo className="h-4 min-[360px]:h-5 sm:h-6 xl:h-9" />
         </a>
-
-        <ul className="ml-auto hidden items-center gap-0.5 lg:flex">
-          {ANCHOR_LINKS.map((l) => (
+        <span aria-hidden className="ml-auto hidden h-[2px] min-w-6 max-w-[152px] flex-1 bg-forest xl:block" />
+        <ul className="order-last grid w-full grid-cols-3 items-center gap-x-1 gap-y-0 py-2 min-[480px]:flex min-[480px]:justify-between xl:order-none xl:w-auto xl:shrink-0 xl:gap-1 xl:py-0 2xl:gap-4">
+          {LINKS.map((l) => (
             <li key={l.href}>
-              <a
-                href={l.href}
-                className="rounded-full px-3 py-2 text-sm font-medium text-forest transition-colors hover:bg-bu-lime/50"
-              >
-                {l.label}
-              </a>
+              <a href={l.href} className="block whitespace-nowrap rounded-full px-2 py-2 text-center text-sm font-medium text-forest transition-colors hover:bg-bu-lime/50 xl:px-3 xl:text-base 2xl:text-lg">{l.label}</a>
             </li>
           ))}
         </ul>
-
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5 lg:ml-0">
-          <Button
-            asChild
-            variant="bu-lime"
-            size="lg"
-            className="h-10 px-3 text-xs min-[380px]:px-3.5 min-[380px]:text-sm sm:h-12 sm:px-6 sm:text-base [&_svg]:hidden min-[400px]:[&_svg]:block"
-          >
-            <a href="#koupit">
-              Koupit <ArrowRight />
-            </a>
-          </Button>
-
+        <span aria-hidden className="hidden h-[2px] min-w-6 max-w-[152px] flex-1 bg-forest xl:block" />
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
           {profile?.role === "admin" && (
             <Button
               asChild
@@ -119,7 +93,6 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
               </Link>
             </Button>
           )}
-
           <Button
             asChild
             variant="ghost"
@@ -132,7 +105,6 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
               <User className="size-5" />
             </Link>
           </Button>
-
           <Button
             data-testid="header-cart-btn"
             variant="ghost"
@@ -149,64 +121,9 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
               </span>
             )}
           </Button>
-
-          <Sheet open={menu} onOpenChange={setMenu}>
-            <SheetTrigger asChild>
-              <Button
-                variant="forest"
-                size="icon"
-                className="size-10 !rounded-full sm:size-11 lg:hidden"
-                aria-label="Otevřít menu"
-                title="Menu"
-              >
-                <Menu className="size-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent
-              side="right"
-              aria-describedby={undefined}
-              className="boostup-v2 flex w-full max-w-sm flex-col overflow-y-auto border-l-2 border-forest-deep bg-bu-cream px-6 pb-8 pt-8 text-forest sm:max-w-sm [&>button:last-child]:hidden"
-            >
-              <div className="flex items-center justify-between">
-                <SheetTitle className="text-forest">
-                  <Logo className="h-7" />
-                  <span className="sr-only">Menu BoostUp</span>
-                </SheetTitle>
-                <SheetClose asChild>
-                  <button
-                    type="button"
-                    aria-label="Zavřít menu"
-                    className="grid size-10 place-items-center rounded-full border-2 border-forest-deep bg-bu-lime text-forest-deep transition-colors hover:bg-ember hover:text-bu-cream"
-                  >
-                    <X className="size-5" />
-                  </button>
-                </SheetClose>
-              </div>
-
-              <nav aria-label="Mobilní navigace" className="mt-8">
-                <ul className="flex flex-col divide-y divide-forest/20">
-                  {ANCHOR_LINKS.map((l) => (
-                    <li key={l.href}>
-                      <a
-                        href={l.href}
-                        onClick={() => setMenu(false)}
-                        className="flex items-center justify-between gap-4 py-4 text-xl font-bold text-forest hover:text-forest-deep"
-                      >
-                        {l.mobileLabel}
-                        <ArrowRight aria-hidden className="size-5" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-
-              <Button asChild variant="bu-lime" size="lg" className="mt-6 w-full">
-                <a href="#koupit" onClick={() => setMenu(false)}>
-                  Koupit BoostUp <ArrowRight />
-                </a>
-              </Button>
-            </SheetContent>
-          </Sheet>
+          <Button asChild variant="bu-lime" size="lg" className="h-11 px-3 text-sm min-[360px]:px-4 sm:h-12 sm:px-6 sm:text-base xl:h-14 xl:min-w-40 2xl:min-w-48 2xl:text-lg [&_svg]:hidden min-[360px]:[&_svg]:block">
+            <a href="#koupit">Koupit <ArrowRight /></a>
+          </Button>
         </div>
       </nav>
     </header>
