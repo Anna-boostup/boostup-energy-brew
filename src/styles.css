@@ -283,4 +283,41 @@
 @media (prefers-reduced-motion: reduce) { .cta-lead::before, .cta-lead svg { transition: none; } }
 
 
+/* Covered situation photos: the first is always open; others respond to pointer or focus. */
+.moment-tile {
+  height: 300px;
+  margin-block: 36px 88px;
+  outline: none;
+}
+.moment-tile:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 8px;
+  border-radius: var(--radius-card);
+}
+.moment-photo,
+.moment-cover {
+  transition: transform 0.45s var(--ease-brand), background-color 0.45s var(--ease-brand), border-color 0.45s var(--ease-brand);
+}
+.moment-tile[data-revealed="true"] .moment-photo,
+.moment-tile:focus .moment-photo {
+  transform: translateY(-36px) rotate(-3deg);
+}
+.moment-tile[data-revealed="true"] .moment-cover,
+.moment-tile:focus .moment-cover {
+  transform: translate(16px, 76px) rotate(5deg);
+  background-color: var(--lime);
+  border-color: var(--lime);
+}
+@media (hover: hover) and (pointer: fine) {
+  .moment-tile:hover .moment-photo { transform: translateY(-36px) rotate(-3deg); }
+  .moment-tile:hover .moment-cover {
+    transform: translate(16px, 76px) rotate(5deg);
+    background-color: var(--lime);
+    border-color: var(--lime);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment-photo, .moment-cover { transition: none; }
+}
+
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }

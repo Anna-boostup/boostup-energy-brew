@@ -9,7 +9,7 @@ import m2 from "@/assets/moment-2.webp.asset.json";
 import m3 from "@/assets/moment-3.webp.asset.json";
 import m4 from "@/assets/moment-4.webp.asset.json";
 
-// Illustrative situations for the static tiles. Quotes are placeholders until real interview quotes arrive.
+// Illustrative situations. Quotes are placeholders until real interview quotes arrive.
 const MOMENTS = [
   { image: m1.url, title: "Zkouškové", quote: "„Před zkouškou potřebuju vydržet u učení, ne jen přečíst první kapitolu.“", who: "studentka, Brno" },
   { image: m2.url, title: "Kreativní blok", quote: "„Když dodělávám návrh pro klienta, chci mít hlavu čistou až do posledního exportu.“", who: "grafička" },
@@ -58,23 +58,20 @@ export function Benefits() {
         <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {MOMENTS.map((m, k) => (
             <li key={m.title} className="min-w-0">
-              {k === 0 ? (
-                <figure className="relative flex min-h-[340px] flex-col justify-end pb-3 lg:min-h-[370px]">
-                  <img src={m.image} alt="Ilustrační fotografie ke zkouškovému období" loading="lazy" className="absolute inset-x-0 top-0 h-[290px] w-full rounded-card border-2 border-forest object-cover lg:h-[310px]" />
-                  <figcaption className="relative ml-4 rounded-card bg-lime p-4">
-                    <h3 className="title-card text-forest">{m.title}</h3>
-                    <p className="mt-3 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
-                    <p className="mt-3 text-sm text-forest-deep/70">— {m.who}</p>
-                  </figcaption>
-                </figure>
-              ) : (
-                <div className="flex h-full min-h-[280px] flex-col rounded-card border-2 border-forest bg-cream p-5 lg:min-h-[370px]">
-                  <span className="text-sm font-semibold text-forest/70">0{k + 1} · Kdy sáhnout po shotu</span>
-                  <h3 className="mt-6 title-card text-forest">{m.title}</h3>
+              <figure
+                className="moment-tile relative isolate"
+                data-revealed={k === 0 ? "true" : undefined}
+                tabIndex={k === 0 ? undefined : 0}
+                aria-label={m.title}
+                onClick={k === 0 ? undefined : (event) => event.currentTarget.focus({ preventScroll: true })}
+              >
+                <img src={m.image} alt={`Ilustrační fotografie: ${m.title}`} loading="lazy" className="moment-photo absolute inset-0 size-full rounded-card border-2 border-forest object-cover" />
+                <figcaption className="moment-cover relative flex h-full flex-col rounded-card border-2 border-forest bg-cream p-5 text-forest">
+                  <h3 className="title-card">{m.title}</h3>
                   <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
                   <p className="mt-3 text-sm text-forest-deep/70">— {m.who}</p>
-                </div>
-              )}
+                </figcaption>
+              </figure>
             </li>
           ))}
         </ul>

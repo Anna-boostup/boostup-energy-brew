@@ -37,4 +37,4 @@ use the editor.
 - Ingredient-layer details use the shared accessible Dialog with local selection state in Benefits; this keeps opening and closing details independent of scroll position and cart state.
 
 - Main CTAs use the shared Button brand variants; size variants never override their pill radius, so navigation, founder, newsletter and purchase actions stay consistent.
-- Keep the situation tiles static with only one photo-and-lime accent; this prevents decorative state changes and keeps mobile reading straightforward.
+- Situation tiles use a permanent first photo reveal and CSS hover/focus reveals for the rest; touch focus and reduced-motion styles keep the same content accessible without scroll-driven state.
