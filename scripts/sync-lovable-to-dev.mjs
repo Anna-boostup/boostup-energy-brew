@@ -382,7 +382,9 @@ function main() {
     }
   }
 
-  fs.writeFileSync(SHA_FILE, `${targetSha}\n`);
+  if (syncedList.length > 0) {
+    fs.writeFileSync(SHA_FILE, `${targetSha}\n`);
+  }
   console.log("Upravené soubory:", syncedList);
   if (skippedProtected.length > 0) {
     console.log("Přeskočeny chráněné obchodní komponenty (vyžadují ruční kontrolu):", skippedProtected);

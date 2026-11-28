@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   sync-to-development:
+    if: github.repository == 'Anna-boostup/boostup-energy-brew'
     name: "🔄 Přenos změn z lovable-final do development"
     runs-on: ubuntu-latest
     steps:
@@ -56,8 +57,10 @@ jobs:
           npm run typecheck:ci
           npm run build
 
-      - name: Commit & Push to development (spustí deploy na test.drinkboostup.cz)
+      - name: Commit, Push to development & Trigger Test Deploy
         if: steps.diff_check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           LOVABLE_SHA=$(git rev-parse --short origin/lovable-final)
           LOVABLE_MSG=$(git log -1 --pretty=%s origin/lovable-final)
@@ -67,3 +70,4 @@ jobs:
           git commit -m "feat(lovable-sync): ${LOVABLE_MSG} (${LOVABLE_SHA})"
           git pull --rebase origin development
           git push origin HEAD:development
+          gh workflow run vercel-deploy.yml --ref development --repo ${{ github.repository }}
