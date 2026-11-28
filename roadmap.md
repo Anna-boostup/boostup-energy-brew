@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] Hlavní nadpisy sekcí: mírně zvětšeno řádkování (nadpisy sekcí 1,02 → 1,18, úvodní nadpis 1,12 → 1,20), aby se háčky a čárky nedotýkaly předchozího řádku; velikost písma, font, řez, prostrkání i zarovnání zachovány, stejné poměry na počítači i mobilu; ostatní texty (karetní nadpisy, právní texty) beze změny. Ověřeno změřením i vyfocením.
+
 - [x] CTA tlačítka: pokus o světle zelenou #DEE16B pro text, ohraničení i ikony při hoveru byl na žádost uživatelky vrácen zpět; hover má znovu původní barvy (tmavě zelený text a ohraničení na oranžové výplni, u firemního tlačítka z krémové na tmavě zelenou), animace nájezdu výplně beze změny. Ověřeno na všech variantách (navigace, úvod, Vojta, firmy, newsletter, košík, pokladna).
 
 - [x] Odstranit obrysové ohraničení u všech popisků sekcí nad hlavními nadpisy (Komunita, FAQ, Pro firmy); ověřeno v prohlížeči, že mají nula px ohraničení a zůstávají čitelné.

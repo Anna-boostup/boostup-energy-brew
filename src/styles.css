@@ -215,13 +215,15 @@
 
 @utility display-xl {
   font-size: clamp(3rem, 9vw, 8.5rem);
+  line-height: 1.2;
 }
 @utility display-lg {
   font-size: clamp(2.4rem, 7vw, 6.5rem);
+  line-height: 1.2;
 }
 @utility display-md {
   font-size: clamp(2.25rem, 4.2vw, 3.25rem);
-  line-height: 1.02;
+  line-height: 1.18;
 }
 /* Card / tile titles across the site */
 @utility title-card {
