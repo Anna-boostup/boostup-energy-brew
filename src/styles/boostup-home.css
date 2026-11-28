@@ -80,7 +80,6 @@ html:has(.boostup-v2) {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border: 2px solid var(--bu-forest-deep);
   border-radius: 999px;
   padding: 0.35rem 0.85rem;
   font-size: 0.75rem;
@@ -92,15 +91,17 @@ html:has(.boostup-v2) {
 
 :where(.boostup-v2 .display-xl) {
   font-size: clamp(3rem, 9vw, 8.5rem);
+  line-height: 1.2;
 }
 
 :where(.boostup-v2 .display-lg) {
   font-size: clamp(2.4rem, 7vw, 6.5rem);
+  line-height: 1.2;
 }
 
 :where(.boostup-v2 .display-md) {
   font-size: clamp(2.25rem, 4.2vw, 3.25rem);
-  line-height: 1.08;
+  line-height: 1.18;
 }
 
 :where(.boostup-v2 .title-card) {

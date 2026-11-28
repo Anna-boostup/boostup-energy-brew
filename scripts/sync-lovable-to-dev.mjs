@@ -254,11 +254,16 @@ function syncStylesCss(lovableCss) {
   const targetCssPath = path.join(ROOT, "src/styles/boostup-home.css");
   const currentHomeCss = fs.readFileSync(targetCssPath, "utf8");
 
-  const ctaIndex = lovableCss.indexOf(".cta-lead");
-  if (ctaIndex === -1) return false;
+  const tagUtilIndex = lovableCss.indexOf("@utility tag");
+  const startIndex = tagUtilIndex !== -1 ? tagUtilIndex : lovableCss.indexOf(".cta-lead");
+  if (startIndex === -1) return false;
 
-  let tailCss = lovableCss.slice(ctaIndex);
+  let tailCss = lovableCss.slice(startIndex);
   tailCss = tailCss
+    // Odstranit globální prefers-reduced-motion blok s `*`, aby nezasahoval mimo .boostup-v2
+    .replace(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*html\s*\{[\s\S]*?\}\s*\}/g, "")
+    // Přeložit Tailwind v4 @utility <name> na :where(.boostup-v2 .<name>)
+    .replace(/@utility\s+([a-zA-Z0-9_-]+)\s*\{/g, ":where(.boostup-v2 .$1) {")
     .replace(/var\(--forest-deep\b/g, "var(--bu-forest-deep")
     .replace(/var\(--forest\b/g, "var(--bu-forest")
     .replace(/var\(--lime\b/g, "var(--bu-lime")
@@ -270,10 +275,13 @@ function syncStylesCss(lovableCss) {
     .replace(/var\(--ease-bounce\b/g, "var(--bu-ease-bounce")
     .replace(/var\(--radius-card\)/g, "1.25rem");
 
-  const existingCtaIdx = currentHomeCss.indexOf(".cta-lead {");
-  if (existingCtaIdx === -1) return false;
+  const existingAnchor =
+    tagUtilIndex !== -1
+      ? currentHomeCss.indexOf(":where(.boostup-v2 .tag)")
+      : currentHomeCss.indexOf(".cta-lead {");
+  if (existingAnchor === -1) return false;
 
-  const nextCss = currentHomeCss.slice(0, existingCtaIdx) + tailCss.trimEnd() + "\n";
+  const nextCss = currentHomeCss.slice(0, existingAnchor) + tailCss.trimEnd() + "\n";
   if (nextCss !== currentHomeCss) {
     fs.writeFileSync(targetCssPath, nextCss);
     return true;
