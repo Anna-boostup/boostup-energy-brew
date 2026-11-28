@@ -34,7 +34,7 @@ html:has(.boostup-v2) {
   font-family: "Sora", "Poppins", ui-sans-serif, system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: 0;
-  line-height: 0.92;
+  line-height: 1.08;
   text-transform: uppercase;
 }
 
@@ -100,7 +100,7 @@ html:has(.boostup-v2) {
 
 :where(.boostup-v2 .display-md) {
   font-size: clamp(2.25rem, 4.2vw, 3.25rem);
-  line-height: 1.02;
+  line-height: 1.08;
 }
 
 :where(.boostup-v2 .title-card) {

@@ -277,6 +277,176 @@ const auditTextRendering = (): TextIssue[] => {
         }
     }
 
+    // --- 3) přesah skutečné kresby znaků (háčky, čárky, kroužky) přes rámeček/pozadí prvku a kolize řádků ---
+    if (ctx && issues.length < 20) {
+        const metricCache = new Map<string, { fAsc: number; fDesc: number; aAsc: number; aDesc: number }>();
+        const getGlyphMetrics = (fontSpec: string, ch: string) => {
+            const key = `${fontSpec}|${ch}`;
+            let m = metricCache.get(key);
+            if (!m) {
+                ctx.font = fontSpec;
+                const tm = ctx.measureText(ch);
+                m = {
+                    fAsc: tm.fontBoundingBoxAscent ?? 0,
+                    fDesc: tm.fontBoundingBoxDescent ?? 0,
+                    aAsc: tm.actualBoundingBoxAscent ?? 0,
+                    aDesc: tm.actualBoundingBoxDescent ?? 0,
+                };
+                metricCache.set(key, m);
+            }
+            return m;
+        };
+
+        const parseBoxBounds = (boxEl: Element) => {
+            const bcs = getComputedStyle(boxEl);
+            const bt = parseFloat(bcs.borderTopWidth) || 0;
+            const bb = parseFloat(bcs.borderBottomWidth) || 0;
+            const hasTopBorder = bt >= 1 && bcs.borderTopStyle !== 'none';
+            const hasBottomBorder = bb >= 1 && bcs.borderBottomStyle !== 'none';
+            const bg = bcs.backgroundColor || '';
+            let hasBg = false;
+            if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+                const nums = bg.match(/[\d.]+/g);
+                const alpha = nums && nums.length >= 4 ? parseFloat(nums[3]) : 1;
+                if (alpha > 0.08 && !/^(BODY|MAIN|SECTION|HEADER|FOOTER|HTML)$/.test(boxEl.tagName)) {
+                    hasBg = true;
+                }
+            }
+            const clipsY = bcs.overflowY === 'hidden' || bcs.overflowY === 'clip';
+            const checkTop = hasTopBorder || hasBg || clipsY;
+            const checkBottom = hasBottomBorder || hasBg || clipsY;
+            if (!checkTop && !checkBottom) return null;
+            const r = boxEl.getBoundingClientRect();
+            return {
+                el: boxEl,
+                checkTop,
+                checkBottom,
+                innerTop: r.top + bt,
+                innerBottom: r.bottom - bb,
+            };
+        };
+
+        const range = document.createRange();
+        type GlyphBox = { ch: string; left: number; right: number; baselineY: number; inkTopY: number; inkBottomY: number; selector: string; word: string };
+        const blockGlyphs = new Map<Element, GlyphBox[]>();
+        const reportedBoxes = new Set<Element>();
+
+        for (const el of Array.from(document.querySelectorAll('body *'))) {
+            if (issues.length >= 20) break;
+            if (el.closest('[data-allow-text-clip], .sr-only')) continue;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+            if (cs.clip === 'rect(0px, 0px, 0px, 0px)') continue;
+            const elRect = el.getBoundingClientRect();
+            if (elRect.width < 4 || elRect.height < 4) continue;
+
+            // Najdeme těsný vizuální obal (samotný prvek, případně bezprostřední rodič u tlačítka/štítku)
+            const ownBox = parseBoxBounds(el);
+            const parentBox =
+                !ownBox && cs.position === 'static' && el.parentElement
+                    ? parseBoxBounds(el.parentElement)
+                    : null;
+            const activeBox = ownBox || parentBox;
+
+            const fontSpec = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            const lineBlock = el.closest('h1, h2, h3, h4, p, button, a, label, li') || el;
+
+            for (const node of Array.from(el.childNodes)) {
+                if (node.nodeType !== Node.TEXT_NODE) continue;
+                const raw = node.nodeValue || '';
+                if (!raw.trim()) continue;
+
+                for (let idx = 0; idx < raw.length; idx++) {
+                    const origChar = raw[idx];
+                    if (/\s/.test(origChar)) continue;
+                    // Pro výkon měříme znaky s diakritikou, velká písmena v rámečku a znaky se spodním přesahem
+                    const renderedChar =
+                        cs.textTransform === 'uppercase'
+                            ? origChar.toLocaleUpperCase('cs-CZ')
+                            : cs.textTransform === 'lowercase'
+                              ? origChar.toLocaleLowerCase('cs-CZ')
+                              : origChar;
+
+                    const isTallOrDescender = /[ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýžgjpqyQ()]/.test(renderedChar);
+                    if (!isTallOrDescender && !ownBox) continue;
+
+                    range.setStart(node, idx);
+                    range.setEnd(node, idx + 1);
+                    const cr = range.getBoundingClientRect();
+                    if (cr.width < 1 || cr.height < 1) continue;
+
+                    const gm = getGlyphMetrics(fontSpec, renderedChar);
+                    const totalFontH = gm.fAsc + gm.fDesc;
+                    if (totalFontH <= 0 || gm.aAsc <= 0) continue;
+
+                    const scale = cr.height / totalFontH;
+                    const baselineY = cr.top + gm.fAsc * scale;
+                    const inkTopY = baselineY - gm.aAsc * scale;
+                    const inkBottomY = baselineY + gm.aDesc * scale;
+
+                    if (activeBox && !reportedBoxes.has(activeBox.el)) {
+                        if (activeBox.checkTop && inkTopY < activeBox.innerTop + 0.5) {
+                            reportedBoxes.add(activeBox.el);
+                            issues.push({
+                                type: 'pretekajici-diakritika-nahoru',
+                                selector: shortSelector(activeBox.el),
+                                text: raw.trim().slice(0, 40),
+                                detail: `znak „${renderedChar}“ přetéká přes horní okraj/rámeček o ${(activeBox.innerTop - inkTopY).toFixed(1)}px (inkTop=${inkTopY.toFixed(1)}, boxInnerTop=${activeBox.innerTop.toFixed(1)})`,
+                            });
+                        } else if (activeBox.checkBottom && inkBottomY > activeBox.innerBottom - 0.5) {
+                            reportedBoxes.add(activeBox.el);
+                            issues.push({
+                                type: 'pretekajici-pismo-dolu',
+                                selector: shortSelector(activeBox.el),
+                                text: raw.trim().slice(0, 40),
+                                detail: `znak „${renderedChar}“ přetéká přes spodní okraj/rámeček o ${(inkBottomY - activeBox.innerBottom).toFixed(1)}px`,
+                            });
+                        }
+                    }
+
+                    if (isTallOrDescender && cs.position !== 'absolute' && cs.position !== 'fixed') {
+                        if (!blockGlyphs.has(lineBlock)) blockGlyphs.set(lineBlock, []);
+                        blockGlyphs.get(lineBlock)!.push({
+                            ch: renderedChar,
+                            left: cr.left,
+                            right: cr.right,
+                            baselineY,
+                            inkTopY,
+                            inkBottomY,
+                            selector: shortSelector(el),
+                            word: raw.trim().slice(0, 40),
+                        });
+                    }
+                }
+            }
+        }
+
+        // Kontrola svislé kolize mezi 1. a 2. řádkem téhož nadpisu/odstavce (např. háček na 2. řádku naráží do 1. řádku)
+        for (const [blk, glyphs] of blockGlyphs.entries()) {
+            if (issues.length >= 20 || glyphs.length < 2) continue;
+            let collided = false;
+            for (let i = 0; i < glyphs.length && !collided; i++) {
+                for (let j = i + 1; j < glyphs.length && !collided; j++) {
+                    const a = glyphs[i];
+                    const b = glyphs[j];
+                    if (Math.abs(a.baselineY - b.baselineY) < 8) continue; // stejný řádek
+                    const upper = a.baselineY < b.baselineY ? a : b;
+                    const lower = a.baselineY < b.baselineY ? b : a;
+                    const overlapX = Math.min(upper.right, lower.right) - Math.max(upper.left, lower.left);
+                    if (overlapX > 2 && lower.inkTopY < upper.inkBottomY - 0.5) {
+                        collided = true;
+                        issues.push({
+                            type: 'kolize-radku-diakritika',
+                            selector: shortSelector(blk),
+                            text: `${upper.word} / ${lower.word}`,
+                            detail: `znak „${lower.ch}“ na nižším řádku zasahuje o ${(upper.inkBottomY - lower.inkTopY).toFixed(1)}px do vyššího řádku („${upper.ch}“)`,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
     return issues;
 };
 
@@ -284,6 +454,27 @@ test.describe('Mobilní vykreslení textů', () => {
     for (const path of PATHS) {
         test(`Texty na ${path} se vejdou na displej a kreslí se správným písmem`, async ({ page }) => {
             const found: string[] = [];
+
+            if (path.startsWith('/checkout')) {
+                await page.goto('/');
+                await page.evaluate(() => {
+                    localStorage.setItem(
+                        'boostup_cart',
+                        JSON.stringify([
+                            {
+                                id: 'ginger-12',
+                                name: 'BoostUp 12x Pack (Ginger Twist)',
+                                price: 849,
+                                quantity: 1,
+                                flavor: 'ginger',
+                                pack: 12,
+                                flavorMode: 'single',
+                                image: '/boostup/bottle-ginger-v2.webp',
+                            },
+                        ])
+                    );
+                });
+            }
 
             for (const width of WIDTHS) {
                 await page.setViewportSize({ width, height: 844 });

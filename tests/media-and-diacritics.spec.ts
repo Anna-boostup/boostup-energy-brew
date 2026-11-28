@@ -182,6 +182,131 @@ function auditCzechTextEncodingInDom(): { issues: string[]; czechCharCount: numb
   return { issues: issues.slice(0, 25), czechCharCount };
 }
 
+/**
+ * Měří přesnou kresbu glyfů (actualBoundingBoxAscent / Descent) v pixelech na obrazovce
+ * a odhalí přetékání diakritiky (Á, Č, Ř, Ů, Š, Ě…) přes rámeček/pozadí prvku (např. štítek NÁKUPU)
+ * i svislé kolize diakritiky mezi řádky nadpisů na desktopu.
+ */
+function auditDesktopGlyphInkOverflow(): string[] {
+  const issues: string[] = [];
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return issues;
+
+  const metricCache = new Map<string, { fAsc: number; fDesc: number; aAsc: number; aDesc: number }>();
+  const getGlyphMetrics = (fontSpec: string, ch: string) => {
+    const key = `${fontSpec}|${ch}`;
+    let m = metricCache.get(key);
+    if (!m) {
+      ctx.font = fontSpec;
+      const tm = ctx.measureText(ch);
+      m = {
+        fAsc: tm.fontBoundingBoxAscent ?? 0,
+        fDesc: tm.fontBoundingBoxDescent ?? 0,
+        aAsc: tm.actualBoundingBoxAscent ?? 0,
+        aDesc: tm.actualBoundingBoxDescent ?? 0,
+      };
+      metricCache.set(key, m);
+    }
+    return m;
+  };
+
+  const parseBoxBounds = (boxEl: Element) => {
+    const bcs = getComputedStyle(boxEl);
+    const bt = parseFloat(bcs.borderTopWidth) || 0;
+    const bb = parseFloat(bcs.borderBottomWidth) || 0;
+    const hasTopBorder = bt >= 1 && bcs.borderTopStyle !== 'none';
+    const hasBottomBorder = bb >= 1 && bcs.borderBottomStyle !== 'none';
+    const bg = bcs.backgroundColor || '';
+    let hasBg = false;
+    if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+      const nums = bg.match(/[\d.]+/g);
+      const alpha = nums && nums.length >= 4 ? parseFloat(nums[3]) : 1;
+      if (alpha > 0.08 && !/^(BODY|MAIN|SECTION|HEADER|FOOTER|HTML)$/.test(boxEl.tagName)) {
+        hasBg = true;
+      }
+    }
+    const clipsY = bcs.overflowY === 'hidden' || bcs.overflowY === 'clip';
+    const checkTop = hasTopBorder || hasBg || clipsY;
+    const checkBottom = hasBottomBorder || hasBg || clipsY;
+    if (!checkTop && !checkBottom) return null;
+    const r = boxEl.getBoundingClientRect();
+    return { el: boxEl, checkTop, checkBottom, innerTop: r.top + bt, innerBottom: r.bottom - bb };
+  };
+
+  const range = document.createRange();
+  const reportedBoxes = new Set<Element>();
+
+  for (const el of Array.from(document.querySelectorAll('body *'))) {
+    if (issues.length >= 20) break;
+    if (el.closest('[data-allow-text-clip], .sr-only')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+    if (cs.clip === 'rect(0px, 0px, 0px, 0px)') continue;
+    const elRect = el.getBoundingClientRect();
+    if (elRect.width < 4 || elRect.height < 4) continue;
+
+    const ownBox = parseBoxBounds(el);
+    const parentBox =
+      !ownBox && cs.position === 'static' && el.parentElement
+        ? parseBoxBounds(el.parentElement)
+        : null;
+    const activeBox = ownBox || parentBox;
+    if (!activeBox || reportedBoxes.has(activeBox.el)) continue;
+
+    const fontSpec = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+
+    for (const node of Array.from(el.childNodes)) {
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      const raw = node.nodeValue || '';
+      if (!raw.trim()) continue;
+
+      for (let idx = 0; idx < raw.length; idx++) {
+        const origChar = raw[idx];
+        if (/\s/.test(origChar)) continue;
+        const renderedChar =
+          cs.textTransform === 'uppercase'
+            ? origChar.toLocaleUpperCase('cs-CZ')
+            : cs.textTransform === 'lowercase'
+              ? origChar.toLocaleLowerCase('cs-CZ')
+              : origChar;
+
+        if (!/[ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýžgjpqyQ()]/.test(renderedChar) && !ownBox) continue;
+
+        range.setStart(node, idx);
+        range.setEnd(node, idx + 1);
+        const cr = range.getBoundingClientRect();
+        if (cr.width < 1 || cr.height < 1) continue;
+
+        const gm = getGlyphMetrics(fontSpec, renderedChar);
+        const totalFontH = gm.fAsc + gm.fDesc;
+        if (totalFontH <= 0 || gm.aAsc <= 0) continue;
+
+        const scale = cr.height / totalFontH;
+        const baselineY = cr.top + gm.fAsc * scale;
+        const inkTopY = baselineY - gm.aAsc * scale;
+        const inkBottomY = baselineY + gm.aDesc * scale;
+
+        if (activeBox.checkTop && inkTopY < activeBox.innerTop + 0.5) {
+          reportedBoxes.add(activeBox.el);
+          issues.push(
+            `Přetékající znak „${renderedChar}“ přes horní okraj prvku <${activeBox.el.tagName.toLowerCase()}> u textu „${raw.trim().slice(0, 40)}“ o ${(activeBox.innerTop - inkTopY).toFixed(1)}px`
+          );
+          break;
+        }
+        if (activeBox.checkBottom && inkBottomY > activeBox.innerBottom - 0.5) {
+          reportedBoxes.add(activeBox.el);
+          issues.push(
+            `Přetékající znak „${renderedChar}“ přes spodní okraj prvku <${activeBox.el.tagName.toLowerCase()}> u textu „${raw.trim().slice(0, 40)}“ o ${(inkBottomY - activeBox.innerBottom).toFixed(1)}px`
+          );
+          break;
+        }
+      }
+    }
+  }
+  return issues;
+}
+
 test.describe('Strukturální a vizuální kvalita — Fotky & Česká diakritika', () => {
   test('Fotky, produktové lahvičky, komunitní galerie a CSS maska loga se načtou bez chyb a deformace', async ({ page }) => {
     const networkImageErrors: string[] = [];
@@ -470,13 +595,17 @@ test.describe('Strukturální a vizuální kvalita — Fotky & Česká diakritik
     await firstFaq.click();
     expect((await page.evaluate(auditCzechTextEncodingInDom)).issues).toEqual([]);
 
-    // 3. Kontrola všech veřejných stránek
+    // 3. Kontrola všech veřejných stránek (kódování + přesah diakritiky přes rámečky/štítky na desktopu)
     for (const path of PUBLIC_PAGES_FOR_DIACRITICS) {
       await page.goto(path, { waitUntil: 'load', timeout: 45000 });
       await expect(page.locator('h1').first()).toBeVisible({ timeout: 20000 });
+      await page.evaluate(() => document.fonts.ready);
       const result = await page.evaluate(auditCzechTextEncodingInDom);
       expect(result.issues, `Chyby kódování / diakritiky na ${path}:\n${result.issues.join('\n')}`).toEqual([]);
       expect(result.czechCharCount, `Stránka ${path} neobsahuje žádnou českou diakritiku`).toBeGreaterThan(5);
+
+      const inkIssues = await page.evaluate(auditDesktopGlyphInkOverflow);
+      expect(inkIssues, `Přetékající diakritika přes rámeček/pozadí na ${path}:\n${inkIssues.join('\n')}`).toEqual([]);
     }
   });
 });

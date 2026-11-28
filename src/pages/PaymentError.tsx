@@ -39,9 +39,9 @@ const PaymentError = () => {
                         </div>
 
                         <div className="space-y-4">
-                            <h1 className="display-md sm:text-5xl font-extrabold text-forest leading-[0.96] uppercase">
+                            <h1 className="display-md sm:text-5xl font-extrabold text-forest leading-[1.18] uppercase">
                                 PLATBA{' '}
-                                <span className="inline-block bg-wine text-bu-cream px-3 py-0.5 rounded-[12px] border-2 border-forest-deep mt-1">
+                                <span className="inline-block bg-wine text-bu-cream px-[0.32em] pt-[0.22em] pb-[0.1em] leading-none rounded-[14px] border-2 border-forest-deep align-baseline">
                                     NEPROŠLA
                                 </span>
                             </h1>

@@ -313,7 +313,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
                       )}
                     >
                       {p.freeShipping && (
-                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#C43B16] px-1.5 py-0.5 text-xs font-extrabold uppercase tracking-normal text-bu-cream">
+                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#C43B16] px-2 pt-1 pb-0.5 text-xs font-extrabold uppercase leading-tight tracking-normal text-bu-cream">
                           Doprava zdarma
                         </span>
                       )}
