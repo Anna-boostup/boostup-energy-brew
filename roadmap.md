@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] CTA tlačítka: při najetí se k oranžové výplni přidá světle zelená #DEE16B pro text, ohraničení i ikony; směr, rychlost i plynulost nájezdu výplně a klidový stav beze změny. Ověřeno na všech variantách (navigace, úvod, Vojta, firmy, newsletter, košík, pokladna).
+
 - [x] Odstranit obrysové ohraničení u všech popisků sekcí nad hlavními nadpisy (Komunita, FAQ, Pro firmy); ověřeno v prohlížeči, že mají nula px ohraničení a zůstávají čitelné.
 
 - [x] Vrátit trvale viditelné odkazy horní navigace bez rozbalovacího menu, odkrýt druhou fotku a odstranit nadpis „Ilustrační situace · ukázkové citace“; ukázkové citace označeny jednotlivě, ověřeno na počítači i mobilu, 5 testů prošlo.
