@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Sora:wght@400;500;600;700;800&display=swap");
+/* Webfonty Sora + Caveat (latin + latin-ext) se načítají přímo v <head> index.html bez blokujícího CSS @import */
 
 :root {
   --bu-forest: #3A572C;

@@ -190,8 +190,33 @@ const auditTextRendering = (): TextIssue[] => {
 
         const famRaw = (cs.fontFamily.split(',')[0] ?? '').replace(/['"]/g, '').trim();
         const family = normFamily(famRaw);
+        const SYSTEM_FAMILIES = new Set([
+            'system-ui',
+            'ui-sans-serif',
+            'sans-serif',
+            'serif',
+            'ui-serif',
+            'monospace',
+            'ui-monospace',
+            '-apple-system',
+            'blinkmacsystemfont',
+        ]);
+        if (!family || SYSTEM_FAMILIES.has(family)) continue;
+
         const faces = facesByFamily.get(family);
-        if (!faces || faces.length === 0) continue; // systémové písmo — glyfy řeší OS
+        if (!faces || faces.length === 0) {
+            const missingKey = `${family}|missing-font-face`;
+            if (!fontIssueKeys.has(missingKey)) {
+                fontIssueKeys.add(missingKey);
+                issues.push({
+                    type: 'pismo-nedeklarovano',
+                    selector: shortSelector(el),
+                    text,
+                    detail: `prvek vyžaduje webfont "${famRaw}", ale v document.fonts pro něj neexistuje žádné @font-face — mobilní prohlížeč vykreslil náhradní písmo`,
+                });
+            }
+            continue;
+        }
 
         const wantedWeight = parseInt(cs.fontWeight, 10) || 400;
         const loaded = faces.filter((f) => f.status === 'loaded');
@@ -287,4 +312,58 @@ test.describe('Mobilní vykreslení textů', () => {
                 .toEqual([]);
         });
     }
+
+    test('Mobilní portály (hamburger menu, košík, etiketa složení) používají stejný font s českou diakritikou jako desktop', async ({ page }) => {
+        // 1. Zjistíme primární rodinu písma na desktopu (1280px)
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('/', { waitUntil: 'networkidle', timeout: 60000 });
+        await page.evaluate(() => document.fonts.ready);
+        const desktopHeadingFont = await page.evaluate(() =>
+            (getComputedStyle(document.querySelector('h1')!).fontFamily.split(',')[0] ?? '')
+                .replace(/['"]/g, '')
+                .trim()
+                .toLowerCase()
+        );
+
+        // 2. Přepneme na mobil (360×800) a ověříme shodu fontu + všechny mobilní portály
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.goto('/', { waitUntil: 'networkidle', timeout: 60000 });
+        await page.evaluate(() => document.fonts.ready);
+
+        const mobileHeadingFont = await page.evaluate(() =>
+            (getComputedStyle(document.querySelector('h1')!).fontFamily.split(',')[0] ?? '')
+                .replace(/['"]/g, '')
+                .trim()
+                .toLowerCase()
+        );
+        expect(mobileHeadingFont, 'Mobilní zobrazení nesmí přepnout na jiný primární font než desktop').toBe(desktopHeadingFont);
+
+        // Otevřít mobilní hamburger menu a zkontrolovat font i diakritiku uvnitř Sheet portálu
+        await page.locator('button[aria-label="Otevřít menu"]').click();
+        await expect(page.locator('[role="dialog"]')).toBeVisible();
+        const menuPortalFont = await page.evaluate(() =>
+            (getComputedStyle(document.querySelector('[role="dialog"] nav a')!).fontFamily.split(',')[0] ?? '')
+                .replace(/['"]/g, '')
+                .trim()
+                .toLowerCase()
+        );
+        expect(menuPortalFont, 'Mobilní menu v portálu musí dědit primární font Sora').toBe(desktopHeadingFont);
+        expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v otevřeném mobilním menu').toEqual([]);
+        await page.locator('button[aria-label="Zavřít menu"]').click();
+
+        // Otevřít modál etikety složení na mobilu
+        const labelBtn = page.getByRole('button', { name: /Složení a nutriční hodnoty/i });
+        await labelBtn.scrollIntoViewIfNeeded();
+        await labelBtn.click();
+        await expect(page.locator('[role="dialog"]').first()).toBeVisible();
+        expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v mobilním modálu složení').toEqual([]);
+        await page.keyboard.press('Escape');
+
+        // Přidat položku do košíku a zkontrolovat otevřený mobilní CartDrawer
+        const addBtn = page.getByTestId('add-to-cart-hero-btn');
+        await addBtn.scrollIntoViewIfNeeded();
+        await addBtn.click();
+        await expect(page.getByTestId('cart-drawer-checkout-btn')).toBeVisible();
+        expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v mobilním košíku').toEqual([]);
+    });
 });
