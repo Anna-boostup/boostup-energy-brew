@@ -1,0 +1,69 @@
+name: "🔄 Sync Lovable to Development"
+
+on:
+  push:
+    branches:
+      - lovable-final
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-lovable-to-dev
+  cancel-in-progress: false
+
+jobs:
+  sync-to-development:
+    name: "🔄 Přenos změn z lovable-final do development"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: development
+          fetch-depth: 0
+
+      - name: Fetch lovable-final (větev zůstává zachována)
+        run: git fetch origin lovable-final
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Adapt & Sync Lovable changes into development
+        run: node scripts/sync-lovable-to-dev.mjs
+
+      - name: Check if files changed
+        id: diff_check
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate Lint, TypeCheck & Production Build
+        if: steps.diff_check.outputs.changed == 'true'
+        run: |
+          npm run lint
+          npm run typecheck:ci
+          npm run build
+
+      - name: Commit & Push to development (spustí deploy na test.drinkboostup.cz)
+        if: steps.diff_check.outputs.changed == 'true'
+        run: |
+          LOVABLE_SHA=$(git rev-parse --short origin/lovable-final)
+          LOVABLE_MSG=$(git log -1 --pretty=%s origin/lovable-final)
+          git config user.name "BoostUp Lovable Sync"
+          git config user.email "action@github.com"
+          git add -A
+          git commit -m "feat(lovable-sync): ${LOVABLE_MSG} (${LOVABLE_SHA})"
+          git pull --rebase origin development
+          git push origin HEAD:development

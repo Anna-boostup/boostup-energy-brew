@@ -111,58 +111,58 @@ html:has(.boostup-v2) {
   letter-spacing: 0;
 }
 
-.cta-lead {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 9999px;
-}
-
+.cta-lead { position: relative; isolation: isolate; overflow: hidden; border-radius: 9999px; }
 .cta-lead::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.45s var(--bu-ease-bounce, ease);
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--bu-ease-bounce, ease);
 }
+.cta-lead-lime::before { background: var(--bu-lime); }
+.cta-lead-forest::before { background: var(--bu-forest); }
+.cta-lead-ember::before { background: var(--bu-ember); }
+.cta-lead-ember:hover:not(:disabled) { color: var(--bu-forest-deep); border-color: var(--bu-forest-deep); }
+.cta-lead:hover:not(:disabled)::before { transform: scaleX(1); }
+.cta-lead-lime:hover:not(:disabled) { color: var(--bu-forest-deep); }
+.cta-lead-forest:hover:not(:disabled) { color: var(--bu-cream); }
+.cta-lead svg:last-child { transition: transform 0.35s ease; }
+.cta-lead:hover svg:last-child { transform: translateX(4px) rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) { .cta-lead::before, .cta-lead svg { transition: none; } }
 
-.cta-lead-lime::before {
-  background: var(--bu-lime);
-}
-.cta-lead-forest::before {
-  background: var(--bu-forest);
-}
-.cta-lead-ember::before {
-  background: var(--bu-ember);
-}
-.cta-lead-ember:hover:not(:disabled) {
-  color: var(--bu-forest-deep);
-  border-color: var(--bu-forest-deep);
-}
-.cta-lead:hover:not(:disabled)::before {
-  transform: scaleX(1);
-}
-.cta-lead-lime:hover:not(:disabled) {
-  color: var(--bu-forest-deep);
-}
-.cta-lead-forest:hover:not(:disabled) {
-  color: var(--bu-cream);
-}
-.cta-lead svg:last-child {
-  transition: transform 0.35s ease;
-}
-.cta-lead:hover svg:last-child {
-  transform: translateX(4px) rotate(-45deg);
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .cta-lead::before,
-  .cta-lead svg,
-  .bu-hover-lift,
-  .flavor-surface {
-    transition: none !important;
+/* Covered situation photos: the second is always open; others respond to pointer or focus. */
+.moment-tile {
+  height: 300px;
+  margin-block: 36px 88px;
+  outline: none;
+}
+.moment-tile:focus-visible {
+  outline: 2px solid var(--bu-forest);
+  outline-offset: 8px;
+  border-radius: 1.25rem;
+}
+.moment-photo,
+.moment-cover {
+  transition: transform 0.45s var(--bu-ease-brand), background-color 0.45s var(--bu-ease-brand), border-color 0.45s var(--bu-ease-brand);
+}
+.moment-tile[data-revealed="true"] .moment-photo,
+.moment-tile:focus .moment-photo {
+  transform: translateY(-36px) rotate(-3deg);
+}
+.moment-tile[data-revealed="true"] .moment-cover,
+.moment-tile:focus .moment-cover {
+  transform: translate(16px, 76px) rotate(5deg);
+  background-color: var(--bu-lime);
+  border-color: var(--bu-lime);
+}
+@media (hover: hover) and (pointer: fine) {
+  .moment-tile:hover .moment-photo { transform: translateY(-36px) rotate(-3deg); }
+  .moment-tile:hover .moment-cover {
+    transform: translate(16px, 76px) rotate(5deg);
+    background-color: var(--bu-lime);
+    border-color: var(--bu-lime);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .moment-photo, .moment-cover { transition: none; }
+}
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }

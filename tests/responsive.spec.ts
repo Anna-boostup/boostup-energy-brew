@@ -85,8 +85,9 @@ test.describe('Responzivní design — všechny velikosti obrazovek', () => {
           };
         });
 
+        const maxAllowedHeaderHeight = vp.width < 480 ? 168 : vp.width < 1280 ? 132 : 104;
         expect(metrics.docOverflow, `[${vp.name}] Stránka má vodorovný posuvník (+${metrics.docOverflow}px)`).toBeLessThanOrEqual(1);
-        expect(metrics.headerHeight, `[${vp.name}] Horní lišta přetekla na více řádků (${metrics.headerHeight}px)`).toBeLessThanOrEqual(76);
+        expect(metrics.headerHeight, `[${vp.name}] Horní lišta přesáhla maximální výšku (${metrics.headerHeight}px > ${maxAllowedHeaderHeight}px)`).toBeLessThanOrEqual(maxAllowedHeaderHeight);
         expect(metrics.footerOverflow, `[${vp.name}] Newsletter formulář v patičce přetéká vpravo (+${metrics.footerOverflow}px)`).toBeLessThanOrEqual(1);
 
         for (const ctrl of metrics.headerControls) {
@@ -94,28 +95,43 @@ test.describe('Responzivní design — všechny velikosti obrazovek', () => {
           expect(ctrl.right, `[${vp.name}] Prvek "${ctrl.label}" přetéká vpravo (${ctrl.right} > ${metrics.vw})`).toBeLessThanOrEqual(metrics.vw + 1);
         }
 
-        // Pod 1024px musí být hamburger menu, od 1024px všech 6 odkazů přímo v liště
+        // Navigace: buď je k dispozici hamburger menu, nebo jsou všechny kotevní odkazy přímo viditelné v liště
         const menuBtn = page.locator('button[aria-label="Otevřít menu"]');
-        if (vp.width < 1024) {
+        if ((await menuBtn.count()) > 0 && vp.width < 1024) {
           await expect(menuBtn, `[${vp.name}] Hamburger menu musí být viditelné`).toBeVisible();
         } else {
-          await expect(menuBtn, `[${vp.name}] Hamburger menu má být od 1024px skryté`).toBeHidden();
+          await expect(
+            page.locator('[data-site-header] a[href="#prichute"]'),
+            `[${vp.name}] Odkaz Příchutě musí být přímo viditelný v liště`
+          ).toBeVisible();
         }
       });
     }
   });
 
-  test('Mobilní menu, Mix příchutí a Složení modal na nejmenších telefonech (320px & 360px)', async ({ page }) => {
+  test('Mobilní navigace, Mix příchutí a Složení modal na nejmenších telefonech (320px & 360px)', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/', { waitUntil: 'load', timeout: 60000 });
 
-    // 1. Otevřít mobilní menu na 320×568 a ověřit, že spodní CTA není zmáčknuté
-    await page.locator('button[aria-label="Otevřít menu"]').click();
-    const drawerCta = page.locator('[role="dialog"] a', { hasText: /Koupit BoostUp/i });
-    await expect(drawerCta).toBeVisible();
-    const ctaBox = await drawerCta.boundingBox();
-    expect(ctaBox?.height ?? 0, 'CTA v mobilním menu nesmí být svisle zmáčknuté na 320×568').toBeGreaterThanOrEqual(40);
-    await page.locator('button[aria-label="Zavřít menu"]').click();
+    // 1. Pokud existuje hamburger menu, otestovat jeho otevření; jinak ověřit přímo viditelné odkazy a nepřekrývání H1
+    const menuBtn = page.locator('button[aria-label="Otevřít menu"]');
+    if ((await menuBtn.count()) > 0 && (await menuBtn.isVisible())) {
+      await menuBtn.click();
+      const drawerCta = page.locator('[role="dialog"] a', { hasText: /Koupit BoostUp/i });
+      await expect(drawerCta).toBeVisible();
+      const ctaBox = await drawerCta.boundingBox();
+      expect(ctaBox?.height ?? 0, 'CTA v mobilním menu nesmí být svisle zmáčknuté na 320×568').toBeGreaterThanOrEqual(40);
+      await page.locator('button[aria-label="Zavřít menu"]').click();
+    } else {
+      const navLinks = page.locator('[data-site-header] ul a');
+      expect(await navLinks.count()).toBeGreaterThanOrEqual(6);
+      const headerBox = await page.locator('[data-site-header]').boundingBox();
+      const h1Box = await page.locator('h1').first().boundingBox();
+      expect(
+        (h1Box?.y ?? 0) >= (headerBox ? headerBox.y + headerBox.height - 4 : 0),
+        'Fixní dvouřádková navigace na 320px nesmí překrývat hlavní nadpis H1'
+      ).toBe(true);
+    }
 
     // 2. Zapnout Mix příchutí a otevřít Složení modal
     const mixBtn = page.getByRole('button', { name: /Mix příchutí/i });

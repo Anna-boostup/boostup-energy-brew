@@ -9,6 +9,11 @@ on:
   push:
     branches:
       - development
+  workflow_run:
+    workflows:
+      - "🔄 Sync Lovable to Development"
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
@@ -23,12 +28,14 @@ jobs:
   # 1. DEPLOY TO TEST (test.drinkboostup.cz)
   Deploy-to-Test:
     name: "🧪 Deploy to Test"
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.49.1-noble
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'workflow_run' && 'development' || '' }}
           fetch-depth: 0
       
       - name: Setup Node.js 22

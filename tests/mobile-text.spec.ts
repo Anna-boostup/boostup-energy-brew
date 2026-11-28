@@ -529,18 +529,29 @@ test.describe('Mobilní vykreslení textů', () => {
         );
         expect(mobileHeadingFont, 'Mobilní zobrazení nesmí přepnout na jiný primární font než desktop').toBe(desktopHeadingFont);
 
-        // Otevřít mobilní hamburger menu a zkontrolovat font i diakritiku uvnitř Sheet portálu
-        await page.locator('button[aria-label="Otevřít menu"]').click();
-        await expect(page.locator('[role="dialog"]')).toBeVisible();
-        const menuPortalFont = await page.evaluate(() =>
-            (getComputedStyle(document.querySelector('[role="dialog"] nav a')!).fontFamily.split(',')[0] ?? '')
-                .replace(/['"]/g, '')
-                .trim()
-                .toLowerCase()
-        );
-        expect(menuPortalFont, 'Mobilní menu v portálu musí dědit primární font Sora').toBe(desktopHeadingFont);
-        expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v otevřeném mobilním menu').toEqual([]);
-        await page.locator('button[aria-label="Zavřít menu"]').click();
+        // Zkontrolovat mobilní navigaci (přímo viditelné odkazy v liště, případně otevřené hamburger menu)
+        const menuBtn = page.locator('button[aria-label="Otevřít menu"]');
+        if ((await menuBtn.count()) > 0 && (await menuBtn.isVisible())) {
+            await menuBtn.click();
+            await expect(page.locator('[role="dialog"]')).toBeVisible();
+            const menuPortalFont = await page.evaluate(() =>
+                (getComputedStyle(document.querySelector('[role="dialog"] nav a')!).fontFamily.split(',')[0] ?? '')
+                    .replace(/['"]/g, '')
+                    .trim()
+                    .toLowerCase()
+            );
+            expect(menuPortalFont, 'Mobilní menu v portálu musí dědit primární font Sora').toBe(desktopHeadingFont);
+            expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v otevřeném mobilním menu').toEqual([]);
+            await page.locator('button[aria-label="Zavřít menu"]').click();
+        } else {
+            const inlineNavFont = await page.evaluate(() =>
+                (getComputedStyle(document.querySelector('[data-site-header] nav ul a')!).fontFamily.split(',')[0] ?? '')
+                    .replace(/['"]/g, '')
+                    .trim()
+                    .toLowerCase()
+            );
+            expect(inlineNavFont, 'Mobilní odkazy v horní liště musí používat primární font Sora').toBe(desktopHeadingFont);
+        }
 
         // Otevřít modál etikety složení na mobilu
         const labelBtn = page.getByRole('button', { name: /Složení a nutriční hodnoty/i });

@@ -1,0 +1,392 @@
+#!/usr/bin/env node
+/**
+ * Automatický bezpečný překladač a synchronizátor změn z větve `lovable-final` do `development`.
+ * - Větev `lovable-final` zůstává 100% nedotčená.
+ * - Překládá Lovable design tokeny (cream -> bu-cream, lime -> bu-lime, .asset.json -> /boostup/*,
+ *   GSAP -> Framer Motion, Nav -> živý CartContext + AuthContext).
+ * - Nikdy nepřepisuje platební a košíkovou logiku e-shopu (CartDrawer.tsx, FlavorShop.tsx, /api/*).
+ */
+
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = process.cwd();
+const SHA_FILE = path.join(ROOT, ".lovable-sync-sha");
+const LOVABLE_REF = process.env.LOVABLE_REF || "origin/lovable-final";
+
+function git(...args) {
+  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
+}
+
+function gitBuffer(...args) {
+  return execFileSync("git", args, { cwd: ROOT });
+}
+
+function tryGitShow(refPath) {
+  try {
+    return git("show", refPath);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Přeloží Lovable Tailwind v4 / standalone třídy na jmenný prostor `boostup-energy-brew` (`bu-*`)
+ * a zajistí WCAG AA kontrast u sekundárních textů.
+ */
+function translateTokens(source) {
+  let code = source;
+
+  // 1. Nahradit importy Lovable .asset.json za statické cesty v /boostup/*
+  // např. import m1 from "@/assets/moment-1.webp.asset.json"; -> const m1 = { url: "/boostup/moment-1.webp" };
+  code = code.replace(
+    /import\s+([A-Za-z0-9_$]+)\s+from\s+["']@\/assets\/([^"']+)\.asset\.json["'];?/g,
+    (_, varName, assetFile) => `const ${varName} = { url: "/boostup/${assetFile}" };`
+  );
+
+  // 2. Přeložit katalog příchutí z Lovable `@/lib/products` na `@/lib/boostup-products`
+  code = code.replace(
+    /import\s*\{\s*FLAVORS\s*\}\s*from\s*["']@\/lib\/products["'];?/g,
+    'import { BOOSTUP_FLAVORS as FLAVORS } from "@/lib/boostup-products";'
+  );
+
+  // 3. Přeložit kolizní barvy `cream` a `lime` na `bu-cream` a `bu-lime`
+  code = code.replace(
+    /\b(bg|text|border|ring|fill|stroke|from|via|to|decoration|outline)-(cream|lime)(?=\b|\/)/g,
+    "$1-bu-$2"
+  );
+  code = code.replace(
+    /\b(hover:|focus:|focus-visible:|active:|data-\[[^\]]+\]:)(bg|text|border|ring)-(cream|lime)(?=\b|\/)/g,
+    "$1$2-bu-$3"
+  );
+  code = code.replace(/variant="lime"/g, 'variant="bu-lime"');
+
+  // 4. Zajistit třídu `boostup-v2` na Radix portálech (DialogContent / SheetContent), aby dědily font Sora
+  code = code.replace(
+    /(<(?:DialogContent|SheetContent)\b[^>]*className=")(?!boostup-v2\b)/g,
+    "$1boostup-v2 "
+  );
+
+  // 5. Zvýšit kontrast `/70` na `/85` kvůli automatickému WCAG AA auditu v CI
+  code = code.replace(/\btext-forest(?:-deep)?\/70\b/g, "text-forest-deep/85");
+
+  return code;
+}
+
+/**
+ * Přepíše případné použití `gsap` v HeroStory.tsx na lehký CSS/Intersection/ReducedMotion efekt bez závislosti na balíčku `gsap`.
+ */
+function adaptHeroStory(rawCode) {
+  let code = translateTokens(rawCode);
+  if (code.includes('from "gsap"') || code.includes("from 'gsap'")) {
+    code = code.replace(/import\s+gsap\s+from\s+["']gsap["'];?\n?/g, "");
+    code = code.replace(
+      /useEffect\(\(\)\s*=>\s*\{\s*const ctx = gsap\.context\([\s\S]*?return\s*\(\)\s*=>\s*ctx\.revert\(\);\s*\},\s*\[\]\);?/m,
+      "// Animace vstupu řešena nativně bez závislosti na GSAP"
+    );
+  }
+  // Přidat fetchPriority="high" na hlavní LCP obrázek lahviček
+  code = code.replace(
+    /(<img\b[^>]*src=\{bottles\.url\}[^>]*)(?=\/>)/,
+    (m) => (m.includes("fetchPriority") ? m : `${m} {...({ fetchPriority: "high" } as any)} `)
+  );
+  return code;
+}
+
+/**
+ * Přizpůsobí Lovable `Nav.tsx` tak, aby 100% zachoval rozložení a styly z Lovable,
+ * ale používal živý `CartContext` (`onOpenCart`, `cartCount`), `AuthContext` (tlačítko účtu a admin zpráv)
+ * a testovací atributy `data-site-header` + `data-testid="header-cart-btn"`.
+ */
+function adaptNav(rawCode) {
+  let code = translateTokens(rawCode);
+
+  // Zajistit potřebné importy pro živý e-shop
+  code = code.replace(
+    /import\s*\{\s*([^}]+)\s*\}\s*from\s*["']lucide-react["'];?/,
+    (_, icons) => {
+      const set = new Set(
+        icons
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      );
+      set.add("User");
+      set.add("Mail");
+      return `import { ${Array.from(set).join(", ")} } from "lucide-react";`;
+    }
+  );
+
+  if (!code.includes('from "react-router-dom"')) {
+    code = `import { Link } from "react-router-dom";\n` + code;
+  }
+
+  // Upravit react importy (useEffect, useState)
+  if (code.includes('from "react"')) {
+    code = code.replace(/import\s*\{\s*([^}]+)\s*\}\s*from\s*["']react["'];?/, (_, hooks) => {
+      const set = new Set(hooks.split(",").map((s) => s.trim()).filter(Boolean));
+      set.add("useEffect");
+      set.add("useState");
+      return `import { ${Array.from(set).join(", ")} } from "react";`;
+    });
+  } else {
+    code = `import { useEffect, useState } from "react";\n` + code;
+  }
+
+  // Nahradit mock `@/lib/cart` za živé kontexty
+  code = code.replace(
+    /import\s*\{\s*useCart\s*\}\s*from\s*["']@\/lib\/cart["'];?/,
+    `import { useCart } from "@/context/CartContext";\nimport { useAuth } from "@/context/AuthContext";\nimport { supabase } from "@/lib/supabase";`
+  );
+
+  // Upravit signaturu komponenty Nav a stav přihlášeného uživatele
+  code = code.replace(
+    /export\s+function\s+Nav\s*\(\s*\)\s*\{\s*const\s*\{\s*count\s*,\s*setOpen\s*\}\s*=\s*useCart\(\);/,
+    `export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
+  const { cartCount } = useCart();
+  const { user, profile } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!profile || profile.role !== "admin") {
+      setUnreadCount(0);
+      return;
+    }
+    const fetchUnread = async () => {
+      try {
+        const { count } = await supabase
+          .from("messages")
+          .select("*", { count: "exact", head: true })
+          .eq("is_read", false);
+        setUnreadCount(count || 0);
+      } catch {
+        // ignore
+      }
+    };
+    fetchUnread();
+    const id = setInterval(fetchUnread, 60000);
+    return () => clearInterval(id);
+  }, [profile]);
+
+  const accountHref = user
+    ? profile?.role === "admin"
+      ? "/admin"
+      : profile?.account_type === "company"
+        ? "/company-account"
+        : "/account"
+    : "/login";
+
+  const accountLabel = user
+    ? profile?.role === "admin"
+      ? "Admin Menu"
+      : profile?.account_type === "company"
+        ? "Firemní účet"
+        : "Můj profil"
+    : "Přihlásit se";`
+  );
+
+  // Přidat data-site-header na <header>
+  code = code.replace(/<header\s+className=/, "<header data-site-header className=");
+
+  // Přepsat tlačítko košíku na živý onOpenCart + přidat před něj ikonu profilu (a admin zpráv)
+  code = code.replace(
+    /<Button\s+variant="ghost"\s+size="icon"\s+onClick=\{\(\)\s*=>\s*setOpen\(true\)\}([\s\S]*?)<\/Button>/m,
+    `{profile?.role === "admin" && (
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="relative hidden size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:inline-flex sm:size-11"
+              aria-label="Zprávy"
+              title="Zprávy"
+            >
+              <Link to="/admin/messages">
+                <Mail className="size-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-bu-cream">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </Link>
+            </Button>
+          )}
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="inline-flex size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
+            aria-label={accountLabel}
+            title={accountLabel}
+          >
+            <Link to={accountHref}>
+              <User className="size-5" />
+            </Link>
+          </Button>
+          <Button
+            data-testid="header-cart-btn"
+            variant="ghost"
+            size="icon"
+            onClick={onOpenCart}
+            className="relative size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
+            aria-label={\`Košík, \${cartCount} položek\`}
+            title="Košík"
+          >
+            <ShoppingBag className="size-5" />
+            {cartCount > 0 && (
+              <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-forest-deep">
+                {cartCount}
+              </span>
+            )}
+          </Button>`
+  );
+
+  // Zbylé reference na `count`
+  code = code.replace(/\bcount\b/g, "cartCount");
+
+  return code;
+}
+
+/**
+ * Přeloží nová CSS pravidla z Lovable `src/styles.css` (od sekce `.cta-lead` níže) do `src/styles/boostup-home.css`
+ */
+function syncStylesCss(lovableCss) {
+  const targetCssPath = path.join(ROOT, "src/styles/boostup-home.css");
+  const currentHomeCss = fs.readFileSync(targetCssPath, "utf8");
+
+  const ctaIndex = lovableCss.indexOf(".cta-lead");
+  if (ctaIndex === -1) return false;
+
+  let tailCss = lovableCss.slice(ctaIndex);
+  tailCss = tailCss
+    .replace(/var\(--forest-deep\b/g, "var(--bu-forest-deep")
+    .replace(/var\(--forest\b/g, "var(--bu-forest")
+    .replace(/var\(--lime\b/g, "var(--bu-lime")
+    .replace(/var\(--cream\b/g, "var(--bu-cream")
+    .replace(/var\(--ember\b/g, "var(--bu-ember")
+    .replace(/var\(--wine\b/g, "var(--bu-wine")
+    .replace(/var\(--blush\b/g, "var(--bu-blush")
+    .replace(/var\(--ease-brand\b/g, "var(--bu-ease-brand")
+    .replace(/var\(--ease-bounce\b/g, "var(--bu-ease-bounce")
+    .replace(/var\(--radius-card\)/g, "1.25rem");
+
+  const existingCtaIdx = currentHomeCss.indexOf(".cta-lead {");
+  if (existingCtaIdx === -1) return false;
+
+  const nextCss = currentHomeCss.slice(0, existingCtaIdx) + tailCss.trimEnd() + "\n";
+  if (nextCss !== currentHomeCss) {
+    fs.writeFileSync(targetCssPath, nextCss);
+    return true;
+  }
+  return false;
+}
+
+// Chráněné obchodní soubory s napojením na Supabase sklad, balíčky, předplatné a pokladnu
+const PROTECTED_SHOP_COMPONENTS = new Set([
+  "src/components/boostup/CartDrawer.tsx",
+  "src/components/boostup/FlavorShop.tsx",
+]);
+
+const SYNCABLE_BOOSTUP_COMPONENTS = new Set([
+  "src/components/boostup/Benefits.tsx",
+  "src/components/boostup/Closing.tsx",
+  "src/components/boostup/HeroBottle.tsx",
+  "src/components/boostup/HeroStory.tsx",
+  "src/components/boostup/LabelDialog.tsx",
+  "src/components/boostup/LegalPage.tsx",
+  "src/components/boostup/Logo.tsx",
+  "src/components/boostup/Nav.tsx",
+  "src/components/boostup/PhotoGallery.tsx",
+]);
+
+function main() {
+  const targetSha = git("rev-parse", LOVABLE_REF);
+  const lastSha = fs.existsSync(SHA_FILE) ? fs.readFileSync(SHA_FILE, "utf8").trim() : "";
+
+  if (lastSha && lastSha === targetSha) {
+    console.log(`lovable-final (${targetSha.slice(0, 7)}) je již plně synchronizován.`);
+    return;
+  }
+
+  let changedFiles = [];
+  if (lastSha) {
+    try {
+      changedFiles = git("diff", "--name-only", `${lastSha}..${targetSha}`)
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    } catch {
+      changedFiles = git("ls-tree", "-r", "--name-only", targetSha)
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  } else {
+    changedFiles = Array.from(SYNCABLE_BOOSTUP_COMPONENTS);
+  }
+
+  console.log(`Synchronizuji změny z ${LOVABLE_REF} (${targetSha.slice(0, 7)}):`, changedFiles);
+
+  const syncedList = [];
+  const skippedProtected = [];
+
+  for (const file of changedFiles) {
+    if (PROTECTED_SHOP_COMPONENTS.has(file)) {
+      skippedProtected.push(file);
+      continue;
+    }
+
+    // Statické obrázky z Lovable src/assets/ (mimo .asset.json) -> public/boostup/
+    if (
+      file.startsWith("src/assets/") &&
+      !file.endsWith(".asset.json") &&
+      /\.(png|jpe?g|webp|svg|avif)$/i.test(file)
+    ) {
+      try {
+        const buf = gitBuffer("show", `${targetSha}:${file}`);
+        const outDest = path.join(ROOT, "public/boostup", path.basename(file));
+        fs.mkdirSync(path.dirname(outDest), { recursive: true });
+        fs.writeFileSync(outDest, buf);
+        syncedList.push(`public/boostup/${path.basename(file)}`);
+      } catch (e) {
+        console.warn(`Nelze zkopírovat asset ${file}:`, e.message);
+      }
+      continue;
+    }
+
+    if (file === "src/styles.css") {
+      const rawCss = tryGitShow(`${targetSha}:src/styles.css`);
+      if (rawCss && syncStylesCss(rawCss)) {
+        syncedList.push("src/styles/boostup-home.css");
+      }
+      continue;
+    }
+
+    if (SYNCABLE_BOOSTUP_COMPONENTS.has(file)) {
+      const rawTsx = tryGitShow(`${targetSha}:${file}`);
+      if (!rawTsx) continue;
+
+      let adapted = rawTsx;
+      if (file.endsWith("/Nav.tsx")) {
+        adapted = adaptNav(rawTsx);
+      } else if (file.endsWith("/HeroStory.tsx")) {
+        adapted = adaptHeroStory(rawTsx);
+      } else {
+        adapted = translateTokens(rawTsx);
+      }
+
+      const absPath = path.join(ROOT, file);
+      fs.mkdirSync(path.dirname(absPath), { recursive: true });
+      fs.writeFileSync(absPath, adapted);
+      syncedList.push(file);
+    }
+  }
+
+  fs.writeFileSync(SHA_FILE, `${targetSha}\n`);
+  console.log("Upravené soubory:", syncedList);
+  if (skippedProtected.length > 0) {
+    console.log("Přeskočeny chráněné obchodní komponenty (vyžadují ruční kontrolu):", skippedProtected);
+  }
+}
+
+main();
