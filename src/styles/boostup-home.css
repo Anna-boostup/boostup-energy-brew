@@ -119,11 +119,9 @@ html:has(.boostup-v2) {
 .cta-lead-lime::before { background: var(--bu-lime); }
 .cta-lead-forest::before { background: var(--bu-forest); }
 .cta-lead-ember::before { background: var(--bu-ember); }
-.cta-lead-ember:hover:not(:disabled) { color: var(--bu-lime); border-color: var(--bu-lime); }
-.cta-lead-ember:hover:not(:disabled) svg { color: var(--bu-lime); }
+.cta-lead-ember:hover:not(:disabled) { color: var(--bu-forest-deep); border-color: var(--bu-forest-deep); }
 .cta-lead:hover:not(:disabled)::before { transform: scaleX(1); }
-.cta-lead-lime:hover:not(:disabled) { color: var(--bu-forest-deep); border-color: var(--bu-forest-deep); }
-.cta-lead-lime:hover:not(:disabled) svg { color: var(--bu-forest-deep); }
+.cta-lead-lime:hover:not(:disabled) { color: var(--bu-forest-deep); }
 .cta-lead-forest:hover:not(:disabled) { color: var(--bu-cream); }
 .cta-lead svg:last-child { transition: transform 0.35s ease; }
 .cta-lead:hover svg:last-child { transform: translateX(4px) rotate(-45deg); }
