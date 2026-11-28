@@ -55,6 +55,16 @@ const getFallbackImage = (item: any) => {
   return bottlesHero;
 };
 
+const resolveCartItemImage = (item: any) => {
+  if (
+    typeof item?.image === 'string' &&
+    (item.image.startsWith('/boostup/') || item.image.startsWith('http') || item.image.startsWith('data:'))
+  ) {
+    return item.image;
+  }
+  return getFallbackImage(item);
+};
+
 // ---- Email Helper — calls our Vercel serverless function (avoids CORS) ----
 const sendOrderConfirmationEmail = async (
   to: string,
@@ -1319,7 +1329,7 @@ const CheckoutPage = () => {
                     <div key={item.cartItemId || item.id} className="flex gap-3.5 items-center min-w-0">
                       <div className="w-14 h-14 sm:w-16 sm:h-16 bg-bu-cream rounded-[14px] flex-shrink-0 flex items-center justify-center p-1.5 border-2 border-bu-cream/30">
                         <img
-                          src={item.image}
+                          src={resolveCartItemImage(item)}
                           alt={item.name}
                           className="w-full h-full object-contain"
                           onError={(e) => {

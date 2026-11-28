@@ -148,7 +148,7 @@ test.describe('Responzivní design — všechny velikosti obrazovek', () => {
             flavor: 'ginger',
             pack: 12,
             flavorMode: 'single',
-            image: '/boostup/bottle-ginger.webp',
+            image: '/boostup/bottle-ginger-v2.webp',
           },
         ])
       );

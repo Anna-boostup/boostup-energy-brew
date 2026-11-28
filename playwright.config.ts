@@ -209,6 +209,15 @@ export default defineConfig({
         ...devices['Pixel 5'],
       },
     },
+
+    // Kontrola fotek, grafických podkladů a české diakritiky ve webfontech i DOMu (Preview Quality Gate)
+    {
+      name: 'media-and-diacritics',
+      testMatch: 'tests/media-and-diacritics.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+    },
   ],
 
   /* Run your local dev server before starting the tests */

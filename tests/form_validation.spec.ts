@@ -14,14 +14,14 @@ async function prefillCart(page: any) {
   await page.evaluate(() => {
     const testCart = [
       {
-        id: 'test-lemon-12',
-        name: 'BoostUp Lemon 12-pack',
-        price: 990,
+        id: 'ginger-12',
+        name: 'BoostUp 12x Pack (Ginger Twist)',
+        price: 849,
         quantity: 1,
-        flavor: 'Lemon',
+        flavor: 'ginger',
         pack: 12,
         flavorMode: 'single',
-        image: '/bottle-lemon.webp',
+        image: '/boostup/bottle-ginger-v2.webp',
       },
     ];
     localStorage.setItem('boostup_cart', JSON.stringify(testCart));

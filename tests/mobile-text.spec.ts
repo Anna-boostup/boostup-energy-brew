@@ -29,6 +29,8 @@ const PATHS = [
     '/login',
     '/register',
     '/checkout',
+    '/payment/success?orderNumber=BUP123456&amount=849&status=pending',
+    '/payment/error?message=Testovac%C3%AD%20chyba%20platby',
     '/obchodni-podminky',
     '/doprava-a-platba',
     '/reklamace',
@@ -181,10 +183,10 @@ const auditTextRendering = (): TextIssue[] => {
             }
         }
 
-        // --- 2) písmo a česká diakritika ---
+        // --- 2) písmo a česká diakritika (všechny unikátní české znaky v prvku vč. text-transform: uppercase) ---
 
-        const diaMatch = ownText.match(DIACRITICS);
-        if (!diaMatch) continue;
+        const rawMatches = ownText.match(/[ěščřžýáíéúůťďňóĚŠČŘŽÝÁÍÉÚŮŤĎŇÓ]/g);
+        if (!rawMatches) continue;
 
         const famRaw = (cs.fontFamily.split(',')[0] ?? '').replace(/['"]/g, '').trim();
         const family = normFamily(famRaw);
@@ -192,44 +194,60 @@ const auditTextRendering = (): TextIssue[] => {
         if (!faces || faces.length === 0) continue; // systémové písmo — glyfy řeší OS
 
         const wantedWeight = parseInt(cs.fontWeight, 10) || 400;
-        const ch = diaMatch[0];
-        const code = ch.codePointAt(0)!;
-        const issueKey = `${family}|${wantedWeight}|${ch}`;
-        if (fontIssueKeys.has(issueKey)) continue;
-
         const loaded = faces.filter((f) => f.status === 'loaded');
         if (loaded.length === 0) {
-            fontIssueKeys.add(issueKey);
-            issues.push({
-                type: 'pismo-nenacteno',
-                selector: shortSelector(el),
-                text,
-                detail: `písmo "${family}" má ${faces.length} řezů, ale žádný se nenačetl (status: ${faces.map((f) => f.status).join(', ')})`,
-            });
+            const unloadKey = `${family}|unloaded`;
+            if (!fontIssueKeys.has(unloadKey)) {
+                fontIssueKeys.add(unloadKey);
+                issues.push({
+                    type: 'pismo-nenacteno',
+                    selector: shortSelector(el),
+                    text,
+                    detail: `písmo "${family}" má ${faces.length} řezů, ale žádný se nenačetl (status: ${faces.map((f) => f.status).join(', ')})`,
+                });
+            }
             continue;
         }
 
+        const uniqueChars = Array.from(
+            new Set(
+                rawMatches.map((c) =>
+                    cs.textTransform === 'uppercase'
+                        ? c.toLocaleUpperCase('cs-CZ')
+                        : cs.textTransform === 'lowercase'
+                          ? c.toLocaleLowerCase('cs-CZ')
+                          : c
+                )
+            )
+        );
+
         const quoted = `"${famRaw}"`;
-        if (!glyphRenders(quoted, wantedWeight, ch)) {
-            fontIssueKeys.add(issueKey);
-            const coveredBy = loaded
-                .filter((f) => rangeCovers(f, code))
-                .map((f) => f.weight)
-                .join(', ');
-            if (wantedWeight >= 600 && glyphRenders(quoted, 400, ch)) {
-                issues.push({
-                    type: 'tucny-rez-bez-ceskych-znaku',
-                    selector: shortSelector(el),
-                    text,
-                    detail: `znak „${ch}“ (U+${code.toString(16).toUpperCase()}) má písmo "${family}" jen v netučném řezu — ve váze ${wantedWeight} se kreslí náhradním písmem`,
-                });
-            } else {
-                issues.push({
-                    type: 'pismo-bez-ceskych-znaku',
-                    selector: shortSelector(el),
-                    text,
-                    detail: `písmo "${family}" ve váze ${wantedWeight} znak „${ch}“ (U+${code.toString(16).toUpperCase()}) neobsahuje — kreslí se náhradním písmem (řezy deklarující znak: ${coveredBy || 'žádný'})`,
-                });
+        for (const ch of uniqueChars) {
+            const code = ch.codePointAt(0)!;
+            const issueKey = `${family}|${wantedWeight}|${ch}`;
+            if (fontIssueKeys.has(issueKey)) continue;
+
+            if (!glyphRenders(quoted, wantedWeight, ch)) {
+                fontIssueKeys.add(issueKey);
+                const coveredBy = loaded
+                    .filter((f) => rangeCovers(f, code))
+                    .map((f) => f.weight)
+                    .join(', ');
+                if (wantedWeight >= 600 && glyphRenders(quoted, 400, ch)) {
+                    issues.push({
+                        type: 'tucny-rez-bez-ceskych-znaku',
+                        selector: shortSelector(el),
+                        text,
+                        detail: `znak „${ch}“ (U+${code.toString(16).toUpperCase()}) má písmo "${family}" jen v netučném řezu — ve váze ${wantedWeight} se kreslí náhradním písmem`,
+                    });
+                } else {
+                    issues.push({
+                        type: 'pismo-bez-ceskych-znaku',
+                        selector: shortSelector(el),
+                        text,
+                        detail: `písmo "${family}" ve váze ${wantedWeight} znak „${ch}“ (U+${code.toString(16).toUpperCase()}) neobsahuje — kreslí se náhradním písmem (řezy deklarující znak: ${coveredBy || 'žádný'})`,
+                    });
+                }
             }
         }
     }

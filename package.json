@@ -22,7 +22,8 @@
     "test:visual": "playwright test --project=visual-desktop --project=visual-mobile",
     "test:visual:update": "playwright test --project=visual-desktop --project=visual-mobile --update-snapshots",
     "test:layout": "playwright test --project=layout-and-a11y",
-    "test:mobile:text": "playwright test --project=text-mobile"
+    "test:mobile:text": "playwright test --project=text-mobile",
+    "test:quality": "playwright test tests/responsive.spec.ts tests/mobile-text.spec.ts tests/media-and-diacritics.spec.ts tests/layout.spec.ts tests/a11y.spec.ts --project=responsive --project=text-mobile --project=media-and-diacritics --project=layout-and-a11y"
   },
   "dependencies": {
     "@emnapi/core": "^1.11.1",
