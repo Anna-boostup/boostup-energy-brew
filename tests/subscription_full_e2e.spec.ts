@@ -66,10 +66,13 @@ test.describe('Full Subscription E2E — nákup + zrušení', () => {
     await addBtn.click();
 
     // ─── 2. Košík → checkout ─────────────────────────────────────────────────
+    const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
     await page.waitForTimeout(800);
-    await page.getByTestId('header-cart-btn').filter({ visible: true }).first().click({ force: true });
-    await page.getByTestId('cart-drawer-checkout-btn').waitFor({ state: 'visible', timeout: 15000 });
-    await page.getByTestId('cart-drawer-checkout-btn').click();
+    if (!(await checkoutBtn.isVisible())) {
+      await page.getByTestId('header-cart-btn').filter({ visible: true }).first().click({ force: true });
+    }
+    await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
+    await checkoutBtn.click();
     await expect(page).toHaveURL(/.*checkout/, { timeout: 30000 });
 
     // ─── 3. Vyplnit údaje ────────────────────────────────────────────────────

@@ -157,8 +157,14 @@ export function CartDrawer({
   const { cart, cartTotal, cartCount } = useCart();
 
   const ignoreHeaderCartClick = (e: Event) => {
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('[data-testid="header-cart-btn"]')) {
+    const origTarget = (e as CustomEvent<{ originalEvent?: Event }>)?.detail?.originalEvent?.target;
+    const el =
+      origTarget instanceof Element
+        ? origTarget
+        : e.target instanceof Element
+          ? e.target
+          : null;
+    if (el?.closest('[data-testid="header-cart-btn"]')) {
       e.preventDefault();
     }
   };

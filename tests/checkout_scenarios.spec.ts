@@ -65,15 +65,15 @@ test.describe('Multi-Identity Checkout Scenarios', () => {
       await addToCartButton.waitFor({ state: 'visible', timeout: 60000 });
       await addToCartButton.click();
 
-      // 3. Open the Cart Drawer
-      // The drawer does not automatically open upon adding an item; we must manually click the header cart icon.
-      const headerCartButton = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
-      // Small stabilization wait for cart animation
-      await page.waitForTimeout(1000); 
-      await headerCartButton.click({ force: true });
+      // 3. Open the Cart Drawer if not already auto-opened after adding to cart
+      const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
+      await page.waitForTimeout(800);
+      if (!(await checkoutBtn.isVisible())) {
+        const headerCartButton = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
+        await headerCartButton.click({ force: true });
+      }
 
       // 4. Go to checkout
-      const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
       await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
       await checkoutBtn.click();
       await expect(page).toHaveURL(/.*checkout/, { timeout: 30000 });

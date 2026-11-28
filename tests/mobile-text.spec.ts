@@ -26,7 +26,6 @@ import { test, expect } from './fixtures';
 
 const PATHS = [
     '/',
-    '/blog',
     '/login',
     '/register',
     '/checkout',

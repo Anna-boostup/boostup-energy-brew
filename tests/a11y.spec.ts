@@ -8,7 +8,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 const pathsToTest = [
   '/',
-  '/products',
+  '/login',
   '/checkout'
 ];
 

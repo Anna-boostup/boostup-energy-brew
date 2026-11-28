@@ -73,7 +73,7 @@ export function AnnouncementBanner() {
 
     return (
         // Plovoucí (nemodální) dialogová karta nad hero sekcí – web zůstává ovladatelný.
-        <div className="fixed top-[88px] left-1/2 -translate-x-1/2 z-[90] w-[calc(100%-2rem)] max-w-md animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="fixed top-[88px] left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-md animate-in fade-in slide-in-from-top-2 duration-300">
             <div
                 role="status"
                 className={`rounded-2xl border shadow-2xl ${style.container}`}
