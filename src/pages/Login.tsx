@@ -164,10 +164,10 @@ const Login = () => {
     };
 
     return (
-        <main className="min-h-screen flex items-center justify-center bg-[hsl(var(--cream))] px-4 relative">
+        <main className="min-h-screen flex items-center justify-center bg-[hsl(var(--cream))] px-4 pt-20 pb-10 relative">
             <Link 
                 to="/" 
-                className="absolute top-8 left-8 flex items-center gap-2 text-sm font-bold text-olive/50 hover:text-olive transition-colors"
+                className="absolute top-6 left-5 sm:top-8 sm:left-8 z-20 flex items-center gap-2 text-sm font-bold text-olive/70 hover:text-olive transition-colors"
             >
                 <ChevronLeft className="w-4 h-4" />
                 Zpět na web

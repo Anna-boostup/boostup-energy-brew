@@ -91,10 +91,10 @@ const PacketaWidget = ({ onPointSelected, apiKey, country }: PacketaWidgetProps)
     return (
         <Button
             type="button"
-            variant="outline"
+            variant="bu-lime"
             onClick={openWidget}
             disabled={loading}
-            className="w-full gap-2 border-primary/20 hover:bg-primary/5"
+            className="w-full h-12 gap-2 uppercase text-xs font-extrabold tracking-wider"
         >
             {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

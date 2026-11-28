@@ -151,8 +151,17 @@ export default defineConfig({
     // Guest / General Smoke Tests
     {
       name: 'smoke-desktop',
-      testMatch: ['tests/smoke.spec.ts', 'tests/withdrawal_form.spec.ts'],
+      testMatch: ['tests/smoke.spec.ts', 'tests/form_validation.spec.ts', 'tests/withdrawal_form.spec.ts'],
       use: { 
+        ...devices['Desktop Chrome'],
+      },
+    },
+
+    // Multi-viewport Responsive Design (Phones 320..430, Tablets 768..1024, Desktops 1280..1920)
+    {
+      name: 'responsive',
+      testMatch: 'tests/responsive.spec.ts',
+      use: {
         ...devices['Desktop Chrome'],
       },
     },

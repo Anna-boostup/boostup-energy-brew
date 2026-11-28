@@ -32,8 +32,17 @@ test.describe('Validace formuláře – Checkout', () => {
   test.beforeEach(async ({ page }) => {
     await prefillCart(page);
     await page.goto('/checkout');
-    // Počkáme na zobrazení formuláře (nadpis sekce "Doprava a kontakt")
+    // Počkáme na zobrazení formuláře
     await expect(page.locator('h1')).toBeVisible({ timeout: 20_000 });
+    // Souhlas s VOP aktivuje tlačítko odeslání, abychom mohli otestovat validaci polí
+    await page.getByTestId('checkout-terms').click();
+  });
+
+  test('Bez souhlasu s VOP je tlačítko odeslání neaktivní', async ({ page }) => {
+    const submitBtn = page.getByTestId('checkout-submit-btn');
+    await expect(submitBtn).toBeEnabled();
+    await page.getByTestId('checkout-terms').click();
+    await expect(submitBtn).toBeDisabled();
   });
 
   test('Odeslání prázdného formuláře zobrazí chybový toast', async ({ page }) => {

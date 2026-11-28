@@ -200,7 +200,7 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
                 </ul>
               </nav>
 
-              <Button asChild variant="bu-lime" size="lg" className="mt-6 w-full">
+              <Button asChild variant="bu-lime" size="lg" className="mt-6 w-full shrink-0">
                 <a href="#koupit" onClick={() => setMenu(false)}>
                   Koupit BoostUp <ArrowRight />
                 </a>
