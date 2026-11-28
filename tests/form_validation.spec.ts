@@ -51,9 +51,8 @@ test.describe('Validace formuláře – Checkout', () => {
     await expect(submitBtn).toBeVisible();
     await submitBtn.click();
 
-    // Toast s chybou musí být zobrazen
-    const toast = page.locator('[role="region"]').filter({ hasText: /Chybějící|chyby/i })
-      .or(page.locator('.toast, [data-state="open"]').filter({ hasText: /Chybějící|chyby/i }));
+    // Toast s chybou musí být zobrazen (cílíme přímo na viditelnou položku toastu, ne na 0px Radix region wrapper)
+    const toast = page.locator('[role="region"] [data-state="open"], [data-sonner-toast], .toast').filter({ hasText: /Chybějící|chyby/i });
 
     await expect(toast.first()).toBeVisible({ timeout: 8_000 });
   });
@@ -164,8 +163,7 @@ test.describe('Validace formuláře – Checkout', () => {
     await submitBtn.click();
 
     // Toast musí stále zobrazit chybu (platba není vybrána)
-    const toast = page.locator('[role="region"]').filter({ hasText: /Chybějící|chyby/i })
-      .or(page.locator('.toast, [data-state="open"]').filter({ hasText: /Chybějící|chyby/i }));
+    const toast = page.locator('[role="region"] [data-state="open"], [data-sonner-toast], .toast').filter({ hasText: /Chybějící|chyby/i });
     await expect(toast.first()).toBeVisible({ timeout: 8_000 });
   });
 });
