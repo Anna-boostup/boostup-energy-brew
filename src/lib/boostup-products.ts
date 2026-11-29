@@ -1,4 +1,12 @@
-export type BoostupFlavorId = "ginger" | "apple" | "currant" | "berry";
+export type BoostupFlavorId = "ginger" | "apple" | "currant" | "berry" | (string & {});
+
+export interface BoostupFlavorLabel {
+  variant?: string;
+  ingredients?: string;
+  energyKjKcal?: string;
+  carbs?: string;
+  sugars?: string;
+}
 
 export interface BoostupFlavor {
   id: BoostupFlavorId;
@@ -8,7 +16,38 @@ export interface BoostupFlavor {
   description: string;
   image: string;
   theme: { bg: string; fg: string; accent: string };
+  label?: BoostupFlavorLabel;
 }
+
+export const BOOSTUP_THEME_PRESETS = [
+  {
+    id: "lime",
+    label: "Lime Twist",
+    theme: { bg: "#DEE16B", fg: "#1F3516", accent: "#3A572C" },
+  },
+  {
+    id: "ember",
+    label: "Ember Spice",
+    theme: { bg: "#D56737", fg: "#FFF9DC", accent: "#DEE16B" },
+  },
+  {
+    id: "wine",
+    label: "Wine Pop",
+    theme: { bg: "#74172D", fg: "#F8BEB1", accent: "#F8BEB1" },
+  },
+  {
+    id: "blush",
+    label: "Berry Blush",
+    theme: { bg: "#F8BEB1", fg: "#74172D", accent: "#74172D" },
+  },
+  {
+    id: "forest",
+    label: "Forest Classic",
+    theme: { bg: "#3A572C", fg: "#FFF9DC", accent: "#DEE16B" },
+  },
+] as const;
+
+export const BOOSTUP_FLAVORS_SETTING_KEY = "boostup_flavors_catalog";
 
 export const BOOSTUP_FLAVORS: BoostupFlavor[] = [
   {
@@ -49,6 +88,52 @@ export const BOOSTUP_FLAVORS: BoostupFlavor[] = [
   },
 ];
 
+export function slugifyFlavorId(input: string): string {
+  return input
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .replace(/-(?:3|12|21)$/, "")
+    .slice(0, 32);
+}
+
+export function parseStoredFlavors(raw: unknown): BoostupFlavor[] | null {
+  try {
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    const valid = parsed.filter(
+      (item): item is BoostupFlavor =>
+        Boolean(
+          item &&
+            typeof item === "object" &&
+            typeof item.id === "string" &&
+            item.id.trim().length > 0 &&
+            typeof item.name === "string" &&
+            item.name.trim().length > 0
+        )
+    );
+    if (valid.length === 0) return null;
+    return valid.map((f) => ({
+      id: f.id.trim(),
+      name: f.name.trim(),
+      subtitleCz: typeof f.subtitleCz === "string" ? f.subtitleCz : "",
+      notes: typeof f.notes === "string" ? f.notes : f.subtitleCz || "",
+      description: typeof f.description === "string" ? f.description : "",
+      image: typeof f.image === "string" && f.image.trim() ? f.image.trim() : "/boostup/bottle-ginger-v2.webp",
+      theme: {
+        bg: f.theme?.bg || "#3A572C",
+        fg: f.theme?.fg || "#FFF9DC",
+        accent: f.theme?.accent || "#DEE16B",
+      },
+      label: f.label,
+    }));
+  } catch {
+    return null;
+  }
+}
+
 export interface BoostupPack {
   id: "p3" | "p12" | "p21";
   count: 3 | 12 | 21;
@@ -84,8 +169,8 @@ export function formatCzk(value: number): string {
 
 export const DEFAULT_BOOSTUP_FLAVOR = BOOSTUP_FLAVORS[0];
 
-export function getBoostupFlavor(id: string): BoostupFlavor | undefined {
-  return BOOSTUP_FLAVORS.find((f) => f.id === id);
+export function getBoostupFlavor(id: string, list: BoostupFlavor[] = BOOSTUP_FLAVORS): BoostupFlavor | undefined {
+  return list.find((f) => f.id === id) ?? BOOSTUP_FLAVORS.find((f) => f.id === id);
 }
 
 export function hasBoostupFreeShipping(total: number, packCounts: number[]): boolean {

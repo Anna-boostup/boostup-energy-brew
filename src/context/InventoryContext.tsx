@@ -2,6 +2,12 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
+import {
+    BOOSTUP_FLAVORS,
+    BOOSTUP_FLAVORS_SETTING_KEY,
+    BoostupFlavor,
+    parseStoredFlavors,
+} from "@/lib/boostup-products";
 
 export type SKU = string;
 
@@ -119,6 +125,7 @@ export interface B2BCustomer {
 }
 
 interface InventoryContextType {
+    flavors: BoostupFlavor[];
     stock: Record<SKU, number>;
     products: Product[];
     orders: Order[];
@@ -153,6 +160,7 @@ const InventoryContext = createContext<InventoryContextType | undefined>(undefin
 
 export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const { toast } = useToast();
+    const [flavors, setFlavors] = useState<BoostupFlavor[]>(BOOSTUP_FLAVORS);
     const [stock, setStock] = useState<Record<SKU, number>>({});
     const [products, setProducts] = useState<Product[]>([]);
     const [orders, setOrders] = useState<Order[]>([]);
@@ -262,23 +270,42 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             })
             .subscribe();
 
+        const settingsSubscription = supabase
+            .channel('app_settings_flavors_channel')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, (payload) => {
+                const row = payload.new as { key?: string; value?: unknown } | undefined;
+                if (row?.key === BOOSTUP_FLAVORS_SETTING_KEY) {
+                    const next = parseStoredFlavors(row.value);
+                    if (next) setFlavors(next);
+                } else if (row?.key === 'disabled_product_skus') {
+                    void fetchInventory();
+                }
+            })
+            .subscribe();
+
         return () => {
             if (supabase) {
                 supabase.removeChannel(inventorySubscription);
                 supabase.removeChannel(movementsSubscription);
                 supabase.removeChannel(ordersSubscription);
                 supabase.removeChannel(customersSubscription);
+                supabase.removeChannel(settingsSubscription);
             }
         };
     }, []);
 
     const fetchInventory = async () => {
         if (!supabase) return;
-        const [{ data, error }, { data: disabledRow }] = await Promise.all([
+        const [{ data, error }, { data: settingsRows }] = await Promise.all([
             supabase.from('inventory').select('*'),
-            supabase.from('app_settings').select('value').eq('key', 'disabled_product_skus').maybeSingle(),
+            supabase.from('app_settings').select('key, value').in('key', ['disabled_product_skus', BOOSTUP_FLAVORS_SETTING_KEY]),
         ]);
         if (error) console.error('Error fetching inventory:', error);
+
+        const disabledRow = (settingsRows || []).find((r: any) => r.key === 'disabled_product_skus');
+        const catalogRow = (settingsRows || []).find((r: any) => r.key === BOOSTUP_FLAVORS_SETTING_KEY);
+        const activeCatalog = parseStoredFlavors(catalogRow?.value) || BOOSTUP_FLAVORS;
+        setFlavors(activeCatalog);
 
         let disabledSkus = new Set<string>();
         try {
@@ -968,6 +995,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     return (
         <InventoryContext.Provider value={{
+            flavors,
             stock,
             products,
             orders,
@@ -1008,4 +1036,9 @@ export const useInventory = () => {
         throw new Error("useInventory must be used within an InventoryProvider");
     }
     return context;
+};
+
+export const useOptionalInventoryFlavors = (): BoostupFlavor[] => {
+    const context = useContext(InventoryContext);
+    return context?.flavors?.length ? context.flavors : BOOSTUP_FLAVORS;
 };

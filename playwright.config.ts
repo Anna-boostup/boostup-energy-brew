@@ -95,7 +95,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
       },
-      dependencies: ['setup-customer'],
+      dependencies: ['setup-admin', 'setup-customer'],
     },
 
     // Full Stripe E2E — goes through real Stripe hosted checkout page

@@ -8,8 +8,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { BOOSTUP_FLAVORS, type BoostupFlavorId } from "@/lib/boostup-products";
-import { ACTIVES, FLAVOR_LABELS, LABEL_COMMON, VITAMINS } from "@/lib/boostup-label";
+import { type BoostupFlavorId } from "@/lib/boostup-products";
+import { useOptionalInventoryFlavors } from "@/context/InventoryContext";
+import { ACTIVES, LABEL_COMMON, resolveFlavorLabel, VITAMINS } from "@/lib/boostup-label";
 import { cn } from "@/lib/utils";
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
@@ -62,9 +63,10 @@ export function LabelDialog({
   flavorId?: BoostupFlavorId;
   trigger?: ReactNode;
 }) {
-  const [id, setId] = useState<BoostupFlavorId>(flavorId ?? "ginger");
-  const label = FLAVOR_LABELS[id];
-  const flavor = BOOSTUP_FLAVORS.find((f) => f.id === id) ?? BOOSTUP_FLAVORS[0];
+  const flavors = useOptionalInventoryFlavors();
+  const [id, setId] = useState<BoostupFlavorId>(flavorId ?? flavors[0]?.id ?? "ginger");
+  const flavor = flavors.find((f) => f.id === id) ?? flavors[0];
+  const label = resolveFlavorLabel(flavor);
 
   return (
     <Dialog onOpenChange={(o) => o && flavorId && setId(flavorId)}>
@@ -81,14 +83,14 @@ export function LabelDialog({
       <DialogContent className="boostup-v2 max-h-[90vh] max-w-2xl overflow-y-auto rounded-card border-2 border-forest bg-bu-cream text-forest-deep">
         <DialogHeader>
           <DialogTitle className="text-2xl font-extrabold text-forest">
-            BoostUp Pure Shot — {flavor.name}
+            BoostUp Pure Shot — {flavor?.name}
           </DialogTitle>
           <DialogDescription className="text-forest-deep/75">
             {LABEL_COMMON.category} {LABEL_COMMON.dose}
           </DialogDescription>
         </DialogHeader>
         <div role="tablist" aria-label="Etiketa příchutě" className="flex flex-wrap gap-1.5">
-          {BOOSTUP_FLAVORS.map((f) => (
+          {flavors.map((f) => (
             <button
               key={f.id}
               type="button"

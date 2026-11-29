@@ -147,7 +147,11 @@ export function computeRequiredStock(items: any[] | null | undefined): Record<st
             const parts = skuStr.split('-');
             const pack = parseInt(parts[parts.length - 1]) || 1;
             const low = skuStr.toLowerCase();
-            const flavor = KNOWN_SUBSCRIPTION_FLAVORS.find((k) => low.includes(k)) || null;
+            const lastPart = parts[parts.length - 1];
+            const isBoostupPackSuffix = parts.length >= 2 && /^(?:3|12|21)$/.test(lastPart) && !low.startsWith('mix-');
+            const flavor =
+                KNOWN_SUBSCRIPTION_FLAVORS.find((k) => low.includes(k)) ||
+                (isBoostupPackSuffix ? parts.slice(0, -1).join('-').toLowerCase() : null);
             if (flavor && qty * pack > 0) {
                 req[flavor] = (req[flavor] || 0) + qty * pack;
             }
