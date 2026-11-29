@@ -90,19 +90,15 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
               </Link>
             </Button>
           )}
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
+          <Link
+            to={accountHref}
             data-testid="header-account-btn"
-            className="relative z-10 inline-flex size-9 min-[380px]:size-10 shrink-0 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
             aria-label={accountLabel}
             title={accountLabel}
+            className="relative z-20 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-forest-deep transition-colors hover:bg-bu-lime hover:text-forest-deep focus-visible:bg-bu-lime focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest active:bg-bu-lime sm:size-12"
           >
-            <Link to={accountHref}>
-              <User className="size-5" />
-            </Link>
-          </Button>
+            <User aria-hidden="true" className="pointer-events-none size-5 sm:size-6" />
+          </Link>
           <Button
             data-testid="header-cart-btn"
             variant="ghost"
@@ -188,67 +184,18 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
           shrink before the controls can overlap. The flex gap guarantees breathing room.
         */}
         <div data-nav-links className="flex min-w-0 flex-1 items-center justify-center gap-2 xl:gap-4 2xl:gap-6">
-          <span aria-hidden className="pointer-events-none h-[2px] min-w-0 max-w-[80px] flex-1 bg-forest xl:max-w-[152px]" />
-          <ul className="flex shrink-0 items-center gap-0 xl:gap-1 2xl:gap-4">
+          <span aria-hidden className="pointer-events-none h-[2px] min-w-0 max-w-[56px] flex-1 bg-forest xl:max-w-[112px]" />
+          <ul className="flex shrink-0 items-center gap-0 xl:gap-1 2xl:gap-2">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <a href={l.href} className="block whitespace-nowrap rounded-full px-1 py-2 text-center text-[11px] font-medium text-forest transition-colors hover:bg-bu-lime/50 lg:px-2 lg:text-sm xl:px-3 xl:text-base 2xl:text-lg">{l.label}</a>
+                <a href={l.href} className="block whitespace-nowrap rounded-full px-1 py-2 text-center text-[11px] font-medium text-forest transition-colors hover:bg-bu-lime/50 lg:px-1.5 lg:text-[13px] xl:px-2.5 xl:text-base 2xl:text-lg">{l.label}</a>
               </li>
             ))}
           </ul>
-          <span aria-hidden className="pointer-events-none h-[2px] min-w-0 max-w-[80px] flex-1 bg-forest xl:max-w-[152px]" />
+          <span aria-hidden className="pointer-events-none h-[2px] min-w-0 max-w-[56px] flex-1 bg-forest xl:max-w-[112px]" />
         </div>
-        <div data-nav-actions className="relative z-10 ml-auto flex shrink-0 items-center gap-1.5">
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          {profile?.role === "admin" && (
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="relative hidden size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:inline-flex sm:size-11"
-              aria-label="Zprávy"
-              title="Zprávy"
-            >
-              <Link to="/admin/messages">
-                <Mail className="size-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-bu-cream">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </Link>
-            </Button>
-          )}
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            data-testid="header-account-btn"
-            className="relative z-10 inline-flex size-9 min-[380px]:size-10 shrink-0 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
-            aria-label={accountLabel}
-            title={accountLabel}
-          >
-            <Link to={accountHref}>
-              <User className="size-5" />
-            </Link>
-          </Button>
-          <Button
-            data-testid="header-cart-btn"
-            variant="ghost"
-            size="icon"
-            onClick={onOpenCart}
-            className="relative size-9 min-[380px]:size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
-            aria-label={`Košík, ${cartCount} položek`}
-            title="Košík"
-          >
-            <ShoppingBag className="size-5" />
-            {cartCount > 0 && (
-              <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-forest-deep">
-                {cartCount}
-              </span>
-            )}
-          </Button>
-        </div>
+        <div data-nav-actions className="relative z-20 ml-6 flex shrink-0 items-center gap-1.5 xl:ml-8">
+          {cartButton}
           <Button asChild variant="bu-lime" size="lg" className="h-11 px-3 text-sm min-[360px]:px-4 sm:h-12 sm:px-6 sm:text-base xl:h-14 xl:min-w-40 2xl:min-w-48 2xl:text-lg [&_svg]:hidden min-[360px]:[&_svg]:block">
             <a href="#koupit">Koupit <ArrowRight /></a>
           </Button>
