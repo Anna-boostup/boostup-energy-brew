@@ -266,23 +266,26 @@
   background-size: 100% 0.62em;
 }
 
-/* "Leads somewhere" CTA: colour sweep fills from the left, arrow nudges forward. */
-.cta-lead { position: relative; isolation: isolate; overflow: hidden; border-radius: 9999px; }
-.cta-lead::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-  transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--ease-bounce, ease);
+/* CTA hover: hard offset shadow. A solid orange copy of the pill slides out from
+   under the button (blur 0, no transparency, no gradient) and retracts on unhover.
+   The resting shadow is the border box itself, so it is invisible; only its y-offset
+   animates, which keeps the pill shape exact and the layout box untouched — text,
+   neighbours and the button's own size never move. Fill, text, icons and the dark
+   border keep their resting colours. */
+.cta-lead {
+  position: relative;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 0 var(--ember);
+  transition: box-shadow 0.18s var(--ease-brand);
 }
-.cta-lead-lime::before { background: var(--lime); }
-.cta-lead-forest::before { background: var(--forest); }
-.cta-lead-ember::before { background: var(--ember); }
-/* Hover: cream text + icons, border gone (transparent + background clipped to the padding
-   box, so the 2px ring shows the page behind instead of the button's own fill — the layout
-   box, text position and neighbours never move). Reverts with the button's own transition-all. */
-.cta-lead:hover:not(:disabled) { color: var(--cream); border-color: transparent; background-clip: padding-box; }
-.cta-lead:hover:not(:disabled)::before { transform: scaleX(1); }
-.cta-lead svg:last-child { transition: transform 0.35s ease; }
-.cta-lead:hover svg:last-child { transform: translateX(4px) rotate(-45deg); }
-@media (prefers-reduced-motion: reduce) { .cta-lead::before, .cta-lead svg { transition: none; } }
+.cta-lead:hover:not(:disabled) {
+  box-shadow: 0 5px 0 0 var(--ember);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-lead {
+    transition: none;
+  }
+}
 
 
 /* Covered situation photos: the second is always open; others respond to pointer or focus. */

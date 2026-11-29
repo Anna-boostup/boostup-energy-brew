@@ -16,13 +16,13 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        lime: "cta-lead cta-lead-ember rounded-full border-2 border-forest-deep bg-lime text-forest-deep font-bold hover:-translate-y-0.5 transition-all duration-300",
+        lime: "cta-lead cta-lead-ember rounded-full border-2 border-forest-deep bg-lime text-forest-deep font-bold transition-all duration-300",
         forest:
-          "cta-lead cta-lead-ember rounded-full border-2 border-forest-deep bg-forest text-cream font-bold hover:-translate-y-0.5 transition-all duration-300",
+          "cta-lead cta-lead-ember rounded-full border-2 border-forest-deep bg-forest text-cream font-bold transition-all duration-300",
         ghostLight:
           "rounded-full border-2 border-current bg-transparent font-semibold hover:bg-cream hover:text-forest-deep hover:border-cream transition-all duration-300",
         flavor:
-          "cta-lead cta-lead-lime rounded-full border-2 border-forest-deep bg-flavor-accent text-flavor-bg font-semibold hover:-translate-y-0.5 transition-all duration-300",
+          "cta-lead cta-lead-lime rounded-full border-2 border-forest-deep bg-flavor-accent text-flavor-bg font-semibold transition-all duration-300",
       },
       size: {
         default: "h-9 px-4 py-2",

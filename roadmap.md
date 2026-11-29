@@ -39,5 +39,6 @@
 - [ ] 6. Recenze a Instagram Reels — čeká na skutečné recenze a odkazy.
 - [ ] 7. Graf energie — čeká na data/obrázek ze starého webu se zdrojem.
 - [x] 8. Doladění FAQ, závěrečné výzvy a lift efektů.
+- [x] CTA hover: tvrdý posunutý oranžový stín (0 blur, 5px dolů, ~180 ms) místo nájezdu výplně; ověřeno na všech tlačítkách.
 - [ ] 9. Botanická scéna — čeká na fotky lístků a surovin.
 - Pokladna (/pokladna) je jen náhled — odeslání objednávky čeká na napojení e-shopu; cena Zásilkovny čeká na uživatelku
