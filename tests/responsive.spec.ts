@@ -95,6 +95,27 @@ test.describe('Responzivní design — všechny velikosti obrazovek', () => {
           expect(ctrl.right, `[${vp.name}] Prvek "${ctrl.label}" přetéká vpravo (${ctrl.right} > ${metrics.vw})`).toBeLessThanOrEqual(metrics.vw + 1);
         }
 
+        // The visible account link must own its hit area, not just be inside the viewport.
+        const account = page.getByTestId('header-account-btn').filter({ visible: true });
+        await expect(account).toBeVisible();
+        const accountOwnsHitArea = await account.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return [0.25, 0.5, 0.75].every((fraction) => {
+            const target = document.elementFromPoint(r.left + r.width * fraction, r.top + r.height / 2);
+            return target === el || (target !== null && el.contains(target));
+          });
+        });
+        expect(accountOwnsHitArea, `[${vp.name}] Ikona účtu nesmí být překrytá jiným prvkem`).toBe(true);
+        await account.click({ trial: true });
+
+        if (vp.width >= 1024) {
+          const gap = await page.locator('[data-nav-actions]').evaluate((actions) => {
+            const links = document.querySelector('[data-nav-links]');
+            return links ? actions.getBoundingClientRect().left - links.getBoundingClientRect().right : -1;
+          });
+          expect(gap, `[${vp.name}] Mezi navigací a ikonami musí být alespoň 24 px`).toBeGreaterThanOrEqual(23.5);
+        }
+
         // Navigace: buď je k dispozici hamburger menu, nebo jsou všechny kotevní odkazy přímo viditelné v liště
         const menuBtn = page.locator('button[aria-label="Otevřít menu"]');
         if ((await menuBtn.count()) > 0 && vp.width < 1024) {
