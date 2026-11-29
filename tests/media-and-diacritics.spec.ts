@@ -569,7 +569,7 @@ test.describe('Strukturální a vizuální kvalita — Fotky & Česká diakritik
       { name: 'Sora', weights: [400, 600, 700, 800] },
       { name: 'Poppins', weights: [400, 700, 800] },
     ]);
-    await verifyFontGlyphs('/obchodni-podminky', [{ name: 'Poppins', weights: [400, 700, 800] }]);
+    await verifyFontGlyphs('/obchodni-podminky', [{ name: 'Sora', weights: [400, 600, 700, 800] }]);
 
     // 2. Kontrola interaktivních stavů na hlavní stránce (Etiketa složení, Vrstvy modal, FAQ akordeon)
     await page.goto('/', { waitUntil: 'load', timeout: 60000 });

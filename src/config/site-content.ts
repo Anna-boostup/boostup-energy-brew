@@ -16,7 +16,7 @@ export const SITE_CONTENT = {
     ],
 
     social: {
-        instagram: "https://www.instagram.com/boost_up_czech/",
+        instagram: "https://www.instagram.com/drink_boost_up/",
         facebook: "https://www.facebook.com/profile.php?id=61567084724538",
         linkedin: "https://www.linkedin.com/company/boost-up-czech/"
     },

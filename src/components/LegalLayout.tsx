@@ -1,55 +1,45 @@
 import { ReactNode } from "react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { Link } from "react-router-dom";
 import { SEO } from "@/components/SEO";
+import "@/styles/boostup-home.css";
 
 interface LegalLayoutProps {
-    children: ReactNode;
-    title: string;
-    lastUpdated?: string;
-    seoTitle?: string;
+  children: ReactNode;
+  title: string;
+  lastUpdated?: string;
+  seoTitle?: string;
 }
 
 const LegalLayout = ({ children, title, lastUpdated, seoTitle }: LegalLayoutProps) => {
-    return (
-        <div className="min-h-screen bg-background flex flex-col font-sans">
-            <SEO title={seoTitle || title} />
-            <Header />
-
-            <main className="flex-grow pt-32 pb-16 relative z-0">
-                <div className="container mx-auto px-4 max-w-4xl">
-                    {/* Header Section */}
-                    <div className="mb-12 text-center pt-10">
-                        <h1 className="text-4xl md:text-5xl font-display font-bold mb-4 text-foreground uppercase tracking-tight">
-                            {title}
-                        </h1>
-                        <div className="w-24 h-1 bg-lime mx-auto rounded-full mb-6"></div>
-                        {lastUpdated && (
-                            <p className="text-muted-foreground text-sm uppercase tracking-wider">
-                                Poslední aktualizace: {lastUpdated}
-                            </p>
-                        )}
-                    </div>
-
-                    {/* Content Card */}
-                    <div className="bg-card/50 backdrop-blur-sm border border-border p-6 md:p-12 rounded-2xl shadow-sm relative">
-                        <div className="legal-content text-foreground
-              [&_h2]:text-3xl [&_h2]:md:text-4xl [&_h2]:mt-12 [&_h2]:mb-6 [&_h2]:uppercase [&_h2]:tracking-tight [&_h2]:text-lime [&_h2]:font-display [&_h2]:font-bold
-              [&_h3]:text-xl [&_h3]:md:text-2xl [&_h3]:mt-8 [&_h3]:mb-4 [&_h3]:text-foreground [&_h3]:font-semibold
-              [&_p]:text-base [&_p]:md:text-lg [&_p]:text-muted-foreground [&_p]:leading-relaxed [&_p]:mb-4
-              [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-6 [&_li]:text-base [&_li]:md:text-lg [&_li]:text-muted-foreground [&_li]:mb-2 [&_li::marker]:text-lime
-              [&_strong]:text-foreground [&_strong]:font-bold
-              [&_a]:text-lime [&_a]:no-underline hover:[&_a]:underline transition-colors
-              [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-6">
-                            {children}
-                        </div>
-                    </div>
-                </div>
-            </main>
-
-            <Footer />
+  return (
+    <main className="boostup-v2 min-h-screen bg-bu-cream text-forest-deep">
+      <SEO title={seoTitle || title} />
+      <div className="mx-auto max-w-3xl px-6 py-14">
+        <Link to="/" className="mb-10 inline-block font-semibold underline-offset-4 hover:underline">
+          ← Zpět na BoostUp
+        </Link>
+        <h1 className="text-3xl font-extrabold uppercase md:text-5xl">{title}</h1>
+        {lastUpdated && (
+          <p className="mt-3 uppercase leading-relaxed text-forest-deep/85">
+            Poslední aktualizace: {lastUpdated}
+          </p>
+        )}
+        <div
+          className="mt-6 text-forest-deep
+            [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:uppercase
+            [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:uppercase
+            [&_p]:mt-3 [&_p]:leading-relaxed [&_p]:text-forest-deep
+            [&_ul]:my-3 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-6
+            [&_li]:text-forest-deep
+            [&_strong]:font-bold [&_strong]:text-forest-deep
+            [&_a]:font-semibold [&_a]:text-forest [&_a]:underline-offset-4 hover:[&_a]:underline
+            [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-6"
+        >
+          {children}
         </div>
-    );
+      </div>
+    </main>
+  );
 };
 
 export default LegalLayout;

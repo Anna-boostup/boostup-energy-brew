@@ -72,6 +72,12 @@ function translateTokens(source) {
   // 5. Zvýšit kontrast `/70` na `/85` kvůli automatickému WCAG AA auditu v CI
   code = code.replace(/\btext-forest(?:-deep)?\/70\b/g, "text-forest-deep/85");
 
+  // 6. Vynutit správný produkční Instagram účet
+  code = code.replace(
+    /https?:\/\/(?:www\.)?instagram\.com\/(?:boost_up_czech|drinkboostup)\/?/gi,
+    "https://www.instagram.com/drink_boost_up/"
+  );
+
   return code;
 }
 
@@ -190,8 +196,12 @@ function adaptNav(rawCode) {
     : "Přihlásit se";`
   );
 
-  // Přidat data-site-header na <header>
+  // Přidat data-site-header na <header> a rozšířit šířkovou rezervu pro ikonu účtu na xl/2xl
   code = code.replace(/<header\s+className=/, "<header data-site-header className=");
+  code = code.replace(
+    "lg:w-[calc(100%-430px)] lg:gap-2 xl:w-[calc(100%-516px)] xl:gap-6 2xl:w-[calc(100%-580px)]",
+    "lg:w-[calc(100%-460px)] lg:gap-2 xl:w-[calc(100%-600px)] xl:gap-6 2xl:w-[calc(100%-660px)]"
+  );
 
   // Přepsat všechna tlačítka košíku na živý onOpenCart + přidat před ně ikonu profilu (a admin zpráv), zabalené do jednoho JSX kontejneru
   code = code.replace(
@@ -276,7 +286,15 @@ function syncStylesCss(lovableCss) {
     .replace(/var\(--blush\b/g, "var(--bu-blush")
     .replace(/var\(--ease-brand\b/g, "var(--bu-ease-brand")
     .replace(/var\(--ease-bounce\b/g, "var(--bu-ease-bounce")
-    .replace(/var\(--radius-card\)/g, "1.25rem");
+    .replace(/var\(--radius-card\)/g, "1.25rem")
+    // Odstranit CSS :focus / :hover pravidla u .moment-tile, která zamykala karty otevřené
+    .replace(/,\s*\.moment-tile:focus\s+\.moment-photo/g, "")
+    .replace(/,\s*\.moment-tile:focus\s+\.moment-cover/g, "")
+    .replace(/@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)\s*\{\s*\.moment-tile:hover[\s\S]*?\}\s*\}/g, "")
+    .replace(
+      /\.moment-photo,\s*\.moment-cover\s*\{\s*transition:/,
+      ".moment-photo,\n.moment-cover {\n  pointer-events: none;\n  transition:"
+    );
 
   const existingAnchor =
     tagUtilIndex !== -1
@@ -292,22 +310,28 @@ function syncStylesCss(lovableCss) {
   return false;
 }
 
-// Chráněné obchodní soubory s napojením na Supabase sklad, balíčky, předplatné a pokladnu
+// Chráněné interaktivní a obchodní soubory s napojením na Supabase sklad, košík, lightbox a nezasekávající se stav karet
 const PROTECTED_SHOP_COMPONENTS = new Set([
+  "src/components/boostup/Benefits.tsx",
   "src/components/boostup/CartDrawer.tsx",
   "src/components/boostup/FlavorShop.tsx",
+  "src/components/boostup/LegalPage.tsx",
+  "src/components/boostup/PhotoGallery.tsx",
 ]);
 
 const SYNCABLE_BOOSTUP_COMPONENTS = new Set([
-  "src/components/boostup/Benefits.tsx",
   "src/components/boostup/Closing.tsx",
   "src/components/boostup/HeroBottle.tsx",
   "src/components/boostup/HeroStory.tsx",
   "src/components/boostup/LabelDialog.tsx",
-  "src/components/boostup/LegalPage.tsx",
   "src/components/boostup/Logo.tsx",
   "src/components/boostup/Nav.tsx",
-  "src/components/boostup/PhotoGallery.tsx",
+]);
+
+const LOVABLE_LEGAL_ROUTE_MAP = new Map([
+  ["src/routes/obchodni-podminky.tsx", { target: "src/pages/legal/TermsOfService.tsx", comp: "TermsOfService" }],
+  ["src/routes/ochrana-osobnich-udaju.tsx", { target: "src/pages/legal/PrivacyPolicy.tsx", comp: "PrivacyPolicy" }],
+  ["src/routes/doprava-a-platba.tsx", { target: "src/pages/legal/ShippingAndPayment.tsx", comp: "ShippingAndPayment" }],
 ]);
 
 async function main() {
@@ -397,6 +421,22 @@ async function main() {
       const rawCss = tryGitShow(`${targetSha}:src/styles.css`);
       if (rawCss && syncStylesCss(rawCss)) {
         syncedList.push("src/styles/boostup-home.css");
+      }
+      continue;
+    }
+
+    if (LOVABLE_LEGAL_ROUTE_MAP.has(file)) {
+      const rawRoute = tryGitShow(`${targetSha}:${file}`);
+      const spec = LOVABLE_LEGAL_ROUTE_MAP.get(file);
+      const blocksMatch = rawRoute?.match(/const\s+BLOCKS\s*=\s*(\[[\s\S]*?\])\s*as\s*\[string,\s*string\]\[\];/);
+      const titleMatch = rawRoute?.match(/\{\s*title:\s*"([^"]+)"\s*\}/);
+      const descMatch = rawRoute?.match(/\{\s*name:\s*"description",\s*content:\s*"([^"]+)"\s*\}/);
+      if (blocksMatch && spec) {
+        const outCode = `import { LegalPage } from "@/components/boostup/LegalPage";\n\nconst BLOCKS: [string, string][] = ${blocksMatch[1]};\n\nconst ${spec.comp} = () => (\n  <LegalPage\n    blocks={BLOCKS}\n    seoTitle=${JSON.stringify(titleMatch?.[1] || "BoostUp")}\n    seoDescription=${JSON.stringify(descMatch?.[1] || "")}\n  />\n);\n\nexport default ${spec.comp};\n`;
+        const absPath = path.join(ROOT, spec.target);
+        fs.mkdirSync(path.dirname(absPath), { recursive: true });
+        fs.writeFileSync(absPath, outCode);
+        syncedList.push(spec.target);
       }
       continue;
     }

@@ -39,7 +39,7 @@ export const SEO = ({
                     "url": "https://www.drinkboostup.cz/logo-green.png"
                 },
                 "sameAs": [
-                    "https://www.instagram.com/boost_up_czech/",
+                    "https://www.instagram.com/drink_boost_up/",
                     "https://www.facebook.com/profile.php?id=61567084724538",
                     "https://www.linkedin.com/company/112783959/"
                 ]

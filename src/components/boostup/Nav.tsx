@@ -187,7 +187,7 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
           The centre group leaves room for the cart + CTA and scales its typography and
           decorative lines before the full xl sizing takes over. Mobile above is untouched.
         */}
-        <div className="absolute left-1/2 top-1/2 flex w-[calc(100%-406px)] max-w-[1004px] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 lg:w-[calc(100%-430px)] lg:gap-2 xl:w-[calc(100%-516px)] xl:gap-6 2xl:w-[calc(100%-580px)]">
+        <div className="absolute left-1/2 top-1/2 flex w-[calc(100%-406px)] max-w-[1004px] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 lg:w-[calc(100%-460px)] lg:gap-2 xl:w-[calc(100%-600px)] xl:gap-6 2xl:w-[calc(100%-660px)]">
           <span aria-hidden className="h-[2px] min-w-0 max-w-[80px] flex-1 bg-forest xl:min-w-6 xl:max-w-[152px]" />
           <ul className="flex shrink-0 items-center gap-0 xl:gap-1 2xl:gap-4">
             {LINKS.map((l) => (

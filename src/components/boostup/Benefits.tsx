@@ -41,8 +41,13 @@ function LayerCard({ layer, onOpen }: { layer: (typeof LAYERS)[number]; onOpen: 
 
 export function Benefits() {
   const [activeLayer, setActiveLayer] = useState<(typeof LAYERS)[number] | null>(null);
+  const [pinnedMoment, setPinnedMoment] = useState<number | null>(1);
+  const [hoveredMoment, setHoveredMoment] = useState<number | null>(null);
+  const closedByClickRef = useRef<number | null>(null);
   const layerTrigger = useRef<HTMLButtonElement | null>(null);
   const open = (l: (typeof LAYERS)[number]) => (el: HTMLButtonElement) => { layerTrigger.current = el; setActiveLayer(l); };
+  const revealedMoment = hoveredMoment !== null ? hoveredMoment : pinnedMoment;
+
   return (
     <section className="relative bg-bu-cream text-forest">
       <div id="kdy" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-14 lg:px-8 lg:py-20">
@@ -53,24 +58,64 @@ export function Benefits() {
         </h2>
         <p className="mt-7 max-w-md text-lg text-forest-deep/80">Funkční 60ml shot pro chvíle, kdy chceš zůstat v tempu a dokončit, co máš rozdělané.</p>
         <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {MOMENTS.map((m, k) => (
-            <li key={m.title} className="min-w-0">
-              <figure
-                className="moment-tile relative isolate"
-                data-revealed={k === 1 ? "true" : undefined}
-                tabIndex={k === 1 ? undefined : 0}
-                aria-label={m.title}
-                onClick={k === 1 ? undefined : (event) => event.currentTarget.focus({ preventScroll: true })}
-              >
-                <img src={m.image} alt={`Ilustrační fotografie: ${m.title}`} loading="lazy" className="moment-photo absolute inset-0 size-full rounded-card border-2 border-forest object-cover" />
-                <figcaption className="moment-cover relative flex h-full flex-col rounded-card border-2 border-forest bg-bu-cream p-5 text-forest">
-                  <h3 className="title-card">{m.title}</h3>
-                  <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
-                  <p className="mt-3 text-sm text-forest-deep/85">— {m.who}</p>
-                </figcaption>
-              </figure>
-            </li>
-          ))}
+          {MOMENTS.map((m, k) => {
+            const isRevealed = revealedMoment === k;
+            return (
+              <li key={m.title} className="min-w-0">
+                <figure
+                  className="moment-tile relative isolate cursor-pointer select-none"
+                  data-revealed={isRevealed ? "true" : undefined}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={m.title}
+                  aria-expanded={isRevealed}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse" && closedByClickRef.current !== k) {
+                      setHoveredMoment(k);
+                    }
+                  }}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === "mouse") {
+                      if (closedByClickRef.current === k) closedByClickRef.current = null;
+                      setHoveredMoment((prev) => (prev === k ? null : prev));
+                    }
+                  }}
+                  onClick={(event) => {
+                    const nativeEvt = event.nativeEvent as PointerEvent;
+                    const isMouse = typeof nativeEvt.pointerType === "string" ? nativeEvt.pointerType === "mouse" : true;
+                    if (!isMouse) {
+                      setHoveredMoment(null);
+                      setPinnedMoment((prev) => (prev === k ? null : k));
+                      return;
+                    }
+                    if (pinnedMoment === k) {
+                      closedByClickRef.current = k;
+                      setHoveredMoment(null);
+                      setPinnedMoment(null);
+                    } else {
+                      closedByClickRef.current = null;
+                      setPinnedMoment(k);
+                      setHoveredMoment(k);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setHoveredMoment(null);
+                      setPinnedMoment((prev) => (prev === k ? null : k));
+                    }
+                  }}
+                >
+                  <img src={m.image} alt={`Ilustrační fotografie: ${m.title}`} loading="lazy" className="moment-photo absolute inset-0 size-full rounded-card border-2 border-forest object-cover" />
+                  <figcaption className="moment-cover relative flex h-full flex-col rounded-card border-2 border-forest bg-bu-cream p-5 text-forest">
+                    <h3 className="title-card">{m.title}</h3>
+                    <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
+                    <p className="mt-3 text-sm text-forest-deep/85">— {m.who}</p>
+                  </figcaption>
+                </figure>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
