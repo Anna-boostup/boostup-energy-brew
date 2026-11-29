@@ -2,7 +2,7 @@ import { ArrowUpRight, Leaf } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import sketch from "@/assets/boostup-nacrt.png.asset.json";
+import sketch from "@/assets/boostup-nacrt-v2.png.asset.json";
 import m1 from "@/assets/moment-1.webp.asset.json";
 import m2 from "@/assets/moment-2.webp.asset.json";
 import m3 from "@/assets/moment-3.webp.asset.json";
@@ -85,7 +85,7 @@ export function Benefits() {
             <LayerCard layer={LAYERS[0]} onOpen={open(LAYERS[0])} />
             <LayerCard layer={LAYERS[2]} onOpen={open(LAYERS[2])} />
           </div>
-          <div className="order-first relative mx-auto aspect-[507/681] w-full max-w-[340px] md:order-none lg:max-w-[400px]">
+          <div className="order-first relative mx-auto aspect-[1084/1451] w-full max-w-[340px] md:order-none lg:max-w-[400px]">
             <img src={sketch.url} alt="Lahvička BoostUp — napůl technický náčrt, napůl skutečná lahvička" className="absolute inset-0 size-full object-contain" />
           </div>
           <div className="grid gap-6 md:grid-rows-2 md:gap-4">

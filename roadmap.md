@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] Sekce „Čtyři vrstvy, jeden shot“: obrázek lahvičky vyměněn za dodaný náčrt BU2 (1084×1451, průhledné pozadí); rámeček přizpůsoben novému poměru stran, nic se nepřekrývá. Ověřeno na počítači i mobilu, 14 testů prošlo, build v pořádku.
+
 - [x] Spodní vodorovná linka pod navigační lištou má 2 px — totožnou tloušťku jako ohraničení CTA tlačítek v klidu; barva, délka i umístění zůstaly beze změny a výška lišty se neproprodražila (65 px mobil, 113 px tablet, 99 px počítač — kompenzováno uvnitř lišty). Na mobilu má sekce „Čtyři vrstvy" mezi všemi kartami jednotnou svislou mezeru 24 px (dříve 16/24/16), desktop zůstává původních 16 px. Ověřeno změřením na 320, 390, 768, 1024, 1440 a 1881 px; 14 testů prošlo, build v pořádku.
 
 - [x] Mobilní rozbalené menu: položky mají stejnou typografii, tloušťku písma i barvu textu jako odkazy v desktopové navigaci (16 px, střední řez, tmavě zelená, bez VELKÝCH písmen), pouze pod sebou na jeden sloupec s většími rozestupy (24 px mezi položkami). Pozadí menu sladěno na krémové, aby tmavě zelený text odpovídal desktopu; tlačítko „Koupit" dole zůstalo a je vycentrované. Ověřeno změřením (shodné s desktopovým odkazem), klik dovede na sekci a menu se zavře, 14 testů prošlo.
