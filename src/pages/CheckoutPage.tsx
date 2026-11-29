@@ -25,6 +25,7 @@ import {
   Loader2,
   MapPin,
   Package,
+  Search,
   Tag,
   Truck,
   User as UserIcon,
@@ -208,6 +209,106 @@ const CheckoutPage = () => {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isFetchingAres, setIsFetchingAres] = useState(false);
+  const lastAutoLookedUpIco = useRef<string>('');
+
+  const handleFetchAres = async (icoInput: string, manual = true) => {
+    const cleaned = icoInput.replace(/\s+/g, '');
+    if (!/^\d{6,8}$/.test(cleaned)) {
+      if (manual) {
+        toast({
+          title: 'Zadejte platné IČO',
+          description: 'IČO musí obsahovat 6 až 8 číslic.',
+          variant: 'destructive',
+        });
+      }
+      return;
+    }
+
+    setIsFetchingAres(true);
+    try {
+      const res = await fetch(`/api/ares?ico=${encodeURIComponent(cleaned)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        if (manual) {
+          toast({
+            title: 'Subjekt nenalezen v ARES',
+            description: data?.error || 'Zkontrolujte prosím zadané IČO.',
+            variant: 'destructive',
+          });
+        }
+        return;
+      }
+
+      setFormData((prev) => {
+        const next = { ...prev };
+        next.ico = data.ico || cleaned;
+        if (manual || !prev.companyName.trim()) {
+          next.companyName = data.companyName || prev.companyName;
+        }
+        if (manual ? Boolean(data.dic) : !prev.dic.trim() && Boolean(data.dic)) {
+          next.dic = data.dic;
+        }
+
+        if (billingSameAsDelivery) {
+          if (manual || !prev.street.trim()) next.street = data.street || prev.street;
+          if (manual || !prev.houseNumber.trim()) next.houseNumber = data.houseNumber || prev.houseNumber;
+          if (manual || !prev.city.trim()) next.city = data.city || prev.city;
+          if (manual || !prev.zip.trim()) next.zip = data.zip || prev.zip;
+        } else {
+          if (manual || !prev.billingStreet.trim()) next.billingStreet = data.street || prev.billingStreet;
+          if (manual || !prev.billingHouseNumber.trim()) next.billingHouseNumber = data.houseNumber || prev.billingHouseNumber;
+          if (manual || !prev.billingCity.trim()) next.billingCity = data.city || prev.billingCity;
+          if (manual || !prev.billingZip.trim()) next.billingZip = data.zip || prev.billingZip;
+        }
+        return next;
+      });
+
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.companyName;
+        delete next.ico;
+        if (billingSameAsDelivery) {
+          delete next.street;
+          delete next.houseNumber;
+          delete next.city;
+          delete next.zip;
+        } else {
+          delete next.billingHouseNumber;
+          delete next.billingCity;
+          delete next.billingZip;
+        }
+        return next;
+      });
+
+      toast({
+        title: 'Údaje načteny z ARES',
+        description: data.companyName ? `Subjekt: ${data.companyName}` : 'Firemní údaje byly doplněny.',
+      });
+    } catch {
+      if (manual) {
+        toast({
+          title: 'Chyba spojení s ARES',
+          description: 'Nepodařilo se načíst údaje z registru ARES.',
+          variant: 'destructive',
+        });
+      }
+    } finally {
+      setIsFetchingAres(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!formData.isCompany) return;
+    const cleaned = formData.ico.replace(/\s+/g, '');
+    if (/^\d{8}$/.test(cleaned) && lastAutoLookedUpIco.current !== cleaned) {
+      lastAutoLookedUpIco.current = cleaned;
+      const timer = setTimeout(() => {
+        void handleFetchAres(cleaned, false);
+      }, 350);
+      return () => clearTimeout(timer);
+    }
+  }, [formData.isCompany, formData.ico]);
 
   // U předplatného předzaškrtneme založení účtu (host to může odškrtnout).
   const accountDefaulted = useRef(false);
@@ -899,9 +1000,24 @@ const CheckoutPage = () => {
                           {renderFieldError('companyName')}
                         </div>
                         <div className="min-w-0">
-                          <label htmlFor="ico" className="block text-sm font-semibold text-forest-deep">
-                            IČO <span aria-hidden="true">*</span>
-                          </label>
+                          <div className="flex items-center justify-between gap-2">
+                            <label htmlFor="ico" className="block text-sm font-semibold text-forest-deep">
+                              IČO <span aria-hidden="true">*</span>
+                            </label>
+                            <button
+                              type="button"
+                              disabled={isFetchingAres || !formData.ico.trim()}
+                              onClick={() => void handleFetchAres(formData.ico, true)}
+                              className="inline-flex items-center gap-1 text-xs font-bold text-forest underline-offset-2 hover:underline disabled:opacity-45"
+                            >
+                              {isFetchingAres ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : (
+                                <Search className="size-3.5" />
+                              )}
+                              <span>{isFetchingAres ? 'Načítám...' : 'Načíst z ARES'}</span>
+                            </button>
+                          </div>
                           <input
                             id="ico"
                             name="ico"
@@ -914,7 +1030,7 @@ const CheckoutPage = () => {
                             aria-describedby={errors.ico ? "ico-error" : undefined}
                             value={formData.ico}
                             onChange={handleChange}
-                            placeholder="12345678"
+                            placeholder="24045560"
                             className={inputClass(errors.ico)}
                           />
                           {renderFieldError('ico')}
