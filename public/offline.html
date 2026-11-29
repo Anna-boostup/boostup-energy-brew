@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web je dočasně nedostupný | BoostUp</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #fff9dc;
+        color: #1f3516;
+        font-family: "Sora", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        border-bottom: 2px solid #3a572c;
+        background: #fff9dc;
+      }
+      .bar {
+        max-width: 72rem;
+        margin: 0 auto;
+        height: 68px;
+        padding: 0 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .brand {
+        font-weight: 800;
+        font-size: 20px;
+        color: #3a572c;
+        text-decoration: none;
+        text-transform: uppercase;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 20px;
+      }
+      .card {
+        width: 100%;
+        max-width: 500px;
+        background: #fff9dc;
+        border: 2px solid #3a572c;
+        border-radius: 20px;
+        padding: 36px 28px;
+        text-align: center;
+        box-shadow: 6px 6px 0 #3a572c;
+      }
+      .tag {
+        display: inline-block;
+        background: #3a572c;
+        color: #dee16b;
+        border-radius: 999px;
+        padding: 5px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 18px 0 12px;
+        font-size: clamp(28px, 4.5vw, 42px);
+        line-height: 1.15;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #3a572c;
+      }
+      p {
+        margin: 0 0 28px;
+        font-size: 15px;
+        line-height: 1.6;
+        color: #1f3516;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .btn-primary,
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        padding: 13px 26px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.1s ease, box-shadow 0.1s ease;
+      }
+      .btn-primary {
+        background: #dee16b;
+        color: #1f3516;
+        border: 2px solid #1f3516;
+      }
+      .btn-primary:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 4px 4px 0 #1f3516;
+      }
+      .btn-secondary {
+        background: #fff9dc;
+        color: #3a572c;
+        border: 2px solid #3a572c;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="bar">
+          <a class="brand" href="/">Boost UP</a>
+          <a class="btn-secondary" style="padding: 8px 16px; font-size: 13px" href="/">Zpět na web</a>
+        </div>
+      </header>
+      <main>
+        <section class="card">
+          <span class="tag">Dočasný výpadek</span>
+          <h1>Web je dočasně nedostupný</h1>
+          <p>
+            Právě probíhá krátká údržba nebo se nepodařilo navázat spojení. Zkuste prosím stránku za okamžik obnovit.
+          </p>
+          <div class="actions">
+            <button class="btn-primary" type="button" onclick="window.location.reload()">Zkusit znovu</button>
+            <a class="btn-secondary" href="mailto:info@drinkboostup.cz">info@drinkboostup.cz</a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

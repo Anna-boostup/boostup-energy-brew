@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
-import { useSearchParams, Link } from "react-router-dom";
-import { useContent } from "@/context/ContentContext";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Zap, Mail, CheckCircle2, AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
+import { Logo } from "@/components/boostup/Logo";
+import { SEO } from "@/components/SEO";
+import "@/styles/boostup-home.css";
 
 const Unsubscribe = () => {
-  const { content: SITE_CONTENT } = useContent();
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
@@ -40,83 +41,76 @@ const Unsubscribe = () => {
       }
     };
 
-    performUnsubscribe();
+    void performUnsubscribe();
   }, [id]);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      {/* Background Decor */}
-      <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
-        <div className="absolute top-1/4 -left-20 w-96 h-96 bg-lime/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-terracotta/5 rounded-full blur-3xl" />
-      </div>
+    <div className="boostup-v2 flex min-h-screen flex-col bg-bu-cream text-forest-deep">
+      <SEO title="Odhlášení z odběru | BoostUp" />
 
-      <div className="max-w-md w-full relative z-10">
-        <div className="glass-card p-10 rounded-[3rem] border-white/40 shadow-2xl text-center space-y-8 animate-in fade-in zoom-in duration-700">
-          {/* Logo/Icon */}
-          <div className="w-20 h-20 bg-olive-dark rounded-[2rem] flex items-center justify-center mx-auto shadow-xl">
-            <Zap className="w-10 h-10 text-lime" />
-          </div>
-
-          <div className="space-y-4">
-            {status === "loading" && (
-              <>
-                <div className="flex justify-center">
-                  <Loader2 className="w-10 h-10 animate-spin text-lime" />
-                </div>
-                <h1 className="text-2xl font-black uppercase italic tracking-tight text-olive-dark">
-                  Zpracováváme odhlášení
-                </h1>
-                <p className="text-sm font-bold text-brand-muted uppercase tracking-widest">
-                  Momentík, hned to bude...
-                </p>
-              </>
-            )}
-
-            {status === "success" && (
-              <>
-                <div className="flex justify-center">
-                  <CheckCircle2 className="w-12 h-12 text-lime" />
-                </div>
-                <h1 className="text-3xl font-black uppercase italic tracking-tight text-olive-dark">
-                  Odhlášeno
-                </h1>
-                <p className="text-sm font-bold text-brand-muted uppercase tracking-widest leading-relaxed">
-                  Váš e-mail byl úspěšně odebrán z našeho newsletteru. Budete nám chybět!
-                </p>
-              </>
-            )}
-
-            {status === "error" && (
-              <>
-                <div className="flex justify-center">
-                  <AlertCircle className="w-12 h-12 text-terracotta" />
-                </div>
-                <h1 className="text-2xl font-black uppercase italic tracking-tight text-olive-dark">
-                  Něco se nepovedlo
-                </h1>
-                <p className="text-sm font-bold text-terracotta/60 uppercase tracking-widest leading-relaxed">
-                  {errorMessage}
-                </p>
-              </>
-            )}
-          </div>
-
-          <div className="pt-6 border-t border-olive/5">
-            <Link to="/">
-              <Button className="w-full h-14 bg-olive-dark hover:bg-black text-white font-black uppercase text-xs tracking-widest rounded-2xl shadow-xl transition-all hover:scale-[1.02] active:scale-95 gap-3">
-                <ArrowLeft className="w-4 h-4" />
-                Zpět na hlavní stránku
-              </Button>
-            </Link>
-          </div>
+      <header className="border-b-2 border-forest bg-bu-cream">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 md:h-[72px] lg:px-8">
+          <Link to="/" className="shrink-0 text-forest" aria-label="BoostUp – domů">
+            <Logo className="h-6 md:h-7" />
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-forest transition-colors hover:text-ember"
+          >
+            <ArrowLeft className="size-4 shrink-0" />
+            <span>Zpět na web</span>
+          </Link>
         </div>
+      </header>
 
-        {/* Footer info */}
-        <p className="text-center mt-10 text-[10px] font-black uppercase tracking-[0.3em] text-brand-muted opacity-40">
-          BoostUp Energy &copy; {new Date().getFullYear()}
-        </p>
-      </div>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-5 py-10 lg:px-8 lg:py-14">
+        <section className="w-full max-w-[460px] rounded-card border-2 border-forest bg-bu-cream p-6 text-center shadow-[6px_6px_0_var(--bu-forest)] sm:p-10">
+          {status === "loading" && (
+            <>
+              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border-2 border-forest-deep bg-bu-lime text-forest">
+                <Loader2 className="size-8 animate-spin" />
+              </div>
+              <h1 className="mt-5 display-md text-forest">Odhlášení odběru</h1>
+              <p className="mt-3 text-sm leading-relaxed text-forest-deep/85">
+                Zpracováváme váš požadavek, malý moment...
+              </p>
+            </>
+          )}
+
+          {status === "success" && (
+            <>
+              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border-2 border-forest-deep bg-bu-lime text-forest">
+                <CheckCircle2 className="size-8" />
+              </div>
+              <h1 className="mt-5 display-md text-forest">Odhlášeno</h1>
+              <p className="mt-3 text-sm leading-relaxed text-forest-deep/85 sm:text-base">
+                Váš e-mail byl úspěšně odebrán z newsletteru BoostUp.
+              </p>
+            </>
+          )}
+
+          {status === "error" && (
+            <>
+              <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border-2 border-forest-deep bg-wine text-bu-cream">
+                <AlertCircle className="size-8" />
+              </div>
+              <h1 className="mt-5 display-md text-forest">Něco se nepovedlo</h1>
+              <p className="mt-3 text-sm font-semibold leading-relaxed text-wine sm:text-base">
+                {errorMessage}
+              </p>
+            </>
+          )}
+
+          <div className="mt-8">
+            <Button asChild variant="bu-lime" size="lg" className="w-full">
+              <Link to="/">
+                <span>Zpět na hlavní stránku</span>
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          </div>
+        </section>
+      </main>
     </div>
   );
 };

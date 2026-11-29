@@ -1,36 +1,22 @@
-
-import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/context/AuthContext";
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-    const [loading, setLoading] = useState(true);
-    const [user, setUser] = useState<any>(null);
+  const { user, loading } = useAuth();
 
-    useEffect(() => {
-        supabase.auth.getSession().then(({ data: { session } }) => {
-            setUser(session?.user ?? null);
-            setLoading(false);
-        });
+  if (loading) {
+    return (
+      <div data-testid="admin-loader" className="boostup-v2 flex h-screen items-center justify-center bg-bu-cream text-forest-deep">
+        Načítání...
+      </div>
+    );
+  }
 
-        const {
-            data: { subscription },
-        } = supabase.auth.onAuthStateChange((_event, session) => {
-            setUser(session?.user ?? null);
-        });
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
-        return () => subscription.unsubscribe();
-    }, []);
-
-    if (loading) {
-        return <div data-testid="admin-loader" className="h-screen flex items-center justify-center">Načítání...</div>;
-    }
-
-    if (!user) {
-        return <Navigate to="/login" replace />;
-    }
-
-    return <>{children}</>;
+  return <>{children}</>;
 };
 
 export default ProtectedRoute;
