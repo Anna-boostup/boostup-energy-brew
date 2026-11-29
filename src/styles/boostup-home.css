@@ -37,7 +37,7 @@ html:has(.boostup-v2) {
   -webkit-font-smoothing: antialiased;
 }
 
-:where(.boostup-v2) :is(h1, h2, h3) {
+body :where(.boostup-v2) :is(h1, h2, h3) {
   font-family: "Sora", "Poppins", ui-sans-serif, system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: 0;
