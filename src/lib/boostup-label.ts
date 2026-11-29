@@ -1,4 +1,4 @@
-import type { BoostupFlavorId } from "./boostup-products";
+import type { BoostupFlavor, BoostupFlavorId } from "./boostup-products";
 
 export const LABEL_COMMON = {
   category: "Tekutý doplněk stravy se sladidlem, s kofeinem.",
@@ -50,6 +50,22 @@ export const FLAVOR_LABELS: Partial<Record<BoostupFlavorId, FlavorLabel>> = {
     nutrition: nutrition("114 kJ / 27 kcal", "6,9 g", "6,2 g"),
   },
 };
+
+export function resolveFlavorLabel(flavor?: BoostupFlavor): FlavorLabel | undefined {
+  if (!flavor) return undefined;
+  if (flavor.label?.ingredients) {
+    return {
+      variant: flavor.label.variant || flavor.subtitleCz || flavor.name,
+      ingredients: flavor.label.ingredients,
+      nutrition: nutrition(
+        flavor.label.energyKjKcal || "117 kJ / 27 kcal",
+        flavor.label.carbs || "7,1 g",
+        flavor.label.sugars || "6,3 g"
+      ),
+    };
+  }
+  return FLAVOR_LABELS[flavor.id];
+}
 
 export const ACTIVES: [string, string][] = [
   ["Kofein (bezvodý)", "180 mg"],

@@ -3,7 +3,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  BOOSTUP_FLAVORS,
   BOOSTUP_PACKS,
   DEFAULT_BOOSTUP_FLAVOR,
   formatCzk,
@@ -31,20 +30,22 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
 
   const { addToCart } = useCart();
   const { content } = useContent();
-  const { products, getStock } = useInventory();
+  const { flavors, products, getStock } = useInventory();
 
-  const flavor = BOOSTUP_FLAVORS[idx] ?? DEFAULT_BOOSTUP_FLAVOR;
+  const safeIdx = flavors.length > 0 ? idx % flavors.length : 0;
+  const flavor = flavors[safeIdx] ?? flavors[0] ?? DEFAULT_BOOSTUP_FLAVOR;
   const pack = BOOSTUP_PACKS.find((p) => p.id === packId) ?? BOOSTUP_PACKS[1];
   const basePackPrice = getPackBasePrice(pack, content?.pricing);
   const effectivePrice = unitPrice(basePackPrice, subscription);
-  const mixTotal = Object.values(mixCounts).reduce((a, b) => a + b, 0);
+  const mixTotal = flavors.reduce((sum, f) => sum + (mixCounts[f.id] ?? 0), 0);
   const mixReady = !mix || mixTotal === pack.count;
 
   const spread = (count: number) => {
-    const base = Math.floor(count / BOOSTUP_FLAVORS.length);
-    let rest = count - base * BOOSTUP_FLAVORS.length;
+    const len = Math.max(1, flavors.length);
+    const base = Math.floor(count / len);
+    let rest = count - base * len;
     setMixCounts(
-      Object.fromEntries(BOOSTUP_FLAVORS.map((f) => [f.id, base + (rest-- > 0 ? 1 : 0)]))
+      Object.fromEntries(flavors.map((f) => [f.id, base + (rest-- > 0 ? 1 : 0)]))
     );
   };
 
@@ -56,10 +57,11 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
     });
 
   const go = (next: number) => {
-    const n = (next + BOOSTUP_FLAVORS.length) % BOOSTUP_FLAVORS.length;
-    if (n === idx) return;
+    if (flavors.length === 0) return;
+    const n = (next + flavors.length) % flavors.length;
+    if (n === safeIdx) return;
     setMix(false);
-    setDir(next > idx || (idx === BOOSTUP_FLAVORS.length - 1 && n === 0) ? 1 : -1);
+    setDir(next > safeIdx || (safeIdx === flavors.length - 1 && n === 0) ? 1 : -1);
     setIdx(n);
   };
 
@@ -67,7 +69,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
   const isOutOfStock = (() => {
     if (!mixReady) return false;
     if (mix) {
-      return BOOSTUP_FLAVORS.some((f) => {
+      return flavors.some((f) => {
         const needed = (mixCounts[f.id] ?? 0) * qty;
         if (needed <= 0) return false;
         const row = products.find((p) => p.sku === f.id);
@@ -87,14 +89,14 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
 
     const cleanMix: Partial<Record<BoostupFlavorId, number>> = {};
     if (mix) {
-      BOOSTUP_FLAVORS.forEach((f) => {
+      flavors.forEach((f) => {
         const c = mixCounts[f.id] ?? 0;
         if (c > 0) cleanMix[f.id] = c;
       });
     }
 
     const mixSuffix = mix
-      ? "-" + BOOSTUP_FLAVORS.map((f) => `${f.id}${mixCounts[f.id] ?? 0}`).join("-")
+      ? "-" + flavors.map((f) => `${f.id}${mixCounts[f.id] ?? 0}`).join("-")
       : "";
 
     addToCart({
@@ -145,7 +147,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
             </AnimatePresence>
             <button
               type="button"
-              onClick={() => go(idx - 1)}
+              onClick={() => go(safeIdx - 1)}
               aria-label="Předchozí příchuť"
               className="absolute left-0 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full border-2 border-current transition hover:bg-flavor-fg hover:text-flavor-bg"
             >
@@ -153,7 +155,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
             </button>
             <button
               type="button"
-              onClick={() => go(idx + 1)}
+              onClick={() => go(safeIdx + 1)}
               aria-label="Další příchuť"
               className="absolute right-0 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full border-2 border-current transition hover:bg-flavor-fg hover:text-flavor-bg"
             >
@@ -184,17 +186,17 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
             <div className="mt-4 rounded-card border-2 border-forest bg-bu-cream p-4 text-forest-deep md:p-5">
               <p className="text-lg font-extrabold text-forest">Příchuť:</p>
               <div role="tablist" aria-label="Příchutě" className="mt-2 flex flex-wrap gap-2">
-                {BOOSTUP_FLAVORS.map((f, i) => (
+                {flavors.map((f, i) => (
                   <Button
                     type="button"
                     variant="ghost"
                     key={f.id}
                     role="tab"
-                    aria-selected={i === idx && !mix}
+                    aria-selected={i === safeIdx && !mix}
                     onClick={() => go(i)}
                     className={cn(
                       "flex h-auto items-center gap-1.5 !rounded-card border-2 px-3 py-2 text-sm font-semibold text-forest-deep transition-all hover:bg-forest/10 hover:text-forest-deep",
-                      i === idx && !mix
+                      i === safeIdx && !mix
                         ? "border-2 border-forest bg-forest/10"
                         : "border-forest/20 hover:border-forest/50"
                     )}
@@ -243,7 +245,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
                     </span>
                   </div>
                   <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-                    {BOOSTUP_FLAVORS.map((f) => (
+                    {flavors.map((f) => (
                       <div key={f.id} className="flex items-center justify-between gap-3 py-1">
                         <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
                           <span

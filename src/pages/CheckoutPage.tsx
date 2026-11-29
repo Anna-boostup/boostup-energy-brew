@@ -56,8 +56,13 @@ const KNOWN_FLAVOR_KEYS = ['ginger', 'apple', 'currant', 'berry', 'lemon', 'red'
 
 const resolveFlavorKey = (raw?: string | null): string | null => {
   if (!raw) return null;
-  const lower = raw.toLowerCase();
-  return KNOWN_FLAVOR_KEYS.find(k => lower.includes(k)) || null;
+  const lower = raw.trim().toLowerCase();
+  if (!lower || lower === 'mix') return null;
+  const known = KNOWN_FLAVOR_KEYS.find(k => lower.includes(k));
+  if (known) return known;
+  // Podpora libovolné nové příchutě přidané v CRM (např. "mango-vibe")
+  if (/^[a-z0-9-]+$/.test(lower)) return lower;
+  return null;
 };
 
 // ---- Email Helper — calls our Vercel serverless function (avoids CORS) ----

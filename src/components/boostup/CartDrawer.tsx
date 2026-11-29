@@ -3,9 +3,9 @@ import { ArrowRight, Minus, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useCart, type CartItem } from "@/context/CartContext";
+import { useOptionalInventoryFlavors } from "@/context/InventoryContext";
 import { useSubscriptionDiscount } from "@/hooks/useSubscriptionDiscount";
 import {
-  BOOSTUP_FLAVORS,
   BOOSTUP_FREE_SHIPPING_FROM,
   BOOSTUP_PACKS,
   formatCzk,
@@ -28,11 +28,12 @@ export function CartLineCard({
   compact?: boolean;
 }) {
   const { updateQuantity, removeFromCart } = useCart();
+  const flavors = useOptionalInventoryFlavors();
   const { pct: subDiscountPct } = useSubscriptionDiscount();
   const idKey = item.cartItemId || item.id;
   const packDef = BOOSTUP_PACKS.find((p) => p.count === item.pack);
   const fl =
-    item.flavorMode === "mix" || !item.flavor ? undefined : getBoostupFlavor(item.flavor);
+    item.flavorMode === "mix" || !item.flavor ? undefined : getBoostupFlavor(item.flavor, flavors);
 
   const displayTitle =
     item.flavorMode === "mix"
@@ -45,7 +46,7 @@ export function CartLineCard({
     ? Object.entries(item.mixConfiguration)
         .filter(([, count]) => (count ?? 0) > 0)
         .map(([key, count]) => {
-          const bf = getBoostupFlavor(key);
+          const bf = getBoostupFlavor(key, flavors);
           return `${count}× ${bf ? bf.name : (LEGACY_NAMES[key] ?? key)}`;
         })
         .join(" · ")
@@ -63,7 +64,7 @@ export function CartLineCard({
           <img src={fl.image} alt={fl.name} className="h-20 object-contain" />
         ) : item.flavorMode === "mix" ? (
           <div className="flex -space-x-3">
-            {BOOSTUP_FLAVORS.slice(0, 3).map((f) => (
+            {flavors.slice(0, 3).map((f) => (
               <img key={f.id} src={f.image} alt="" className="h-14 object-contain" />
             ))}
           </div>

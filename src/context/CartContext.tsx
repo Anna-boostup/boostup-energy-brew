@@ -5,14 +5,7 @@ import { track } from '@vercel/analytics';
 import { useCookieConsent } from './CookieContext';
 import { useAuth } from './AuthContext';
 
-export type MixFlavorKey =
-    | 'lemon'
-    | 'red'
-    | 'silky'
-    | 'ginger'
-    | 'apple'
-    | 'currant'
-    | 'berry';
+export type MixFlavorKey = string;
 
 export type MixConfiguration = Partial<Record<MixFlavorKey, number>>;
 
