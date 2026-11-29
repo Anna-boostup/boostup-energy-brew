@@ -3,6 +3,7 @@ import { ArrowRight, Minus, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useCart, type CartItem } from "@/context/CartContext";
+import { useSubscriptionDiscount } from "@/hooks/useSubscriptionDiscount";
 import {
   BOOSTUP_FLAVORS,
   BOOSTUP_FREE_SHIPPING_FROM,
@@ -19,12 +20,15 @@ const LEGACY_NAMES: Record<string, string> = {
   silky: "Silky Leaf",
 };
 
-function getItemUnitPrice(item: CartItem): number {
-  return item.subscriptionInterval ? Math.round(item.price * 0.9) : item.price;
-}
-
-export function CartLineCard({ item }: { item: CartItem }) {
+export function CartLineCard({
+  item,
+  compact = false,
+}: {
+  item: CartItem;
+  compact?: boolean;
+}) {
   const { updateQuantity, removeFromCart } = useCart();
+  const { pct: subDiscountPct } = useSubscriptionDiscount();
   const idKey = item.cartItemId || item.id;
   const packDef = BOOSTUP_PACKS.find((p) => p.count === item.pack);
   const fl =
@@ -47,10 +51,13 @@ export function CartLineCard({ item }: { item: CartItem }) {
         .join(" · ")
     : "";
 
-  const linePrice = getItemUnitPrice(item) * item.quantity;
+  const unitPrice = item.subscriptionInterval
+    ? Math.round(item.price * (1 - subDiscountPct / 100))
+    : item.price;
+  const linePrice = unitPrice * item.quantity;
 
   return (
-    <div className="flex gap-4 rounded-card border-2 border-forest bg-bu-cream p-3">
+    <div className="flex gap-4 rounded-card border-2 border-forest bg-bu-cream p-3 text-forest-deep">
       <div className="flex h-24 w-16 shrink-0 items-end justify-center rounded-[14px] bg-bu-lime/40 p-1">
         {fl ? (
           <img src={fl.image} alt={fl.name} className="h-20 object-contain" />
@@ -75,44 +82,52 @@ export function CartLineCard({ item }: { item: CartItem }) {
             <p className="title-card !text-base text-forest">{displayTitle}</p>
             <p className="text-sm text-forest-deep/75">
               {packDef ? `${packDef.name} · ${packDef.count}× 60 ml` : `${item.pack ?? 1}× 60 ml`}
-              {item.subscriptionInterval ? " · předplatné −10 %" : ""}
+              {item.subscriptionInterval ? ` · předplatné −${subDiscountPct} %` : ""}
             </p>
             {mixSummary && <p className="text-sm text-forest-deep/75">{mixSummary}</p>}
           </div>
-          <button
-            type="button"
-            onClick={() => removeFromCart(idKey)}
-            aria-label="Odebrat"
-            className="grid size-8 shrink-0 place-items-center rounded-full text-forest-deep/70 transition-colors hover:bg-ember hover:text-bu-cream"
-          >
-            <X className="size-4" />
-          </button>
+          {!compact && (
+            <button
+              type="button"
+              onClick={() => removeFromCart(idKey)}
+              aria-label="Odebrat"
+              className="grid size-8 shrink-0 place-items-center rounded-full text-forest-deep/70 transition-colors hover:bg-ember hover:text-bu-cream"
+            >
+              <X className="size-4" />
+            </button>
+          )}
         </div>
 
         <div className="mt-auto flex items-center justify-between pt-2">
-          <div className="flex items-center gap-1 rounded-[10px] border-2 border-forest/20 px-1">
-            <button
-              type="button"
-              className="p-1.5"
-              aria-label="Méně"
-              onClick={() =>
-                item.quantity <= 1
-                  ? removeFromCart(idKey)
-                  : updateQuantity(idKey, item.quantity - 1)
-              }
-            >
-              <Minus className="size-3.5" />
-            </button>
-            <span className="w-5 text-center text-sm font-bold">{item.quantity}</span>
-            <button
-              type="button"
-              className="p-1.5"
-              aria-label="Více"
-              onClick={() => updateQuantity(idKey, item.quantity + 1)}
-            >
-              <Plus className="size-3.5" />
-            </button>
-          </div>
+          {compact ? (
+            <span className="text-sm font-semibold text-forest-deep/75">
+              {item.quantity}× balení
+            </span>
+          ) : (
+            <div className="flex items-center gap-1 rounded-[10px] border-2 border-forest/20 px-1">
+              <button
+                type="button"
+                className="p-1.5"
+                aria-label="Méně"
+                onClick={() =>
+                  item.quantity <= 1
+                    ? removeFromCart(idKey)
+                    : updateQuantity(idKey, item.quantity - 1)
+                }
+              >
+                <Minus className="size-3.5" />
+              </button>
+              <span className="w-5 text-center text-sm font-bold">{item.quantity}</span>
+              <button
+                type="button"
+                className="p-1.5"
+                aria-label="Více"
+                onClick={() => updateQuantity(idKey, item.quantity + 1)}
+              >
+                <Plus className="size-3.5" />
+              </button>
+            </div>
+          )}
           <span className="text-base font-extrabold text-forest">{formatCzk(linePrice)}</span>
         </div>
       </div>
@@ -211,7 +226,7 @@ export function CartDrawer({
                 className="mt-6"
                 onClick={() => onOpenChange(false)}
               >
-                <a href="#koupit">
+                <a href="/#koupit">
                   Vybrat BoostUp <ArrowRight />
                 </a>
               </Button>

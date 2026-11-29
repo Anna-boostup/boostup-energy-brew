@@ -186,13 +186,15 @@ function adaptNav(rawCode) {
     : "Přihlásit se";`
   );
 
-  // Přidat data-site-header na <header>
+  // Přidat data-site-header na <header> a boostup-v2 na mobilní SheetContent portal
   code = code.replace(/<header\s+className=/, "<header data-site-header className=");
+  code = code.replace(/<SheetContent(\s+[^>]*?)className="/g, '<SheetContent$1className="boostup-v2 ');
 
-  // Přepsat tlačítko košíku na živý onOpenCart + přidat před něj ikonu profilu (a admin zpráv)
+  // Přepsat všechna tlačítka košíku na živý onOpenCart + přidat před ně ikonu profilu (a admin zpráv), zabalené do jednoho JSX kontejneru
   code = code.replace(
-    /<Button\s+variant="ghost"\s+size="icon"\s+onClick=\{\(\)\s*=>\s*setOpen\(true\)\}([\s\S]*?)<\/Button>/m,
-    `{profile?.role === "admin" && (
+    /<Button\b(?:(?!<\/Button>)[\s\S])*?onClick=\{\(\)\s*=>\s*setOpen\(true\)\}(?:(?!<\/Button>)[\s\S])*?<\/Button>/g,
+    `<div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          {profile?.role === "admin" && (
             <Button
               asChild
               variant="ghost"
@@ -215,7 +217,7 @@ function adaptNav(rawCode) {
             asChild
             variant="ghost"
             size="icon"
-            className="inline-flex size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
+            className="inline-flex size-9 min-[380px]:size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
             aria-label={accountLabel}
             title={accountLabel}
           >
@@ -228,7 +230,7 @@ function adaptNav(rawCode) {
             variant="ghost"
             size="icon"
             onClick={onOpenCart}
-            className="relative size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
+            className="relative size-9 min-[380px]:size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
             aria-label={\`Košík, \${cartCount} položek\`}
             title="Košík"
           >
@@ -238,7 +240,8 @@ function adaptNav(rawCode) {
                 {cartCount}
               </span>
             )}
-          </Button>`
+          </Button>
+        </div>`
   );
 
   // Zbylé reference na `count`
@@ -307,7 +310,7 @@ const SYNCABLE_BOOSTUP_COMPONENTS = new Set([
   "src/components/boostup/PhotoGallery.tsx",
 ]);
 
-function main() {
+async function main() {
   const targetSha = git("rev-parse", LOVABLE_REF);
   const lastSha = fs.existsSync(SHA_FILE) ? fs.readFileSync(SHA_FILE, "utf8").trim() : "";
 
@@ -341,6 +344,34 @@ function main() {
   for (const file of changedFiles) {
     if (PROTECTED_SHOP_COMPONENTS.has(file)) {
       skippedProtected.push(file);
+      continue;
+    }
+
+    // Lovable .asset.json deskriptory -> stáhnout z Lovable CDN do public/boostup/
+    if (file.startsWith("src/assets/") && file.endsWith(".asset.json")) {
+      try {
+        const rawMeta = tryGitShow(`${targetSha}:${file}`);
+        if (rawMeta) {
+          const meta = JSON.parse(rawMeta);
+          if (meta.project_id && meta.url && meta.original_filename) {
+            const outDest = path.join(ROOT, "public/boostup", path.basename(meta.original_filename));
+            if (!fs.existsSync(outDest)) {
+              const assetUrl = `https://id-preview--${meta.project_id}.lovable.app${meta.url}`;
+              const res = await fetch(assetUrl);
+              if (res.ok) {
+                const buf = Buffer.from(await res.arrayBuffer());
+                fs.mkdirSync(path.dirname(outDest), { recursive: true });
+                fs.writeFileSync(outDest, buf);
+                syncedList.push(`public/boostup/${path.basename(meta.original_filename)}`);
+              } else {
+                console.warn(`Nelze stáhnout asset ${assetUrl}: HTTP ${res.status}`);
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.warn(`Nelze zpracovat asset deskriptor ${file}:`, e.message);
+      }
       continue;
     }
 
@@ -399,4 +430,7 @@ function main() {
   }
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -7,15 +7,14 @@ test.describe('Mobile UI & Checkout Audit', () => {
     test('should navigate via hamburger menu and open cart', async ({ page }) => {
         await page.goto('/', { timeout: 60000 });
 
-        // 1. Test Mobile Navigation (podporuje jak přímo viditelné odkazy v liště, tak případné hamburger menu)
+        // 1. Test Mobile Navigation (podporuje jak hamburger menu, tak přímo viditelné odkazy v liště)
+        await expect(page.locator('[data-site-header]')).toBeVisible({ timeout: 20000 });
         const menuBtn = page.locator('button[aria-label="Otevřít menu"]');
         if ((await menuBtn.count()) > 0 && (await menuBtn.isVisible())) {
             await menuBtn.click();
-            const closeBtn = page.locator('button[aria-label="Zavřít menu"]');
-            await expect(closeBtn).toBeVisible();
-            const shopLink = page.locator('nav a').filter({ hasText: /produkty|příchutě/i, visible: true }).first();
+            const shopLink = page.locator('[role="dialog"] a, nav a').filter({ hasText: /produkty|příchutě/i, visible: true }).first();
             await expect(shopLink).toBeVisible();
-            await closeBtn.click();
+            await page.keyboard.press('Escape');
         } else {
             const visibleNavLink = page.locator('[data-site-header] nav a').filter({ hasText: /příchutě/i }).first();
             await expect(visibleNavLink).toBeVisible();

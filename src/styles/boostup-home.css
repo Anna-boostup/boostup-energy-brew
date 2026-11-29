@@ -93,17 +93,15 @@ html:has(.boostup-v2) {
   font-size: clamp(3rem, 9vw, 8.5rem);
   line-height: 1.2;
 }
-
 :where(.boostup-v2 .display-lg) {
   font-size: clamp(2.4rem, 7vw, 6.5rem);
   line-height: 1.2;
 }
-
 :where(.boostup-v2 .display-md) {
   font-size: clamp(2.25rem, 4.2vw, 3.25rem);
   line-height: 1.18;
 }
-
+/* Card / tile titles across the site */
 :where(.boostup-v2 .title-card) {
   font-size: 1.25rem;
   line-height: 1.15;
@@ -112,21 +110,49 @@ html:has(.boostup-v2) {
   letter-spacing: 0;
 }
 
-.cta-lead { position: relative; isolation: isolate; overflow: hidden; border-radius: 9999px; }
-.cta-lead::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-  transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--bu-ease-bounce, ease);
+
+
+/* Hand-drawn tag outline (irregular radii + ink border) */
+:where(.boostup-v2 .hand-tag) {
+  border: 2px solid var(--bu-forest-deep, currentColor);
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  box-shadow: 3px 4px 0 0 color-mix(in oklab, var(--bu-forest-deep, black) 70%, transparent);
 }
-.cta-lead-lime::before { background: var(--bu-lime); }
-.cta-lead-forest::before { background: var(--bu-forest); }
-.cta-lead-ember::before { background: var(--bu-ember); }
-.cta-lead-ember:hover:not(:disabled) { color: var(--bu-forest-deep); border-color: var(--bu-forest-deep); }
-.cta-lead:hover:not(:disabled)::before { transform: scaleX(1); }
-.cta-lead-lime:hover:not(:disabled) { color: var(--bu-forest-deep); }
-.cta-lead-forest:hover:not(:disabled) { color: var(--bu-cream); }
-.cta-lead svg:last-child { transition: transform 0.35s ease; }
-.cta-lead:hover svg:last-child { transform: translateX(4px) rotate(-45deg); }
-@media (prefers-reduced-motion: reduce) { .cta-lead::before, .cta-lead svg { transition: none; } }
+
+/* Hand-drawn underline: one marker stroke per wrapped line.
+   Stroked (not filled) so the thickness stays identical on short and long lines.
+   Needs line-height >= ~1.9em so each stroke lands in the gap below its line. */
+:where(.boostup-v2 .underline-hand) {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-bottom: 0.85em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 20' preserveAspectRatio='none'%3E%3Cpath d='M6 13.5C60 10 110 12 160 11C210 10 250 12.5 294 10.5' fill='none' stroke='%23D56737' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M28 13.2C70 10.6 112 12.4 156 11.6' fill='none' stroke='%23D56737' stroke-width='4.6' stroke-linecap='round'/%3E%3Cellipse cx='8' cy='13.4' rx='6.5' ry='3.6' fill='%23D56737'/%3E%3Cpath d='M272 11.8C282 10.6 292 9.4 299 8C293 9.4 283 11 272 11.2Z' fill='%23D56737'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0 calc(100% - 0.12em);
+  background-size: 100% 0.62em;
+}
+
+/* CTA hover: hard offset shadow. A solid deep-green copy of the pill slides out from
+   under the button (blur 0, no transparency, no gradient) and retracts on unhover.
+   The resting shadow is the border box itself, so it is invisible. Its offsets and
+   the button's slight up-left lift animate together without changing layout or size.
+   Fill, text, icons and the dark border keep their resting colours. */
+.cta-lead {
+  position: relative;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 0 var(--bu-forest-deep);
+  translate: 0 0;
+  transition: box-shadow 0.09s var(--bu-ease-brand), translate 0.09s var(--bu-ease-brand);
+}
+.cta-lead:hover:not(:disabled) {
+  box-shadow: 4px 4px 0 0 var(--bu-forest-deep);
+  translate: -2px -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-lead {
+    transition: none;
+  }
+}
 
 
 /* Covered situation photos: the second is always open; others respond to pointer or focus. */
