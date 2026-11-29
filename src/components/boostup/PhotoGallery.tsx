@@ -24,6 +24,7 @@ export function PhotoGalleryFrame({ className }: { className?: string }) {
   const frame = useRef<HTMLDivElement>(null);
   const [viewportRef, carousel] = useEmblaCarousel({
     align: "center",
+    // Disable containScroll so every photo keeps its own distinct snap on desktop viewports.
     containScroll: false,
     watchFocus: false,
   });

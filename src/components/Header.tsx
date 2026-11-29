@@ -18,6 +18,7 @@ import MobileMenu from "./header/MobileMenu";
 import LanguageToggle from "./LanguageToggle";
 
 const CartModal = lazy(() => import("./CartModal"));
+const BrandCartDrawer = lazy(() => import("./boostup/CartDrawer").then(module => ({ default: module.CartDrawer })));
 
 interface HeaderProps {
   variant?: 'default' | 'simple';
@@ -31,6 +32,18 @@ const Header = ({ variant = 'default' }: HeaderProps) => {
   const { content: SITE_CONTENT } = useContent();
   const location = useLocation();
   const navigate = useNavigate();
+  const brandedAccountCart = typeof window !== "undefined" &&
+    [
+      "preview.drinkboostup.cz",
+      "www.preview.drinkboostup.cz",
+      "test.drinkboostup.cz",
+      "www.test.drinkboostup.cz",
+    ].includes(window.location.hostname) &&
+    /^\/(account|company-account)(\/|$)/.test(location.pathname);
+  const handleCartOpen = (open: boolean) => {
+    if (open && brandedAccountCart) setIsMenuOpen(false);
+    setIsCartOpen(open);
+  };
 
   // Close mobile menu on navigation
   useEffect(() => {
@@ -47,7 +60,7 @@ const Header = ({ variant = 'default' }: HeaderProps) => {
   }, [location.state, navigate, location.pathname]);
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-[100] border-b transition-all duration-300 ${
+    <header className={`fixed top-0 left-0 right-0 ${brandedAccountCart ? "z-40" : "z-[100]"} border-b transition-all duration-300 ${
       isMenuOpen 
         ? 'bg-background border-border h-[100dvh] overflow-y-auto' 
         : 'bg-background/95 backdrop-blur-sm border-border/50'
@@ -69,12 +82,12 @@ const Header = ({ variant = 'default' }: HeaderProps) => {
 
             <AuthButton user={user} profile={profile} />
 
-            <CartButton cartCount={cartCount} setIsCartOpen={setIsCartOpen} />
+            <CartButton cartCount={cartCount} setIsCartOpen={handleCartOpen} branded={brandedAccountCart} />
           </div>
 
           <div className="flex md:hidden items-center gap-2">
             <LanguageToggle />
-            <CartButton cartCount={cartCount} setIsCartOpen={setIsCartOpen} mobile />
+            <CartButton cartCount={cartCount} setIsCartOpen={handleCartOpen} branded={brandedAccountCart} mobile />
 
             <button
               className="p-2"
@@ -94,14 +107,19 @@ const Header = ({ variant = 'default' }: HeaderProps) => {
             user={user}
             profile={profile}
             cartCount={cartCount}
-            setIsCartOpen={setIsCartOpen}
+            setIsCartOpen={handleCartOpen}
+            brandedCart={brandedAccountCart}
             setIsMenuOpen={setIsMenuOpen}
           />
         )}
       </div>
       {isCartOpen && (
         <Suspense fallback={null}>
-          <CartModal isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+          {brandedAccountCart ? (
+            <BrandCartDrawer open={isCartOpen} onOpenChange={setIsCartOpen} />
+          ) : (
+            <CartModal isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+          )}
         </Suspense>
       )}
     </header>

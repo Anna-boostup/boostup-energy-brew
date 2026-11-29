@@ -1,4 +1,4 @@
-import { ShoppingCart, Sparkles } from "lucide-react";
+import { ShoppingBag, ShoppingCart } from "lucide-react";
 import { startTransition } from "react";
 import { Button } from "../ui/button";
 
@@ -6,9 +6,10 @@ interface CartButtonProps {
   cartCount: number;
   setIsCartOpen: (open: boolean) => void;
   mobile?: boolean;
+  branded?: boolean;
 }
 
-const CartButton = ({ cartCount, setIsCartOpen, mobile = false }: CartButtonProps) => {
+const CartButton = ({ cartCount, setIsCartOpen, mobile = false, branded = false }: CartButtonProps) => {
   const handleClick = () => {
     if (cartCount === 0) {
       const element = document.getElementById('produkty');
@@ -21,6 +22,27 @@ const CartButton = ({ cartCount, setIsCartOpen, mobile = false }: CartButtonProp
       });
     }
   };
+
+  if (branded) {
+    return (
+      <Button
+        data-testid="header-cart-btn"
+        variant="ghost"
+        size="icon"
+        onClick={() => setIsCartOpen(true)}
+        className="relative size-9 min-[380px]:size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
+        aria-label={`Košík, ${cartCount} položek`}
+        title="Košík"
+      >
+        <ShoppingBag className="size-5" />
+        {cartCount > 0 && (
+          <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-forest-deep">
+            {cartCount}
+          </span>
+        )}
+      </Button>
+    );
+  }
 
   if (mobile) {
     return (

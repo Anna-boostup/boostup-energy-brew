@@ -39,6 +39,7 @@ const RecurringPaymentTerms = lazy(() => import("./pages/legal/RecurringPaymentT
 const ShippingAndPayment = lazy(() => import("./pages/legal/ShippingAndPayment"));
 
 import ProtectedRoute from "./components/ProtectedRoute";
+import PreviewAccountBrand from "./components/PreviewAccountBrand";
 
 import { useAuth } from "./context/AuthContext";
 import { Loader2 } from "lucide-react";
@@ -134,7 +135,7 @@ const App = () => (
                         <Route path="/account" element={
                           <ProtectedRoute>
                             <RoleGuard allowedType="personal">
-                              <AccountLayout />
+                              <PreviewAccountBrand><AccountLayout /></PreviewAccountBrand>
                             </RoleGuard>
                           </ProtectedRoute>
                         }>
@@ -150,7 +151,7 @@ const App = () => (
                         <Route path="/company-account" element={
                           <ProtectedRoute>
                             <RoleGuard allowedType="company">
-                              <CompanyAccountLayout />
+                              <PreviewAccountBrand><CompanyAccountLayout /></PreviewAccountBrand>
                             </RoleGuard>
                           </ProtectedRoute>
                         }>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { stripDisplayEmoji } from "@/lib/displayText";
 import { X, Info, Wrench, AlertTriangle, Tag } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAnnouncementBanner } from "@/hooks/useAnnouncementBanner";
@@ -50,7 +51,7 @@ export function AnnouncementBanner() {
         }
     }, [dismissKey, banner.dismissible]);
 
-    const text = bannerText(banner, language);
+    const text = stripDisplayEmoji(bannerText(banner, language));
     // Jen na úvodní (hero) stránce – ne v adminu ani na dalších stránkách.
     const show = !loading && !dismissed && location.pathname === '/' && isBannerActive(banner, now) && !!text;
 
@@ -59,7 +60,7 @@ export function AnnouncementBanner() {
     const style = BANNER_STYLES[banner.type] || BANNER_STYLES.info;
     const Icon = TYPE_ICON[banner.type] || Info;
     const hasLink = !!banner.linkUrl;
-    const linkLabel = bannerLinkLabel(banner, language);
+    const linkLabel = stripDisplayEmoji(bannerLinkLabel(banner, language));
     const external = isExternal(banner.linkUrl);
 
     const handleDismiss = () => {
