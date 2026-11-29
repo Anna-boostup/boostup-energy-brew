@@ -45,10 +45,12 @@ export function Nav() {
     </Button>
   );
 
+  // Spodní linka má 2 px — totožnou tloušťku jako ohraničení CTA tlačítek v klidu.
+  // Vnitřní výšky lišt jsou o 1 px nižší, aby celková výška lišty zůstala 65 / 73 / 99 px.
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-forest/70 bg-cream/95 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-40 border-b-2 border-forest/70 bg-cream/95 backdrop-blur-md">
       {/* Mobile: hamburger (left) – logo centred on the screen – cart (right) */}
-      <nav aria-label="Hlavní navigace" className="relative flex h-16 items-center justify-between px-4 md:hidden">
+      <nav aria-label="Hlavní navigace" className="relative flex h-[63px] items-center justify-between px-4 md:hidden">
         <Sheet open={menu} onOpenChange={setMenu}>
           <SheetTrigger asChild>
             <Button
@@ -99,7 +101,7 @@ export function Nav() {
       {/* Desktop: logo left, links + lines pinned to the screen centre, cart + CTA right */}
       <nav
         aria-label="Hlavní navigace"
-        className="relative mx-auto hidden min-h-[72px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-3 sm:px-5 md:flex xl:h-[98px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8"
+        className="relative mx-auto hidden min-h-[71px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-[11px] sm:px-5 md:flex xl:h-[97px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8"
       >
         <a href="#top" className="shrink-0 text-forest" aria-label="BoostUp – domů">
           <Logo className="h-4 min-[360px]:h-5 sm:h-6 xl:h-9" />

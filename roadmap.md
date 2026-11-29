@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] Spodní vodorovná linka pod navigační lištou má 2 px — totožnou tloušťku jako ohraničení CTA tlačítek v klidu; barva, délka i umístění zůstaly beze změny a výška lišty se neproprodražila (65 px mobil, 113 px tablet, 99 px počítač — kompenzováno uvnitř lišty). Na mobilu má sekce „Čtyři vrstvy" mezi všemi kartami jednotnou svislou mezeru 24 px (dříve 16/24/16), desktop zůstává původních 16 px. Ověřeno změřením na 320, 390, 768, 1024, 1440 a 1881 px; 14 testů prošlo, build v pořádku.
+
 - [x] Mobilní rozbalené menu: položky mají stejnou typografii, tloušťku písma i barvu textu jako odkazy v desktopové navigaci (16 px, střední řez, tmavě zelená, bez VELKÝCH písmen), pouze pod sebou na jeden sloupec s většími rozestupy (24 px mezi položkami). Pozadí menu sladěno na krémové, aby tmavě zelený text odpovídal desktopu; tlačítko „Koupit" dole zůstalo a je vycentrované. Ověřeno změřením (shodné s desktopovým odkazem), klik dovede na sekci a menu se zavře, 14 testů prošlo.
 
 - [x] CTA tlačítka při hoveru: text i ikony v krémové #FFF9DC (barva hlavního pozadí webu), ohraničení zcela zmizí — žádné oranžové ani jiné; po odjetí myše se vše plynule vrátí včetně původního ohraničení. Rozměry, pozice textu i okolí se nepřesunou (2px ohraničení zůstává v rozvržení, jen je neviditelné), nájezd oranžové výplně zůstává beze změny. Ověřeno změřením a vyfocením na všech osmi tlačítkách (navigace, úvod, příchutě, firmy, newsletter, košík) na světlém, limetkovém i tmavě zeleném pozadí; 14 testů prošlo.

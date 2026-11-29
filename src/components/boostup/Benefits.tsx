@@ -81,7 +81,9 @@ export function Benefits() {
         <h2 className="display-md text-forest">Čtyři vrstvy.<br />Jeden shot.</h2>
         <p className="mt-6 max-w-2xl text-base font-semibold leading-snug text-forest">Síla je v synergii — čtyři vrstvy, které spolu dávají smysl.</p>
         <div className="mt-10 grid items-center gap-6 md:grid-cols-[1fr_1.1fr_1fr] lg:gap-8">
-          <div className="grid gap-4 md:grid-rows-2">
+          {/* Na mobilu (jedno sloupcové skládání nad sebou) mají všechny mezery 24 px,
+              aby rozestupy karet působily jednotně; od md výš zůstává původních 16 px. */}
+          <div className="grid gap-6 md:grid-rows-2 md:gap-4">
             <LayerCard layer={LAYERS[0]} onOpen={open(LAYERS[0])} />
             <LayerCard layer={LAYERS[2]} onOpen={open(LAYERS[2])} />
           </div>
@@ -91,7 +93,7 @@ export function Benefits() {
             {bottle && <img src={bottle.image} alt={`Lahvička BoostUp ${bottle.name} — napůl technický náčrt, napůl skutečná lahvička`} className="absolute left-[52.3%] top-[11.97%] h-[77.28%] w-auto max-w-none -translate-x-1/2 [clip-path:inset(0_0_0_50%)]" />}
             <span aria-hidden className="absolute -inset-y-4 left-[52.3%] w-[2px] -translate-x-1/2 bg-forest" />
           </div>
-          <div className="grid gap-4 md:grid-rows-2">
+          <div className="grid gap-6 md:grid-rows-2 md:gap-4">
             <LayerCard layer={LAYERS[1]} onOpen={open(LAYERS[1])} />
             <LayerCard layer={LAYERS[3]} onOpen={open(LAYERS[3])} />
           </div>
