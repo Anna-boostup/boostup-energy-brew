@@ -46,7 +46,9 @@ vi.mock("@/lib/supabase", () => ({
 
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import Login from "@/pages/Login";
+import NotFound from "@/pages/NotFound";
 
 function TestRoleGuard({ children }: { children: React.ReactNode }) {
   const { profile, loading } = useAuth();
@@ -143,5 +145,35 @@ describe("Single-attempt Login & BoostUp v2 styling", () => {
 
     await waitFor(() => expect(screen.getByTestId("account-dashboard")).toBeInTheDocument());
     expect(supaHoisted.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders ErrorBoundary (network outage & runtime error) and 404 NotFound in BoostUp v2 design", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const ThrowNetworkError = () => {
+      throw new Error("Failed to fetch");
+    };
+
+    const { container, unmount } = render(
+      <ErrorBoundary>
+        <ThrowNetworkError />
+      </ErrorBoundary>
+    );
+
+    expect(container.querySelector(".boostup-v2")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /Web je dočasně nedostupný/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Zkusit znovu/i })).toBeInTheDocument();
+    unmount();
+
+    const { container: nfContainer } = render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/neexistujici-stranka"]}>
+          <NotFound />
+        </MemoryRouter>
+      </HelmetProvider>
+    );
+
+    expect(nfContainer.querySelector(".boostup-v2")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /Stránka nenalezena/i })).toBeInTheDocument();
+    spy.mockRestore();
   });
 });
