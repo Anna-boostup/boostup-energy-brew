@@ -116,7 +116,7 @@ html:has(.bu-preview-account) {
 .bu-preview-account > div > .container > div:has(> div > h1) > div:first-child {
   background: var(--bu-lime);
   border-radius: 12px;
-  border: 1px solid var(--bu-forest);
+  border: 2px solid var(--bu-forest);
 }
 .bu-preview-account > div > .container aside {
   display: block;
@@ -168,10 +168,15 @@ html:has(.bu-preview-account) {
 .bu-preview-account main [class~="bg-white/40"][class~="overflow-hidden"],
 .bu-preview-account main [class~="bg-lime/5"][class~="overflow-hidden"] {
   background-color: var(--bu-paper);
-  border: 1px solid var(--bu-forest);
+  border: 2px solid var(--bu-forest);
   border-radius: 14px;
   box-shadow: none;
   backdrop-filter: none;
+}
+/* Match the 2px outline of homepage cards and selection panels. Keep
+   table row separators and other internal dividers visually lighter. */
+.bu-preview-account main :is(.rounded-lg,.rounded-xl,.rounded-2xl,.rounded-3xl)[class~="border"] {
+  border-width: 2px;
 }
 .bu-preview-account main .bg-olive-dark {
   background-color: var(--bu-forest);
@@ -209,7 +214,7 @@ html:has(.bu-preview-account) {
 .bu-preview-account main input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
 .bu-preview-account main select,
 .bu-preview-account main textarea {
-  border: 1px solid #839578;
+  border: 2px solid #839578;
   background-color: var(--bu-paper);
   color: var(--bu-forest);
   border-radius: 10px;
@@ -239,7 +244,7 @@ html:has(.bu-preview-account) {
 .bu-preview-account main :is(button,a).inline-flex.bg-olive-dark {
   background: var(--bu-lime);
   color: var(--bu-forest);
-  border: 1px solid var(--bu-forest);
+  border: 2px solid var(--bu-forest);
 }
 .bu-preview-account main :is(button,a).inline-flex.bg-primary:not(:disabled):hover,
 .bu-preview-account main button[type="submit"].bg-black:not(:disabled):hover,
