@@ -161,7 +161,7 @@ html:has(.boostup-v2) {
   }
 }
 
-/* Covered situation photos: the second is always open; others respond to pointer or focus. */
+/* Covered situation photos: controlled via [data-revealed="true"] so hover, click, touch and keyboard never fight or lock :focus. */
 .moment-tile {
   height: 300px;
   margin-block: 36px 88px;
@@ -174,25 +174,16 @@ html:has(.boostup-v2) {
 }
 .moment-photo,
 .moment-cover {
+  pointer-events: none;
   transition: transform 0.45s var(--bu-ease-brand), background-color 0.45s var(--bu-ease-brand), border-color 0.45s var(--bu-ease-brand);
 }
-.moment-tile[data-revealed="true"] .moment-photo,
-.moment-tile:focus .moment-photo {
+.moment-tile[data-revealed="true"] .moment-photo {
   transform: translateY(-36px) rotate(-3deg);
 }
-.moment-tile[data-revealed="true"] .moment-cover,
-.moment-tile:focus .moment-cover {
+.moment-tile[data-revealed="true"] .moment-cover {
   transform: translate(16px, 76px) rotate(5deg);
   background-color: var(--bu-lime);
   border-color: var(--bu-lime);
-}
-@media (hover: hover) and (pointer: fine) {
-  .moment-tile:hover .moment-photo { transform: translateY(-36px) rotate(-3deg); }
-  .moment-tile:hover .moment-cover {
-    transform: translate(16px, 76px) rotate(5deg);
-    background-color: var(--bu-lime);
-    border-color: var(--bu-lime);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .moment-photo, .moment-cover { transition: none; }

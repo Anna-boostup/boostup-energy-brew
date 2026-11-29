@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowRight, Mail } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -150,7 +151,7 @@ const FOOT_COLS = [
   { t: "Podpora", l: [["VOP", "/obchodni-podminky"], ["Ochrana soukromí", "/ochrana-osobnich-udaju"], ["Cookies", "/cookies"], ["Doprava a platba", "/doprava-a-platba"]] },
 ];
 const SOCIAL = [
-  ["Instagram", "https://www.instagram.com/boost_up_czech/"],
+  ["Instagram", "https://www.instagram.com/drink_boost_up/"],
   ["Facebook", "https://www.facebook.com/profile.php?id=61567084724538"],
   ["LinkedIn", "https://www.linkedin.com/company/boost-up-czech/"],
 ];
@@ -200,9 +201,13 @@ export function Footer() {
               {FOOT_COLS.map((c) => (
                 <div key={c.t} className="space-y-1.5">
                   <p className={headCls}>{c.t}</p>
-                  {c.l.map(([n, h]) => (
-                    <a key={n} className={linkCls} href={h}>{n}</a>
-                  ))}
+                  {c.l.map(([n, h]) =>
+                    h.startsWith("/#") ? (
+                      <a key={n} className={linkCls} href={h}>{n}</a>
+                    ) : (
+                      <Link key={n} className={linkCls} to={h}>{n}</Link>
+                    )
+                  )}
                 </div>
               ))}
               <div className="space-y-1.5">
@@ -219,8 +224,8 @@ export function Footer() {
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-bu-cream/15 py-7 text-xs leading-relaxed text-bu-cream/80">
           <p>© 2024 BoostUp Supplements s.r.o. Všechna práva vyhrazena.</p>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <a className="hover:text-bu-lime" href="/obchodni-podminky">Obchodní podmínky</a>
-            <a className="hover:text-bu-lime" href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a>
+            <Link className="hover:text-bu-lime" to="/obchodni-podminky">Obchodní podmínky</Link>
+            <Link className="hover:text-bu-lime" to="/ochrana-osobnich-udaju">Ochrana osobních údajů</Link>
           </div>
         </div>
       </div>

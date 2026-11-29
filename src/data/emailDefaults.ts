@@ -100,7 +100,7 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
 <div style="background:#f9fafb;padding:24px;border-radius:16px;margin:24px 0;border:1px solid #f3f4f6;font-style:italic;color:#4b5563;text-align:left">
     "{{message}}"
 </div>
-<p style="margin:0;font-size:14px;color:#4b5563">Zatím můžeš mrknout na naše novinky na <a href="https://instagram.com/drinkboostup" style="color:#3a572c;font-weight:600;text-decoration:none">Instagramu</a>.</p>
+<p style="margin:0;font-size:14px;color:#4b5563">Zatím můžeš mrknout na naše novinky na <a href="https://www.instagram.com/drink_boost_up/" style="color:#3a572c;font-weight:600;text-decoration:none">Instagramu</a>.</p>
         `
     },
     newsletter_signup: {
@@ -128,7 +128,7 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
 <div style="margin:32px 0;text-align:center">
     <a href="{{BASE_URL}}" style="background:#3a572c;color:white;padding:16px 32px;border-radius:12px;text-decoration:none;font-weight:bold;display:inline-block;font-size:16px">Vyzkoušet BoostUp</a>
 </div>
-<p style="margin:0;font-size:14px;color:#4b5563">Sleduj nás také na <a href="https://instagram.com/drinkboostup" style="color:#3a572c;font-weight:600;text-decoration:none">Instagramu</a>, kde sdílíme novinky a střípky ze zákulisí.</p>
+<p style="margin:0;font-size:14px;color:#4b5563">Sleduj nás také na <a href="https://www.instagram.com/drink_boost_up/" style="color:#3a572c;font-weight:600;text-decoration:none">Instagramu</a>, kde sdílíme novinky a střípky ze zákulisí.</p>
         `
     },
     contact_inquiry: {
