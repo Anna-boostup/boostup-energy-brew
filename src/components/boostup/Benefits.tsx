@@ -3,10 +3,10 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 const sketch = { url: "/boostup/boostup-nacrt-v2.png" };
-const m1 = { url: "/boostup/moment-1.webp" };
-const m2 = { url: "/boostup/moment-2.webp" };
-const m3 = { url: "/boostup/moment-3.webp" };
-const m4 = { url: "/boostup/moment-4.webp" };
+const m1 = { url: "/boostup/boostup-moment-desk.png" };
+const m2 = { url: "/boostup/boostup-moment-pile.png" };
+const m3 = { url: "/boostup/boostup-moment-outdoors.png" };
+const m4 = { url: "/boostup/boostup-moment-flavors.png" };
 
 // Illustrative situations. Quotes are placeholders until real interview quotes arrive.
 const MOMENTS = [
@@ -66,7 +66,7 @@ export function Benefits() {
                 <figcaption className="moment-cover relative flex h-full flex-col rounded-card border-2 border-forest bg-bu-cream p-5 text-forest">
                   <h3 className="title-card">{m.title}</h3>
                   <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
-                  <p className="mt-3 text-sm text-forest-deep/85">— {m.who} (ukázka)</p>
+                  <p className="mt-3 text-sm text-forest-deep/85">— {m.who}</p>
                 </figcaption>
               </figure>
             </li>
