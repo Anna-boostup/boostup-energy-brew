@@ -61,6 +61,7 @@ const RecurringPaymentTerms = lazy(() => import("./pages/legal/RecurringPaymentT
 const ShippingAndPayment = lazy(() => import("./pages/legal/ShippingAndPayment"));
 
 import ProtectedRoute from "./components/ProtectedRoute";
+import PreviewAccountBrand from "./components/PreviewAccountBrand";
 
 import { useAuth } from "./context/AuthContext";
 import { Loader2 } from "lucide-react";
@@ -162,17 +163,17 @@ const App = () => (
                         }>
                           <Routes>
                             <Route path="/" element={<Index />} />
-                            <Route path="/login" element={<Login />} />
-                            <Route path="/register" element={<Register />} />
+                            <Route path="/login" element={<PreviewAccountBrand kind="auth"><Login /></PreviewAccountBrand>} />
+                            <Route path="/register" element={<PreviewAccountBrand kind="auth"><Register /></PreviewAccountBrand>} />
                             <Route path="/logout" element={<Logout />} />
-                            <Route path="/reset-password" element={<ResetPassword />} />
+                            <Route path="/reset-password" element={<PreviewAccountBrand kind="auth"><ResetPassword /></PreviewAccountBrand>} />
 
                             {/* Account Routes */}
                             {/* Account Routes (Personal) */}
                             <Route path="/account" element={
                               <ProtectedRoute>
                                 <RoleGuard allowedType="personal">
-                                  <AccountLayout />
+                                  <PreviewAccountBrand><AccountLayout /></PreviewAccountBrand>
                                 </RoleGuard>
                               </ProtectedRoute>
                             }>
@@ -188,7 +189,7 @@ const App = () => (
                             <Route path="/company-account" element={
                               <ProtectedRoute>
                                 <RoleGuard allowedType="company">
-                                  <CompanyAccountLayout />
+                                  <PreviewAccountBrand><CompanyAccountLayout /></PreviewAccountBrand>
                                 </RoleGuard>
                               </ProtectedRoute>
                             }>
