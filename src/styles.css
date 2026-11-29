@@ -268,18 +268,19 @@
 
 /* CTA hover: hard offset shadow. A solid deep-green copy of the pill slides out from
    under the button (blur 0, no transparency, no gradient) and retracts on unhover.
-   The resting shadow is the border box itself, so it is invisible; only its offsets
-   animates, which keeps the pill shape exact and the layout box untouched — text,
-   neighbours and the button's own size never move. Fill, text, icons and the dark
-   border keep their resting colours. */
+   The resting shadow is the border box itself, so it is invisible. Its offsets and
+   the button's slight up-left lift animate together without changing layout or size.
+   Fill, text, icons and the dark border keep their resting colours. */
 .cta-lead {
   position: relative;
   border-radius: 9999px;
   box-shadow: 0 0 0 0 var(--forest-deep);
-  transition: box-shadow 0.09s var(--ease-brand);
+  translate: 0 0;
+  transition: box-shadow 0.09s var(--ease-brand), translate 0.09s var(--ease-brand);
 }
 .cta-lead:hover:not(:disabled) {
   box-shadow: 4px 4px 0 0 var(--forest-deep);
+  translate: -2px -2px;
 }
 @media (prefers-reduced-motion: reduce) {
   .cta-lead {
