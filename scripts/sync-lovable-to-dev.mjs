@@ -123,7 +123,6 @@ function adaptNav(rawCode) {
           .filter(Boolean)
       );
       set.add("User");
-      set.add("Mail");
       return `import { ${Array.from(set).join(", ")} } from "lucide-react";`;
     }
   );
@@ -147,52 +146,26 @@ function adaptNav(rawCode) {
   // Nahradit mock `@/lib/cart` za živé kontexty
   code = code.replace(
     /import\s*\{\s*useCart\s*\}\s*from\s*["']@\/lib\/cart["'];?/,
-    `import { useCart } from "@/context/CartContext";\nimport { useAuth } from "@/context/AuthContext";\nimport { supabase } from "@/lib/supabase";`
+    `import { useCart } from "@/context/CartContext";\nimport { useAuth } from "@/context/AuthContext";`
   );
 
-  // Upravit signaturu komponenty Nav a stav přihlášeného uživatele
+  // Upravit signaturu komponenty Nav a stav přihlášeného uživatele (pouze zákaznický / firemní účet)
   code = code.replace(
     /export\s+function\s+Nav\s*\(\s*\)\s*\{\s*const\s*\{\s*cartCount\s*,\s*setOpen\s*\}\s*=\s*useCart\(\);/,
     `export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
   const { cartCount } = useCart();
   const { user, profile } = useAuth();
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  useEffect(() => {
-    if (!profile || profile.role !== "admin") {
-      setUnreadCount(0);
-      return;
-    }
-    const fetchUnread = async () => {
-      try {
-        const { count } = await supabase
-          .from("messages")
-          .select("*", { count: "exact", head: true })
-          .eq("is_read", false);
-        setUnreadCount(count || 0);
-      } catch {
-        // ignore
-      }
-    };
-    fetchUnread();
-    const id = setInterval(fetchUnread, 60000);
-    return () => clearInterval(id);
-  }, [profile]);
 
   const accountHref = user
-    ? profile?.role === "admin"
-      ? "/admin"
-      : profile?.account_type === "company"
-        ? "/company-account"
-        : "/account"
+    ? profile?.account_type === "company"
+      ? "/company-account"
+      : "/account"
     : "/login";
 
   const accountLabel = user
-    ? profile?.role === "admin"
-      ? "Admin Menu"
-      : profile?.account_type === "company"
-        ? "Firemní účet"
-        : "Můj profil"
+    ? profile?.account_type === "company"
+      ? "Firemní účet"
+      : "Můj profil"
     : "Přihlásit se";`
   );
 
@@ -203,29 +176,10 @@ function adaptNav(rawCode) {
     "lg:w-[calc(100%-460px)] lg:gap-2 xl:w-[calc(100%-600px)] xl:gap-6 2xl:w-[calc(100%-660px)]"
   );
 
-  // Přepsat všechna tlačítka košíku na živý onOpenCart + přidat před ně ikonu profilu (a admin zpráv), zabalené do jednoho JSX kontejneru
+  // Přepsat všechna tlačítka košíku na živý onOpenCart + přidat před ně ikonu zákaznického profilu
   code = code.replace(
     /<Button\b(?:(?!<\/Button>)[\s\S])*?onClick=\{\(\)\s*=>\s*setOpen\(true\)\}(?:(?!<\/Button>)[\s\S])*?<\/Button>/g,
     `<div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          {profile?.role === "admin" && (
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="relative hidden size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:inline-flex sm:size-11"
-              aria-label="Zprávy"
-              title="Zprávy"
-            >
-              <Link to="/admin/messages">
-                <Mail className="size-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-bu-cream">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </Link>
-            </Button>
-          )}
           <Button
             asChild
             variant="ghost"

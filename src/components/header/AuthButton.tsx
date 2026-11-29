@@ -10,13 +10,13 @@ interface AuthButtonProps {
 const AuthButton = ({ user, profile }: AuthButtonProps) => {
   if (user) {
     const getProfileLink = () => {
-      if (profile?.role === 'admin') return "/admin";
       if (profile?.account_type === 'company') return "/company-account";
       return "/account";
     };
+    const label = profile?.account_type === 'company' ? "Firemní účet" : "Můj profil";
 
     return (
-      <Button asChild variant="ghost" size="icon" className="h-10 w-10 hover:bg-accent hover:text-accent-foreground" title={profile?.role === 'admin' ? "Admin Menu" : profile?.account_type === 'company' ? "Firemní účet" : "Můj profil"} aria-label={profile?.role === 'admin' ? "Admin Menu" : profile?.account_type === 'company' ? "Firemní účet" : "Můj profil"}>
+      <Button asChild variant="ghost" size="icon" className="h-10 w-10 hover:bg-accent hover:text-accent-foreground" title={label} aria-label={label}>
         <Link to={getProfileLink()}>
           <User className="w-5 h-5" />
         </Link>

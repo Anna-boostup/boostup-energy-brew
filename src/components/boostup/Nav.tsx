@@ -1,12 +1,11 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { ArrowRight, Menu, ShoppingBag, User, Mail } from "lucide-react";
+import { ArrowRight, Menu, ShoppingBag, User } from "lucide-react";
 import { Logo } from "./Logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
-import { supabase } from "@/lib/supabase";
 
 const LINKS = [
   { href: "#prichute", label: "Příchutě" },
@@ -20,43 +19,17 @@ const LINKS = [
 export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
   const { cartCount } = useCart();
   const { user, profile } = useAuth();
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  useEffect(() => {
-    if (!profile || profile.role !== "admin") {
-      setUnreadCount(0);
-      return;
-    }
-    const fetchUnread = async () => {
-      try {
-        const { count } = await supabase
-          .from("messages")
-          .select("*", { count: "exact", head: true })
-          .eq("is_read", false);
-        setUnreadCount(count || 0);
-      } catch {
-        // ignore
-      }
-    };
-    fetchUnread();
-    const id = setInterval(fetchUnread, 60000);
-    return () => clearInterval(id);
-  }, [profile]);
 
   const accountHref = user
-    ? profile?.role === "admin"
-      ? "/admin"
-      : profile?.account_type === "company"
-        ? "/company-account"
-        : "/account"
+    ? profile?.account_type === "company"
+      ? "/company-account"
+      : "/account"
     : "/login";
 
   const accountLabel = user
-    ? profile?.role === "admin"
-      ? "Admin Menu"
-      : profile?.account_type === "company"
-        ? "Firemní účet"
-        : "Můj profil"
+    ? profile?.account_type === "company"
+      ? "Firemní účet"
+      : "Můj profil"
     : "Přihlásit se";
   const [menu, setMenu] = useState(false);
 
@@ -71,25 +44,6 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
 
   const cartButton = (
     <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          {profile?.role === "admin" && (
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="relative hidden size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:inline-flex sm:size-11"
-              aria-label="Zprávy"
-              title="Zprávy"
-            >
-              <Link to="/admin/messages">
-                <Mail className="size-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-bu-cream">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </Link>
-            </Button>
-          )}
           <Button
             asChild
             variant="ghost"
@@ -199,55 +153,7 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
           <span aria-hidden className="h-[2px] min-w-0 max-w-[80px] flex-1 bg-forest xl:min-w-6 xl:max-w-[152px]" />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          {profile?.role === "admin" && (
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="relative hidden size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:inline-flex sm:size-11"
-              aria-label="Zprávy"
-              title="Zprávy"
-            >
-              <Link to="/admin/messages">
-                <Mail className="size-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-bu-cream">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </Link>
-            </Button>
-          )}
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="inline-flex size-9 min-[380px]:size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
-            aria-label={accountLabel}
-            title={accountLabel}
-          >
-            <Link to={accountHref}>
-              <User className="size-5" />
-            </Link>
-          </Button>
-          <Button
-            data-testid="header-cart-btn"
-            variant="ghost"
-            size="icon"
-            onClick={onOpenCart}
-            className="relative size-9 min-[380px]:size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
-            aria-label={`Košík, ${cartCount} položek`}
-            title="Košík"
-          >
-            <ShoppingBag className="size-5" />
-            {cartCount > 0 && (
-              <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-forest-deep">
-                {cartCount}
-              </span>
-            )}
-          </Button>
-        </div>
+          {cartButton}
           <Button asChild variant="bu-lime" size="lg" className="h-11 px-3 text-sm min-[360px]:px-4 sm:h-12 sm:px-6 sm:text-base xl:h-14 xl:min-w-40 2xl:min-w-48 2xl:text-lg [&_svg]:hidden min-[360px]:[&_svg]:block">
             <a href="#koupit">Koupit <ArrowRight /></a>
           </Button>

@@ -1,14 +1,12 @@
 import { 
   Menu, 
-  X,
-  Mail
+  X
 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { useContent } from "@/context/ContentContext";
-import { useLocation, useNavigate, Link } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 // Sub-components
 import Logo from "./header/Logo";
@@ -18,7 +16,6 @@ import AuthButton from "./header/AuthButton";
 import CartButton from "./header/CartButton";
 import MobileMenu from "./header/MobileMenu";
 import LanguageToggle from "./LanguageToggle";
-import { Badge } from "./ui/badge";
 
 const CartModal = lazy(() => import("./CartModal"));
 
@@ -32,7 +29,6 @@ const Header = ({ variant = 'default' }: HeaderProps) => {
   const { cartCount } = useCart();
   const { user, profile } = useAuth();
   const { content: SITE_CONTENT } = useContent();
-  const [unreadCount, setUnreadCount] = useState(0);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -40,51 +36,6 @@ const Header = ({ variant = 'default' }: HeaderProps) => {
   useEffect(() => {
     setIsMenuOpen(false);
   }, [location]);
-
-  // Fetch unread messages count if admin
-  useEffect(() => {
-    if (!profile || profile.role !== 'admin') {
-        setUnreadCount(0);
-        return;
-    }
-
-    const fetchUnreadCount = async () => {
-        try {
-            const { count, error } = await supabase
-                .from('messages')
-                .select('*', { count: 'exact', head: true })
-                .eq('is_read', false);
-            
-            if (error) throw error;
-            
-            const newCount = count || 0;
-            
-            // Trigger notification if count increased
-            if (newCount > unreadCount && typeof window !== 'undefined' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                new Notification('Nová zpráva! 📧', {
-                    body: `Máte ${newCount} nepřečtených zpráv od zákazníků.`,
-                    icon: '/favicon.png'
-                });
-                
-                try {
-                    const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
-                    audio.play().catch(() => {});
-                } catch (e) {
-                    // Ignore audio playback errors
-                }
-            }
-            
-            setUnreadCount(newCount);
-        } catch (err) {
-            console.error('Error fetching unread count:', err);
-        }
-    };
-
-    fetchUnreadCount();
-    const interval = setInterval(fetchUnreadCount, 60000); // Check every minute
-
-    return () => clearInterval(interval);
-  }, [profile, unreadCount]);
 
   // Handle openCart state from navigation (e.g. back from checkout)
   useEffect(() => {
@@ -117,21 +68,6 @@ const Header = ({ variant = 'default' }: HeaderProps) => {
             <LanguageToggle />
 
             <AuthButton user={user} profile={profile} />
-
-            {profile?.role === 'admin' && (
-              <Link 
-                to="/admin/messages" 
-                className="p-2 relative group hover:scale-110 transition-all"
-                title="Zprávy"
-              >
-                <Mail className="w-5 h-5 text-olive-dark" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 flex items-center justify-center text-[10px] bg-terracotta text-white font-black rounded-full border-2 border-background animate-in zoom-in duration-300 shadow-sm leading-none">
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                )}
-              </Link>
-            )}
 
             <CartButton cartCount={cartCount} setIsCartOpen={setIsCartOpen} />
           </div>
