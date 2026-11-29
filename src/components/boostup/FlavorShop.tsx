@@ -200,7 +200,8 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
                     )}
                   >
                     <span
-                      className="size-3 shrink-0 rounded-full ring-2 ring-current/20"
+                      aria-hidden="true"
+                      className="size-3 shrink-0 rounded-full"
                       style={{ background: f.id === "ginger" ? "var(--bu-forest)" : f.theme.bg }}
                     />
                     <span className="truncate">{f.name}</span>

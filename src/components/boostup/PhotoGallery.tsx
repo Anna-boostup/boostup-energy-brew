@@ -24,7 +24,9 @@ export function PhotoGalleryFrame({ className }: { className?: string }) {
   const frame = useRef<HTMLDivElement>(null);
   const [viewportRef, carousel] = useEmblaCarousel({
     align: "center",
-    containScroll: false,
+    // Keep the strip inside its real bounds instead of centring the first/last
+    // photo in an otherwise empty viewport. Preserve one snap per photo.
+    containScroll: "keepSnaps",
     watchFocus: false,
   });
 
