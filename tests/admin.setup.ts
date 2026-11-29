@@ -13,6 +13,20 @@ setup('authenticate as admin', async ({ page }) => {
   }
 
   console.log(`Setup: Logging in as admin (${email})`);
+  let supabaseOrigin = '';
+  let supabaseApiKey = '';
+
+  page.on('request', request => {
+      if (request.url().includes('supabase.co')) {
+          try {
+              supabaseOrigin = new URL(request.url()).origin;
+              const apiKey = request.headers()['apikey'];
+              if (apiKey) supabaseApiKey = apiKey;
+          } catch {
+              // ignore malformed URLs
+          }
+      }
+  });
   
   page.on('console', msg => {
       if (msg.type() === 'error') console.error('BROWSER ERROR (admin):', msg.text());
@@ -72,6 +86,84 @@ setup('authenticate as admin', async ({ page }) => {
             console.error(`Setup (admin): Specific error found: ${visibleError}`);
         }
         throw err;
+    }
+
+    // In test/preview mode (never production), keep core bottle SKUs stocked so
+    // repeated E2E checkout/payment orders do not deplete Hibiscus to "Vyprodáno".
+    const baseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL || '';
+    const isTestEnv =
+      process.env.IS_TEST_MODE === 'true' &&
+      !baseUrl.includes('://www.drinkboostup.cz') &&
+      !baseUrl.includes('://drinkboostup.cz');
+
+    if (isTestEnv && supabaseOrigin && supabaseApiKey) {
+      const restocked = await page.evaluate(
+        async ({ origin, apiKey }) => {
+          let accessToken = '';
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+              try {
+                const parsed = JSON.parse(localStorage.getItem(key) || '{}');
+                accessToken = parsed?.access_token || parsed?.currentSession?.access_token || '';
+                if (accessToken) break;
+              } catch {
+                // ignore non-JSON entries
+              }
+            }
+          }
+          if (!accessToken) return { ok: false, reason: 'missing-access-token' };
+
+          const headers = {
+            apikey: apiKey,
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          };
+
+          const checkRes = await fetch(
+            `${origin}/rest/v1/inventory?sku=in.(hibiscus,ginger,matcha,tropical)&select=sku,quantity`,
+            { headers }
+          );
+          const rows: Array<{ sku: string; quantity: number }> = checkRes.ok ? await checkRes.json() : [];
+          const lowSkus = rows.filter(r => (r.quantity ?? 0) < 250);
+          if (lowSkus.length === 0) {
+            return { ok: true, action: 'already-stocked', count: rows.length };
+          }
+
+          const patchRes = await fetch(
+            `${origin}/rest/v1/inventory?sku=in.(hibiscus,ginger,matcha,tropical)&quantity=lt.250`,
+            {
+              method: 'PATCH',
+              headers: { ...headers, Prefer: 'return=representation' },
+              body: JSON.stringify({ quantity: 500 }),
+            }
+          );
+          const patched = patchRes.ok ? await patchRes.json().catch(() => []) : [];
+          if (patchRes.ok && Array.isArray(patched) && patched.length >= lowSkus.length) {
+            return { ok: true, action: 'patched', updated: patched.length };
+          }
+
+          // Fallback via SECURITY DEFINER RPC handle_stock_movement
+          for (const row of lowSkus) {
+            const delta = 500 - (row.quantity ?? 0);
+            if (delta > 0) {
+              await fetch(`${origin}/rest/v1/rpc/handle_stock_movement`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                  p_sku: row.sku,
+                  p_type: 'restock',
+                  p_amount: delta,
+                  p_note: 'Automatické doskladnění pro CI E2E testy',
+                }),
+              });
+            }
+          }
+          return { ok: true, action: 'rpc-restocked', skus: lowSkus.map(r => r.sku) };
+        },
+        { origin: supabaseOrigin, apiKey: supabaseApiKey }
+      );
+      console.log('Setup (admin): Preview inventory top-up result:', restocked);
     }
 
     await page.context().storageState({ path: path.join(authDir, 'admin.json') });
