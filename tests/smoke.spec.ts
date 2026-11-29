@@ -42,9 +42,19 @@ test.describe('Frontend Smoke & Interactive Sections Test', () => {
     await tiles.nth(1).click();
     await expect(kdySection.locator('.moment-tile[data-revealed="true"]')).toHaveCount(0);
 
-    // 2. Sekce Komunita ("BoostUp v akci.") — klik na vedlejší fotku přepne aktivní snímek a další klik otevře náhled
+    // 2. Sekce Komunita ("BoostUp v akci.") — 1. fotka začíná zarovnaně vlevo pod nadpisem (bez prázdné díry vlevo)
+    //    a klik na vedlejší fotku přepne aktivní snímek a další klik otevře náhled
+    const firstPhoto = page.locator('figure[data-idx="0"]');
+    await firstPhoto.scrollIntoViewIfNeeded();
+    const firstBox = await firstPhoto.boundingBox();
+    expect(firstBox).not.toBeNull();
+    expect(firstBox!.x).toBeLessThan(260);
+
+    const secondPhoto = page.locator('figure[data-idx="1"]');
+    await secondPhoto.click();
+    await expect(secondPhoto.locator('img')).toHaveAttribute('aria-hidden', 'false');
+
     const thirdPhoto = page.locator('figure[data-idx="2"]');
-    await thirdPhoto.scrollIntoViewIfNeeded();
     await thirdPhoto.click();
     await expect(thirdPhoto.locator('img')).toHaveAttribute('aria-hidden', 'false');
 

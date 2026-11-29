@@ -22,10 +22,13 @@ export function PhotoGalleryFrame({ className }: { className?: string }) {
   const [visible, setVisible] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
+  const pointerDownRef = useRef(false);
+  const userDragActiveRef = useRef(false);
   const [viewportRef, carousel] = useEmblaCarousel({
     align: "center",
-    // Disable containScroll so every photo keeps its own distinct snap on desktop viewports.
-    containScroll: false,
+    // Keep the strip inside its real bounds so photo 01 starts flush-left under
+    // "BOOSTUP V AKCI." without an empty gap on the left or right.
+    containScroll: "keepSnaps",
     watchFocus: false,
   });
 
@@ -50,22 +53,46 @@ export function PhotoGalleryFrame({ className }: { className?: string }) {
     return () => clearTimeout(t);
   }, [i, paused, visible, lightboxOpen, n]);
 
-  // Sync Embla drag/swipe snap selection back into React state.
+  // Sync Embla drag/swipe snap selection back into React state ONLY during real
+  // user pointer dragging (so clamped edge snaps on 01..03 never overwrite clicks).
   useEffect(() => {
     if (!carousel || typeof carousel.on !== "function") return;
+    const onPointerDown = () => {
+      pointerDownRef.current = true;
+    };
+    const onScroll = () => {
+      if (pointerDownRef.current) {
+        userDragActiveRef.current = true;
+      }
+    };
+    const onPointerUp = () => {
+      pointerDownRef.current = false;
+    };
+    const onSettle = () => {
+      userDragActiveRef.current = false;
+    };
     const onSelect = () => {
-      if (typeof carousel.selectedScrollSnap === "function") {
+      if (userDragActiveRef.current && typeof carousel.selectedScrollSnap === "function") {
         setI(carousel.selectedScrollSnap());
       }
     };
+    carousel.on("pointerDown", onPointerDown);
+    carousel.on("scroll", onScroll);
+    carousel.on("pointerUp", onPointerUp);
+    carousel.on("settle", onSettle);
     carousel.on("select", onSelect);
     return () => {
+      carousel.off?.("pointerDown", onPointerDown);
+      carousel.off?.("scroll", onScroll);
+      carousel.off?.("pointerUp", onPointerUp);
+      carousel.off?.("settle", onSettle);
       carousel.off?.("select", onSelect);
     };
   }, [carousel]);
 
   // Move the track with a transform; never scroll an element or its ancestors.
   useEffect(() => {
+    userDragActiveRef.current = false;
     carousel?.scrollTo(i, reduce());
   }, [i, carousel]);
 
