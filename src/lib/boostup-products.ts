@@ -36,7 +36,7 @@ export const BOOSTUP_FLAVORS: BoostupFlavor[] = [
     notes: "Černý rybíz",
     description: "Tmavý, výrazný rybíz s plnou chutí.",
     image: "/boostup/bottle-currant-v2.webp",
-    theme: { bg: "var(--bu-wine)", fg: "var(--bu-blush)", accent: "var(--bu-ember)" },
+    theme: { bg: "var(--bu-wine)", fg: "var(--bu-blush)", accent: "var(--bu-blush)" },
   },
   {
     id: "berry",

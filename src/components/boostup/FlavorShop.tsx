@@ -193,7 +193,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
                     aria-selected={i === idx && !mix}
                     onClick={() => go(i)}
                     className={cn(
-                      "flex h-auto items-center gap-1.5 !rounded-full border-2 px-3 py-2 text-sm font-semibold text-forest-deep transition-all hover:bg-forest/10 hover:text-forest-deep",
+                      "flex h-auto items-center gap-1.5 !rounded-card border-2 px-3 py-2 text-sm font-semibold text-forest-deep transition-all hover:bg-forest/10 hover:text-forest-deep",
                       i === idx && !mix
                         ? "border-2 border-forest bg-forest/10"
                         : "border-forest/20 hover:border-forest/50"
@@ -217,7 +217,7 @@ export function FlavorShop({ onAddedToCart }: { onAddedToCart: () => void }) {
                     setMix((m) => !m);
                   }}
                   className={cn(
-                    "flex h-auto items-center justify-center gap-1.5 !rounded-full border-2 px-3 py-2 text-sm font-semibold text-forest-deep transition-all hover:bg-forest/10 hover:text-forest-deep",
+                    "flex h-auto items-center justify-center gap-1.5 !rounded-card border-2 px-3 py-2 text-sm font-semibold text-forest-deep transition-all hover:bg-forest/10 hover:text-forest-deep",
                     mix
                       ? "border-2 border-forest bg-forest/10"
                       : "border-forest/20 hover:border-forest/50"

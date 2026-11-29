@@ -21,7 +21,14 @@ html:has(.boostup-v2) {
   scroll-padding-top: 5.5rem;
 }
 
-:where(.boostup-v2) {
+.boostup-v2 {
+  --forest: var(--bu-forest);
+  --forest-deep: var(--bu-forest-deep);
+  --ember: var(--bu-ember);
+  --wine: var(--bu-wine);
+  --blush: var(--bu-blush);
+  --ease-brand: var(--bu-ease-brand);
+  --ease-bounce: var(--bu-ease-bounce);
   background-color: var(--bu-cream);
   color: var(--bu-forest-deep);
   font-family: "Sora", "Poppins", ui-sans-serif, system-ui, sans-serif;
@@ -30,22 +37,24 @@ html:has(.boostup-v2) {
   -webkit-font-smoothing: antialiased;
 }
 
-:is(h1, h2, h3):where(.boostup-v2 *) {
+:where(.boostup-v2) :is(h1, h2, h3) {
   font-family: "Sora", "Poppins", ui-sans-serif, system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: 0;
-  line-height: 1.08;
+  line-height: 0.92;
   text-transform: uppercase;
 }
 
-:where(.boostup-v2 .bu-hover-lift) {
+:where(.boostup-v2) .bu-hover-lift,
+:where(.boostup-v2) .hover-lift {
   transition: transform 0.45s var(--bu-ease-bounce);
 }
-:where(.boostup-v2 .bu-hover-lift):hover {
+:where(.boostup-v2) .bu-hover-lift:hover,
+:where(.boostup-v2) .hover-lift:hover {
   transform: translateY(-4px);
 }
 
-:where(.boostup-v2 .annotation) {
+:where(.boostup-v2) .annotation {
   font-family: "Caveat", ui-serif, cursive;
   font-weight: 700;
   font-size: 1.35rem;
@@ -54,7 +63,7 @@ html:has(.boostup-v2) {
   text-transform: none;
 }
 
-:where(.boostup-v2 .logo-mask) {
+:where(.boostup-v2) .logo-mask {
   background-color: currentColor;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
@@ -64,11 +73,11 @@ html:has(.boostup-v2) {
   mask-position: left center;
 }
 
-:where(.boostup-v2 .bottle-shadow) {
+:where(.boostup-v2) .bottle-shadow {
   filter: var(--bu-shadow-bottle);
 }
 
-:where(.boostup-v2 .flavor-surface) {
+:where(.boostup-v2) .flavor-surface {
   background-color: var(--flavor-bg);
   color: var(--flavor-fg);
   transition:
@@ -76,7 +85,13 @@ html:has(.boostup-v2) {
     color 0.9s var(--bu-ease-brand);
 }
 
-:where(.boostup-v2 .tag) {
+:where(.boostup-v2) .leaf-pattern {
+  background-image:
+    radial-gradient(ellipse 60% 120% at 110% 50%, color-mix(in oklab, currentColor 8%, transparent) 40%, transparent 41%),
+    radial-gradient(ellipse 50% 110% at -10% 40%, color-mix(in oklab, currentColor 6%, transparent) 40%, transparent 41%);
+}
+
+:where(.boostup-v2) .tag {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -89,20 +104,20 @@ html:has(.boostup-v2) {
   text-transform: uppercase;
 }
 
-:where(.boostup-v2 .display-xl) {
+:where(.boostup-v2) .display-xl {
   font-size: clamp(3rem, 9vw, 8.5rem);
   line-height: 1.2;
 }
-:where(.boostup-v2 .display-lg) {
+:where(.boostup-v2) .display-lg {
   font-size: clamp(2.4rem, 7vw, 6.5rem);
   line-height: 1.2;
 }
-:where(.boostup-v2 .display-md) {
+:where(.boostup-v2) .display-md {
   font-size: clamp(2.25rem, 4.2vw, 3.25rem);
   line-height: 1.18;
 }
 /* Card / tile titles across the site */
-:where(.boostup-v2 .title-card) {
+:where(.boostup-v2) .title-card {
   font-size: 1.25rem;
   line-height: 1.15;
   font-weight: 800;
@@ -110,19 +125,15 @@ html:has(.boostup-v2) {
   letter-spacing: 0;
 }
 
-
-
 /* Hand-drawn tag outline (irregular radii + ink border) */
-:where(.boostup-v2 .hand-tag) {
+:where(.boostup-v2) .hand-tag {
   border: 2px solid var(--bu-forest-deep, currentColor);
   border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
   box-shadow: 3px 4px 0 0 color-mix(in oklab, var(--bu-forest-deep, black) 70%, transparent);
 }
 
-/* Hand-drawn underline: one marker stroke per wrapped line.
-   Stroked (not filled) so the thickness stays identical on short and long lines.
-   Needs line-height >= ~1.9em so each stroke lands in the gap below its line. */
-:where(.boostup-v2 .underline-hand) {
+/* Hand-drawn underline: one marker stroke per wrapped line. */
+:where(.boostup-v2) .underline-hand {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   padding-bottom: 0.85em;
@@ -132,11 +143,7 @@ html:has(.boostup-v2) {
   background-size: 100% 0.62em;
 }
 
-/* CTA hover: hard offset shadow. A solid deep-green copy of the pill slides out from
-   under the button (blur 0, no transparency, no gradient) and retracts on unhover.
-   The resting shadow is the border box itself, so it is invisible. Its offsets and
-   the button's slight up-left lift animate together without changing layout or size.
-   Fill, text, icons and the dark border keep their resting colours. */
+/* CTA hover: hard offset shadow. */
 .cta-lead {
   position: relative;
   border-radius: 9999px;
@@ -153,7 +160,6 @@ html:has(.boostup-v2) {
     transition: none;
   }
 }
-
 
 /* Covered situation photos: the second is always open; others respond to pointer or focus. */
 .moment-tile {

@@ -29,11 +29,11 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
     }
     const fetchUnread = async () => {
       try {
-        const { cartCount } = await supabase
+        const { count } = await supabase
           .from("messages")
-          .select("*", { cartCount: "exact", head: true })
+          .select("*", { count: "exact", head: true })
           .eq("is_read", false);
-        setUnreadCount(cartCount || 0);
+        setUnreadCount(count || 0);
       } catch {
         // ignore
       }

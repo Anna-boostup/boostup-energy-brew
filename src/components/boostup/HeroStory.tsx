@@ -64,7 +64,7 @@ export function HeroStory() {
           <li
             key={item.q}
             data-about-item
-            className={`rounded-card border-2 border-forest p-6 text-left ${item.highlight ? "bg-bu-lime shadow-[6px_6px_0_var(--forest)]" : "bg-bu-cream"}`}
+            className={`rounded-card border-2 border-forest p-6 text-left ${item.highlight ? "bg-bu-lime shadow-[6px_6px_0_var(--bu-forest)]" : "bg-bu-cream"}`}
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold text-forest">0{i + 1}</span>
