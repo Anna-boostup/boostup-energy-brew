@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { SITE_CONTENT } from '@/config/site-content';
 import { SITE_CONTENT_EN } from '@/config/site-content-en';
 import { useLanguage } from '@/context/LanguageContext';
+import { cleanSiteDisplayContent } from '@/lib/displayText';
 
 type SiteContent = typeof SITE_CONTENT;
 type LocalizedContent = SiteContent & { lang: string };
@@ -149,7 +150,7 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const activeContentBase = language === 'en' ? contentEN : contentCZ;
     const content = React.useMemo<LocalizedContent>(() => ({
-        ...(previewContent ? (previewContent as SiteContent) : activeContentBase),
+        ...cleanSiteDisplayContent(previewContent ? (previewContent as SiteContent) : activeContentBase),
         lang: language,
     }), [previewContent, activeContentBase, language]);
 

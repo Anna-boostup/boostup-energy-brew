@@ -53,7 +53,7 @@ const AdminMockup = ({ id, activeItemId }: { id: string, activeItemId?: string }
                             <span className="w-4" />
                         </div>
                         <div className="space-y-3 p-3 bg-[#2a1b18] rounded-xl border border-[#482823] text-center">
-                            <span className="font-bold text-[#ff7d70] block text-[10px] animate-pulse">🔴 NOUZOVÝ VYPÍNAČ AKTIVNÍ</span>
+                            <span className="font-bold text-[#ff7d70] block text-[10px] animate-pulse">NOUZOVÝ VYPÍNAČ AKTIVNÍ</span>
                             <p className="text-[8px] text-[#ff7d70]/80">E-shop je zablokován a nepřijímá objednávky.</p>
                             <div className="flex justify-center">
                                 <div className="w-8 h-4 bg-[#482823] rounded-full p-0.5 flex justify-start items-center">
@@ -222,7 +222,7 @@ const AdminMockup = ({ id, activeItemId }: { id: string, activeItemId?: string }
                         <div className="space-y-1">
                             <span className="text-[7px] opacity-60 uppercase">Nadpis Zvýrazněný</span>
                             <div className="bg-[#23311f] p-1.5 rounded border border-[#32452c] text-lime font-bold truncate">
-                                MOZEK ⚡
+                                MOZEK
                             </div>
                         </div>
                         <div className="flex justify-between gap-2 pt-1">
@@ -282,7 +282,7 @@ const AdminMockup = ({ id, activeItemId }: { id: string, activeItemId?: string }
                         <div className="space-y-1">
                             <span className="text-[7px] opacity-60">Předmět:</span>
                             <div className="bg-[#23311f] p-1.5 rounded border border-[#32452c] text-[#b4cfa6] truncate">
-                                ✅ Potvrzení objednávky {"{{orderNumber}}"} | BoostUp
+Potvrzení objednávky {"{{orderNumber}}"} | BoostUp
                             </div>
                         </div>
                         <span className="block text-[7px] opacity-60">Dostupné značky:</span>
@@ -634,15 +634,15 @@ const AdminMockup = ({ id, activeItemId }: { id: string, activeItemId?: string }
                         </div>
                         <div className="space-y-1.5">
                             <div className="p-1.5 bg-sky-950/40 border border-sky-800/30 rounded flex justify-between text-[7px] items-center">
-                                <span>🛒 Prodej přes net</span>
+                                <span>Prodej přes net</span>
                                 <span className="text-sky-400 font-bold">12 400 Kč</span>
                             </div>
                             <div className="p-1.5 bg-orange-950/40 border border-orange-800/30 rounded flex justify-between text-[7px] items-center">
-                                <span>📝 Dopsaná objednávka</span>
+                                <span>Dopsaná objednávka</span>
                                 <span className="text-orange-400 font-bold">4 200 Kč</span>
                             </div>
                             <div className="p-1.5 bg-lime/10 border border-lime/20 rounded flex justify-between text-[7px] items-center">
-                                <span>🎁 Promo dárek</span>
+                                <span>Promo dárek</span>
                                 <span className="text-lime font-bold">0 Kč (24 ks)</span>
                             </div>
                         </div>
@@ -841,7 +841,7 @@ const AdminMockup = ({ id, activeItemId }: { id: string, activeItemId?: string }
             description: "Správa textů, ingrediencí, konceptů a domovské stránky",
             path: "/admin/content",
             items: [
-                { id: 'hero_banner', label: "Úprava hlavní sekce (Hero Banner)", description: "Postup:\nV záložce 'Obsah webu' najdete formulář pro úpravu úvodního banneru. Můžete přepsat hlavní nadpis (rozdělený na Část 1 a Část 2), zvýrazněný text (např. 'MOZEK ⚡') a podnadpisy.\n\nUložení:\nKaždá změna se projeví okamžitě po kliknutí na 'Uložit změny'." },
+                { id: 'hero_banner', label: "Úprava hlavní sekce (Hero Banner)", description: "Postup:\nV záložce 'Obsah webu' najdete formulář pro úpravu úvodního banneru. Můžete přepsat hlavní nadpis (rozdělený na Část 1 a Část 2), zvýrazněný text (např. 'MOZEK') a podnadpisy.\n\nUložení:\nKaždá změna se projeví okamžitě po kliknutí na 'Uložit změny'." },
                 { id: 'concept_3b', label: "Správa 3B Konceptu (Brain, Body, Balance)", description: "Postup:\nUmožňuje editovat textový obsah tří hlavních pilířů naší filozofie. Upravovat můžete jak texty na samotných kartách na úvodní straně, tak i detailní informace, které se zobrazí v popup okně po kliknutí zákazníka na tlačítko 'Zjistit více'." },
                 { id: 'ingredients', label: "Editace ingrediencí a složení", description: "Postup:\nZde spravujete seznam funkčních složek BoostUp nápoje. U každé ingredience (např. L-theanin, kofein, adaptogeny) můžete upravit název, množství na plechovku, doprovodnou ikonu a podrobný vědecky podložený popis jejích účinků." },
                 { id: 'flavors', label: "Správa příchutí a produktů", description: "Postup:\nUmožňuje přizpůsobit vzhled produktových karet pro jednotlivé příchutě (Lemon Blast, Red Dragon, Silky Breeze). Můžete nastavit barvu pozadí karty (pomocí hex kódu), upravit název, popisek chuti a energetického profilu." },

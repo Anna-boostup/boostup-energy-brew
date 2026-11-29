@@ -36,18 +36,18 @@ interface CatalogProduct {
 }
 
 const CATALOG_PRODUCTS: CatalogProduct[] = [
-    { sku: 'lemon-3', name: '🍋 Lemon Blast (3 ks)', packSize: 3, baseFlavor: 'lemon' },
-    { sku: 'lemon-12', name: '🍋 Lemon Blast (12 ks)', packSize: 12, baseFlavor: 'lemon' },
-    { sku: 'lemon-21', name: '🍋 Lemon Blast (21 ks)', packSize: 21, baseFlavor: 'lemon' },
-    { sku: 'red-3', name: '🍓 Red Rush (3 ks)', packSize: 3, baseFlavor: 'red' },
-    { sku: 'red-12', name: '🍓 Red Rush (12 ks)', packSize: 12, baseFlavor: 'red' },
-    { sku: 'red-21', name: '🍓 Red Rush (21 ks)', packSize: 21, baseFlavor: 'red' },
-    { sku: 'silky-3', name: '🌿 Silky Leaf (3 ks)', packSize: 3, baseFlavor: 'silky' },
-    { sku: 'silky-12', name: '🌿 Silky Leaf (12 ks)', packSize: 12, baseFlavor: 'silky' },
-    { sku: 'silky-21', name: '🌿 Silky Leaf (21 ks)', packSize: 21, baseFlavor: 'silky' },
-    { sku: 'mix-3', name: '🌈 MIX Pack (3 ks)', packSize: 3, isMix: true },
-    { sku: 'mix-12', name: '🌈 MIX Pack (12 ks)', packSize: 12, isMix: true },
-    { sku: 'mix-21', name: '🌈 MIX Pack (21 ks)', packSize: 21, isMix: true },
+    { sku: 'lemon-3', name: 'Lemon Blast (3 ks)', packSize: 3, baseFlavor: 'lemon' },
+    { sku: 'lemon-12', name: 'Lemon Blast (12 ks)', packSize: 12, baseFlavor: 'lemon' },
+    { sku: 'lemon-21', name: 'Lemon Blast (21 ks)', packSize: 21, baseFlavor: 'lemon' },
+    { sku: 'red-3', name: 'Red Rush (3 ks)', packSize: 3, baseFlavor: 'red' },
+    { sku: 'red-12', name: 'Red Rush (12 ks)', packSize: 12, baseFlavor: 'red' },
+    { sku: 'red-21', name: 'Red Rush (21 ks)', packSize: 21, baseFlavor: 'red' },
+    { sku: 'silky-3', name: 'Silky Leaf (3 ks)', packSize: 3, baseFlavor: 'silky' },
+    { sku: 'silky-12', name: 'Silky Leaf (12 ks)', packSize: 12, baseFlavor: 'silky' },
+    { sku: 'silky-21', name: 'Silky Leaf (21 ks)', packSize: 21, baseFlavor: 'silky' },
+    { sku: 'mix-3', name: 'MIX Pack (3 ks)', packSize: 3, isMix: true },
+    { sku: 'mix-12', name: 'MIX Pack (12 ks)', packSize: 12, isMix: true },
+    { sku: 'mix-21', name: 'MIX Pack (21 ks)', packSize: 21, isMix: true },
 ];
 
 export const CreateOrderDialog = ({ isOpen, onClose }: CreateOrderDialogProps) => {
@@ -746,7 +746,7 @@ export const CreateOrderDialog = ({ isOpen, onClose }: CreateOrderDialogProps) =
                                                     </div>
                                                     <div className="grid grid-cols-3 gap-2">
                                                         <div className="space-y-1">
-                                                            <Label className="text-[8px] font-bold text-olive-dark/60">🍋 Lemon</Label>
+                                                            <Label className="text-[8px] font-bold text-olive-dark/60">Lemon</Label>
                                                             <Input 
                                                                 type="number" 
                                                                 min="0" 
@@ -756,7 +756,7 @@ export const CreateOrderDialog = ({ isOpen, onClose }: CreateOrderDialogProps) =
                                                             />
                                                         </div>
                                                         <div className="space-y-1">
-                                                            <Label className="text-[8px] font-bold text-olive-dark/60">🍓 Red</Label>
+                                                            <Label className="text-[8px] font-bold text-olive-dark/60">Red</Label>
                                                             <Input 
                                                                 type="number" 
                                                                 min="0" 
@@ -766,7 +766,7 @@ export const CreateOrderDialog = ({ isOpen, onClose }: CreateOrderDialogProps) =
                                                             />
                                                         </div>
                                                         <div className="space-y-1">
-                                                            <Label className="text-[8px] font-bold text-olive-dark/60">🌿 Silky</Label>
+                                                            <Label className="text-[8px] font-bold text-olive-dark/60">Silky</Label>
                                                             <Input 
                                                                 type="number" 
                                                                 min="0" 

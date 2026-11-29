@@ -8,8 +8,8 @@ export interface ManufactureMaterial {
     name: string;
     quantity: number;
     unit: string;
-    min_quantity: number;       // 🔴 kritická úroveň
-    warning_quantity: number;  // 🟡 varovná úroveň
+    min_quantity: number;       //kritická úroveň
+    warning_quantity: number;  //varovná úroveň
     notifications_enabled: boolean;
     created_at: string;
 }
@@ -60,7 +60,7 @@ export const ManufactureProvider: React.FC<{ children: React.ReactNode }> = ({ c
             const warningItems = materials.filter(m => m.notifications_enabled && m.quantity > m.min_quantity && m.warning_quantity > 0 && m.quantity <= m.warning_quantity);
             if (criticalItems.length > 0) {
                 toast({
-                    title: "🔴 Kritický stav zásob!",
+                    title: "Kritický stav zásob!",
                     description: `Okamžitě doplňte: ${criticalItems.map(m => m.name).join(", ")}.`,
                     variant: "destructive",
                     duration: 12000,
@@ -68,7 +68,7 @@ export const ManufactureProvider: React.FC<{ children: React.ReactNode }> = ({ c
             }
             if (warningItems.length > 0) {
                 toast({
-                    title: "🟡 Varování: zásoby brzy dojdou",
+                    title: "Varování: zásoby brzy dojdou",
                     description: `Brzy bude potřeba doplnit: ${warningItems.map(m => m.name).join(", ")}.`,
                     duration: 9000,
                 });

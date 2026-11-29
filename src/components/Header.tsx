@@ -61,7 +61,7 @@ const Header = ({ variant = 'default' }: HeaderProps) => {
             
             // Trigger notification if count increased
             if (newCount > unreadCount && typeof window !== 'undefined' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                new Notification('Nová zpráva! 📧', {
+                new Notification('Nová zpráva!', {
                     body: `Máte ${newCount} nepřečtených zpráv od zákazníků.`,
                     icon: '/favicon.png'
                 });

@@ -1,4 +1,5 @@
 import { useToast } from "@/hooks/use-toast";
+import { stripDisplayEmoji } from "@/lib/displayText";
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
 
 export function Toaster() {
@@ -10,8 +11,8 @@ export function Toaster() {
         return (
           <Toast key={id} {...props}>
             <div className="grid gap-1">
-              {title && <ToastTitle>{title}</ToastTitle>}
-              {description && <ToastDescription>{description}</ToastDescription>}
+              {title && <ToastTitle>{typeof title === "string" ? stripDisplayEmoji(title) : title}</ToastTitle>}
+              {description && <ToastDescription>{typeof description === "string" ? stripDisplayEmoji(description) : description}</ToastDescription>}
             </div>
             {action}
             <ToastClose />
