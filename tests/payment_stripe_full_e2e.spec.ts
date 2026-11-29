@@ -172,15 +172,42 @@ test.describe('Full Stripe E2E — Real Gateway + Webhook', () => {
     // 11. Počkat na webhook (Stripe volá náš server asynchronně, typicky do 5s)
     await page.waitForTimeout(6000);
 
-    // 12. Ověřit objednávku v adminu (použijeme nový context s admin session, protože hlavní test běží jako guest)
-    const adminContext = await page.context().browser().newContext({
+    // 12. Ověřit vytvoření objednávky přes admin session v Supabase (administrace je v samostatném CRM)
+    const adminContext = await page.context().browser()!.newContext({
       storageState: 'playwright/.auth/admin.json'
     });
     const adminPage = await adminContext.newPage();
-    await adminPage.goto('/admin/orders', { waitUntil: 'load', timeout: 30000 });
-    const shortOrderNumber = orderNumber.substring(0, 12);
-    await expect(adminPage.locator(`text=${shortOrderNumber}`).first()).toBeVisible({ timeout: 20000 });
-    console.log(`✅ Objednávka ${orderNumber} (zkráceně ${shortOrderNumber}) nalezena v administraci`);
+    let sbOrigin = '';
+    let sbKey = '';
+    adminPage.on('request', req => {
+      if (req.url().includes('supabase.co')) {
+        sbOrigin = new URL(req.url()).origin;
+        sbKey = req.headers()['apikey'] || sbKey;
+      }
+    });
+    await adminPage.goto('/account/profile', { waitUntil: 'load', timeout: 30000 });
+    const found = await adminPage.evaluate(
+      async ({ origin, apiKey, id }) => {
+        if (!origin || !apiKey || !id) return false;
+        let token = '';
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
+            const p = JSON.parse(localStorage.getItem(k) || '{}');
+            token = p?.access_token || p?.currentSession?.access_token || '';
+            if (token) break;
+          }
+        }
+        const res = await fetch(`${origin}/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=id`, {
+          headers: { apikey: apiKey, Authorization: `Bearer ${token}` },
+        });
+        const rows = res.ok ? await res.json() : [];
+        return Array.isArray(rows) && rows.length > 0;
+      },
+      { origin: sbOrigin, apiKey: sbKey, id: orderNumber }
+    );
+    expect(found).toBe(true);
+    console.log(`✅ Objednávka ${orderNumber} nalezena v databázi`);
     await adminContext.close();
   });
 

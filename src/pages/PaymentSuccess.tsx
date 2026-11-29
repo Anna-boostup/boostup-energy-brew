@@ -34,11 +34,9 @@ const PaymentSuccess = () => {
     // Host bez účtu (null) žádnou správu předplatného nemá → tlačítko skryjeme.
     const subscriptionsPath = !profile
         ? null
-        : profile.role === 'admin'
-            ? '/admin/profile?tab=subscriptions'
-            : profile.account_type === 'company'
-                ? '/company-account/subscriptions'
-                : '/account/subscriptions';
+        : profile.account_type === 'company'
+            ? '/company-account/subscriptions'
+            : '/account/subscriptions';
 
     // U dokončeného předplatného NEODPOČÍTÁVÁME ani nepřesměrováváme — uživatel si má
     // v klidu přečíst další kroky. Odpočet běží jen u běžných objednávek a čekajících plateb.

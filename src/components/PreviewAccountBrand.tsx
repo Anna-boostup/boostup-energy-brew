@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 // commit is later merged into another branch. Never changes account logic.
 const isPreviewHost = () =>
   typeof window !== "undefined" &&
-  ["www.preview.drinkboostup.cz", "preview.drinkboostup.cz"].includes(window.location.hostname);
+  [
+    "www.preview.drinkboostup.cz",
+    "preview.drinkboostup.cz",
+    "www.test.drinkboostup.cz",
+    "test.drinkboostup.cz",
+  ].includes(window.location.hostname);
 
 const styles = `
 /* BoostUp brand manual: pp. 13, 16, 18, 21 and 30. */

@@ -20,9 +20,6 @@ import {
 import "@/styles/boostup-home.css";
 
 function resolveDestination(profile: { account_type?: string; role?: string } | null) {
-  if (profile?.account_type === "admin" || profile?.role === "admin") {
-    return "/admin";
-  }
   if (profile?.account_type === "company") {
     return "/company-account";
   }
