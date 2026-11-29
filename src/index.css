@@ -184,12 +184,7 @@
     font-size: var(--font-size-base);
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
+  :is(h1, h2, h3, h4, h5, h6):not(:where(.boostup-v2, .boostup-v2 *)) {
     font-family: var(--font-heading);
     font-weight: var(--font-weight-heading);
     letter-spacing: var(--letter-spacing-heading);

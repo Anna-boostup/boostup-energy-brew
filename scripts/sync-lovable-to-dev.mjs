@@ -51,7 +51,7 @@ function translateTokens(source) {
     'import { BOOSTUP_FLAVORS as FLAVORS } from "@/lib/boostup-products";'
   );
 
-  // 3. Přeložit kolizní barvy `cream` a `lime` na `bu-cream` a `bu-lime`
+  // 3. Přeložit kolizní barvy `cream` a `lime` na `bu-cream` a `bu-lime` a CSS proměnné
   code = code.replace(
     /\b(bg|text|border|ring|fill|stroke|from|via|to|decoration|outline)-(cream|lime)(?=\b|\/)/g,
     "$1-bu-$2"
@@ -61,6 +61,7 @@ function translateTokens(source) {
     "$1$2-bu-$3"
   );
   code = code.replace(/variant="lime"/g, 'variant="bu-lime"');
+  code = code.replace(/var\(--(forest-deep|forest|lime|cream|ember|wine|blush)\)/g, "var(--bu-$1)");
 
   // 4. Zajistit třídu `boostup-v2` na Radix portálech (DialogContent / SheetContent), aby dědily font Sora
   code = code.replace(
@@ -101,6 +102,9 @@ function adaptHeroStory(rawCode) {
  */
 function adaptNav(rawCode) {
   let code = translateTokens(rawCode);
+  // Přeložit `count` na `cartCount` PŘED vložením Supabase dotazu s `{ count: "exact" }`
+  code = code.replace(/\bconst\s*\{\s*count\s*,\s*setOpen\s*\}\s*=\s*useCart\(\);/, "const { cartCount, setOpen } = useCart();");
+  code = code.replace(/\bcount\b/g, "cartCount");
 
   // Zajistit potřebné importy pro živý e-shop
   code = code.replace(
@@ -142,7 +146,7 @@ function adaptNav(rawCode) {
 
   // Upravit signaturu komponenty Nav a stav přihlášeného uživatele
   code = code.replace(
-    /export\s+function\s+Nav\s*\(\s*\)\s*\{\s*const\s*\{\s*count\s*,\s*setOpen\s*\}\s*=\s*useCart\(\);/,
+    /export\s+function\s+Nav\s*\(\s*\)\s*\{\s*const\s*\{\s*cartCount\s*,\s*setOpen\s*\}\s*=\s*useCart\(\);/,
     `export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
   const { cartCount } = useCart();
   const { user, profile } = useAuth();
@@ -186,9 +190,8 @@ function adaptNav(rawCode) {
     : "Přihlásit se";`
   );
 
-  // Přidat data-site-header na <header> a boostup-v2 na mobilní SheetContent portal
+  // Přidat data-site-header na <header>
   code = code.replace(/<header\s+className=/, "<header data-site-header className=");
-  code = code.replace(/<SheetContent(\s+[^>]*?)className="/g, '<SheetContent$1className="boostup-v2 ');
 
   // Přepsat všechna tlačítka košíku na živý onOpenCart + přidat před ně ikonu profilu (a admin zpráv), zabalené do jednoho JSX kontejneru
   code = code.replace(
@@ -244,9 +247,6 @@ function adaptNav(rawCode) {
         </div>`
   );
 
-  // Zbylé reference na `count`
-  code = code.replace(/\bcount\b/g, "cartCount");
-
   return code;
 }
 
@@ -265,8 +265,8 @@ function syncStylesCss(lovableCss) {
   tailCss = tailCss
     // Odstranit globální prefers-reduced-motion blok s `*`, aby nezasahoval mimo .boostup-v2
     .replace(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*html\s*\{[\s\S]*?\}\s*\}/g, "")
-    // Přeložit Tailwind v4 @utility <name> na :where(.boostup-v2 .<name>)
-    .replace(/@utility\s+([a-zA-Z0-9_-]+)\s*\{/g, ":where(.boostup-v2 .$1) {")
+    // Přeložit Tailwind v4 @utility <name> na :where(.boostup-v2) .<name> (specificita 0,1,0 - nepřepíše ji reset h1/h2/h3)
+    .replace(/@utility\s+([a-zA-Z0-9_-]+)\s*\{/g, ":where(.boostup-v2) .$1 {")
     .replace(/var\(--forest-deep\b/g, "var(--bu-forest-deep")
     .replace(/var\(--forest\b/g, "var(--bu-forest")
     .replace(/var\(--lime\b/g, "var(--bu-lime")
@@ -280,7 +280,7 @@ function syncStylesCss(lovableCss) {
 
   const existingAnchor =
     tagUtilIndex !== -1
-      ? currentHomeCss.indexOf(":where(.boostup-v2 .tag)")
+      ? currentHomeCss.indexOf(":where(.boostup-v2) .tag")
       : currentHomeCss.indexOf(".cta-lead {");
   if (existingAnchor === -1) return false;
 
