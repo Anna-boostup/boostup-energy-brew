@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] Úvodní vizuál: fotografie se čtyřmi lahvičkami na podstavcích nahrazena dodanou fotkou lahviček BoostUp na limetkovém pozadí (1614×975); rámeček, limetkový ofsét ani zbytek stránky se neměnily. Ověřeno v prohlížeči na 1440 i 390 px, 14 testů prošlo, build v pořádku.
+
 - [x] Sjednotit počítačovou navigaci od 768 px do jednořádkové vycentrované podoby, sladit výběr příchutí s možnostmi nákupu, vyměnit čtyři situační fotografie, odstranit označení „(ukázka)“, změnit kolečko Currant Pop na světle růžové a sjednotit navigaci v patičce s horní lištou. Ověřeno v prohlížeči na 768–1920 px i mobilu, 7 testů prošlo, build v pořádku.
 
 - [x] Sekce „Čtyři vrstvy, jeden shot“: obrázek lahvičky vyměněn za dodaný náčrt BU2 (1084×1451, průhledné pozadí); rámeček přizpůsoben novému poměru stran, nic se nepřekrývá. Ověřeno na počítači i mobilu, 14 testů prošlo, build v pořádku.

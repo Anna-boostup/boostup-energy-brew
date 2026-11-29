@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ArrowRight, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import bottles from "@/assets/boostup-four-bottles-cropped.png.asset.json";
+import bottles from "@/assets/boostup-hero-bottles-lime.jpeg.asset.json";
 
 const ABOUT = [
   { q: "Co to je?", a: "Funkční 60ml shot pro mentální výkon. Stimulanty, adaptogeny, vitamíny a minerály.", dot: "bg-lime text-forest" },
@@ -62,7 +62,7 @@ export function HeroStory() {
           <div aria-hidden className="absolute inset-0 translate-x-[6px] translate-y-[6px] rounded-card bg-lime" />
           <img
             src={bottles.url}
-            alt="Čtyři lahvičky BoostUp Pure Shot: Apple Spice, Berry Riot, Currant Pop a Ginger Twist"
+            alt="Lahvičky BoostUp Pure Shot všech čtyř příchutí na limetkovém pozadí"
             className="relative w-full rounded-card border-2 border-forest"
             fetchPriority="high"
           />
