@@ -27,12 +27,11 @@ test.describe('Frontend Smoke Test', () => {
         throw error;
     }
     
-    // Check navigation (Responsive check)
-    const nav = page.locator('nav').first();
+    // Check navigation (Responsive check — supports separate mobile and desktop <nav> elements)
+    const visibleNav = page.locator('nav').filter({ visible: true }).first();
     const mobileMenuBtn = page.locator('button[aria-label*="menu" i]').first();
     
-    // On mobile, 'nav' might be hidden (desktop-only classes), so we check for either nav or mobile toggle
-    const isNavVisible = await nav.isVisible();
+    const isNavVisible = (await visibleNav.count()) > 0 && (await visibleNav.isVisible());
     const isMobileToggleVisible = await mobileMenuBtn.isVisible();
     
     expect(isNavVisible || isMobileToggleVisible).toBe(true);

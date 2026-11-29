@@ -127,7 +127,7 @@ function Choice({
       className={cn(
         "flex min-w-0 items-start gap-3 rounded-card border-2 p-4 text-left transition-colors",
         active
-          ? "border-primary border-forest bg-forest/10"
+          ? "border-forest border-primary bg-forest/10"
           : "border-forest/20 hover:border-forest/50"
       )}
     >
@@ -292,22 +292,22 @@ const CheckoutPage = () => {
 
         setFormData(prev => ({
           ...prev,
-          firstName,
-          lastName,
+          firstName: firstName || prev.firstName,
+          lastName: lastName || prev.lastName,
           email: data.email || user.email || prev.email,
           phone: delivery.phone || prev.phone,
-          street: delivery.street || '',
-          houseNumber: delivery.houseNumber || '',
-          city: delivery.city || '',
-          zip: delivery.zip || '',
-          isCompany: billing.isCompany === true || data.account_type === 'company',
-          companyName: billing.company || '',
-          ico: billing.ico || '',
-          dic: billing.dic || '',
-          billingStreet: billing.street || '',
-          billingHouseNumber: billing.houseNumber || '',
-          billingCity: billing.city || '',
-          billingZip: billing.zip || ''
+          street: delivery.street || prev.street,
+          houseNumber: delivery.houseNumber || prev.houseNumber,
+          city: delivery.city || prev.city,
+          zip: delivery.zip || prev.zip,
+          isCompany: billing.isCompany === true || data.account_type === 'company' || prev.isCompany,
+          companyName: billing.company || prev.companyName,
+          ico: billing.ico || prev.ico,
+          dic: billing.dic || prev.dic,
+          billingStreet: billing.street || prev.billingStreet,
+          billingHouseNumber: billing.houseNumber || prev.billingHouseNumber,
+          billingCity: billing.city || prev.billingCity,
+          billingZip: billing.zip || prev.billingZip
         }));
 
         if (billing.isSame !== undefined) {
