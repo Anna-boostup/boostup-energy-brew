@@ -1,20 +1,38 @@
-// Force redeploy - Final Merged Production Version (Loveble Design + Development Logic)
-import React, { useState, useEffect, useRef, useTransition } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef, useTransition, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { useCart } from '@/context/CartContext';
 import { useShippingCountries } from '@/hooks/useShippingCountries';
-import { convertPrice, formatMoney, getShippingCost, findCountry, bottlesInCart, DEFAULT_SHIPPING_COUNTRIES, type DeliveryMethodId } from '@/config/shipping';
+import {
+  convertPrice,
+  formatMoney,
+  getShippingCost,
+  findCountry,
+  bottlesInCart,
+  DEFAULT_SHIPPING_COUNTRIES,
+  type DeliveryMethodId,
+} from '@/config/shipping';
 import { useInventory, Order } from '@/context/InventoryContext';
 import {
-  ArrowLeft, ShoppingBag, CreditCard, Truck, CheckCircle,
-  Loader2, Package, FileText, ChevronLeft, MapPin,
-  Minus, Plus, Trash2, Lock, Sparkles, AlertCircle, X, UserPlus, Info
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  CreditCard,
+  FileText,
+  Landmark,
+  Loader2,
+  MapPin,
+  Package,
+  Tag,
+  Truck,
+  User as UserIcon,
+  UserPlus,
+  AlertCircle,
+  X,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { useSubscriptionDiscount } from "@/hooks/useSubscriptionDiscount";
 import { Label } from "@/components/ui/label";
 import { Button } from '@/components/ui/button';
@@ -25,14 +43,13 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import StripeExpressButtons from '@/components/stripe/StripeExpressButtons';
 import { Logo } from '@/components/boostup/Logo';
+import { CartLineCard, FreeShippingBar } from '@/components/boostup/CartDrawer';
+import { useContent } from '@/context/ContentContext';
+import { trackBeginCheckout } from '@/lib/analytics';
+import { cn } from '@/lib/utils';
 import '@/styles/boostup-home.css';
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '');
-
-import bottleLemon from "@/assets/bottle-lemon.webp";
-import bottleRed from "@/assets/bottle-red.webp";
-import bottleSilky from "@/assets/bottle-silky.webp";
-const bottlesHero = "/hero-vse.webp";
 
 const KNOWN_FLAVOR_KEYS = ['ginger', 'apple', 'currant', 'berry', 'lemon', 'red', 'silky'] as const;
 
@@ -40,29 +57,6 @@ const resolveFlavorKey = (raw?: string | null): string | null => {
   if (!raw) return null;
   const lower = raw.toLowerCase();
   return KNOWN_FLAVOR_KEYS.find(k => lower.includes(k)) || null;
-};
-
-const getFallbackImage = (item: any) => {
-  if (item.flavorMode === 'mix') return '/boostup/boostup-four-bottles-cropped.png';
-  const key = resolveFlavorKey(item.flavor) || resolveFlavorKey(item.name);
-  if (key === 'ginger') return '/boostup/bottle-ginger-v2.webp';
-  if (key === 'apple') return '/boostup/bottle-apple-v2.webp';
-  if (key === 'currant') return '/boostup/bottle-currant-v2.webp';
-  if (key === 'berry') return '/boostup/bottle-berry-v2.webp';
-  if (key === 'lemon') return bottleLemon;
-  if (key === 'red') return bottleRed;
-  if (key === 'silky') return bottleSilky;
-  return bottlesHero;
-};
-
-const resolveCartItemImage = (item: any) => {
-  if (
-    typeof item?.image === 'string' &&
-    (item.image.startsWith('/boostup/') || item.image.startsWith('http') || item.image.startsWith('data:'))
-  ) {
-    return item.image;
-  }
-  return getFallbackImage(item);
 };
 
 // ---- Email Helper — calls our Vercel serverless function (avoids CORS) ----
@@ -84,24 +78,88 @@ const sendOrderConfirmationEmail = async (
   }
 };
 
-import { useContent } from '@/context/ContentContext';
-import { trackBeginCheckout } from '@/lib/analytics';
+function Panel({
+  icon: Icon,
+  title,
+  aside,
+  children,
+}: {
+  icon: typeof UserIcon;
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="min-w-0 rounded-card border-2 border-forest bg-bu-cream p-5 md:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="title-card flex items-center gap-3 text-forest">
+          <Icon className="size-5 shrink-0" />
+          <span>{title}</span>
+        </h2>
+        {aside}
+      </div>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
 
-const CheckoutInfoTip = ({ text }: { text: string }) => (
-    <Tooltip>
-        <TooltipTrigger asChild>
-            <button type="button" tabIndex={-1} aria-label="Nápověda" className="opacity-60 hover:opacity-100 transition-opacity align-middle inline-flex items-center justify-center min-w-[24px] min-h-[24px]">
-                <Info className="w-3 h-3 inline" />
-            </button>
-        </TooltipTrigger>
-        <TooltipContent className="max-w-[260px] text-xs leading-relaxed">{text}</TooltipContent>
-    </Tooltip>
-);
+function Choice({
+  active,
+  onClick,
+  icon: Icon,
+  title,
+  note,
+  testId,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: typeof UserIcon;
+  title: string;
+  note: string;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "flex min-w-0 items-start gap-3 rounded-card border-2 p-4 text-left transition-colors",
+        active
+          ? "border-primary border-forest bg-forest/10"
+          : "border-forest/20 hover:border-forest/50"
+      )}
+    >
+      <span
+        className={cn(
+          "grid size-10 shrink-0 place-items-center rounded-full transition-colors",
+          active ? "bg-forest text-bu-lime" : "bg-bu-lime/50 text-forest"
+        )}
+      >
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-base font-bold text-forest">{title}</span>
+        <span className="mt-0.5 block break-words text-sm text-forest-deep/75">{note}</span>
+      </span>
+      {active && <Check className="ml-auto size-5 shrink-0 text-forest" />}
+    </button>
+  );
+}
 
 const CheckoutPage = () => {
   const { content } = useContent();
   const isSalesEnabled = content.isSalesEnabled !== false;
-  const { cart, cartTotal, discountAmount, appliedPromoCode, applyPromoCode, removePromoCode, clearCart } = useCart();
+  const {
+    cart,
+    cartTotal,
+    discountAmount,
+    appliedPromoCode,
+    applyPromoCode,
+    removePromoCode,
+    clearCart,
+  } = useCart();
   const hasSubscription = cart.some(item => item.subscriptionInterval);
   const { addOrder, decrementStock, getStock, products } = useInventory();
   const { user } = useAuth();
@@ -114,11 +172,11 @@ const CheckoutPage = () => {
   const [selectedPoint, setSelectedPoint] = useState<any>(null);
 
   // Payment States
-  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [, setIsRedirecting] = useState(false);
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [clientSecret] = useState<string | null>(null);
   const [isStripeModalOpen, setIsStripeModalOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   // Billing Address State
   const [billingSameAsDelivery, setBillingSameAsDelivery] = useState(true);
@@ -133,7 +191,6 @@ const CheckoutPage = () => {
     houseNumber: '',
     city: '',
     zip: '',
-    // Billing fields
     isCompany: false,
     companyName: '',
     ico: '',
@@ -142,7 +199,6 @@ const CheckoutPage = () => {
     billingHouseNumber: '',
     billingCity: '',
     billingZip: '',
-
     deliveryMethod: 'personal',
     packetaPointId: '',
     paymentMethod: '',
@@ -154,7 +210,6 @@ const CheckoutPage = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // U předplatného předzaškrtneme založení účtu (host to může odškrtnout).
-  // Efekt (ne init) kvůli async hydrataci košíku — nastaví se jednou, až hasSubscription zesílí na true.
   const accountDefaulted = useRef(false);
   useEffect(() => {
     if (hasSubscription && !user && !accountDefaulted.current) {
@@ -171,27 +226,33 @@ const CheckoutPage = () => {
   const convertedSubtotal = convertPrice(cartTotal, selectedCountry);
   const totalBottles = bottlesInCart(cart);
   const freeByRule = cart.some(item => item.pack === 21);
-  const shippingCostCurrency = getShippingCost(selectedCountry, formData.deliveryMethod as DeliveryMethodId, totalBottles, convertedSubtotal, freeByRule);
+  const shippingCostCurrency = getShippingCost(
+    selectedCountry,
+    formData.deliveryMethod as DeliveryMethodId,
+    totalBottles,
+    convertedSubtotal,
+    freeByRule
+  );
   const orderTotalCurrency = convertedSubtotal + shippingCostCurrency;
   const shippingCostCzk = selectedCountry.rate > 0 ? Math.round(shippingCostCurrency / selectedCountry.rate) : shippingCostCurrency;
+
   useEffect(() => {
-    const avail = (['personal', 'zasilkovna', 'courier'] as DeliveryMethodId[]).filter(m => selectedCountry.methods[m] !== undefined && selectedCountry.methods[m] !== null);
+    const avail = (['personal', 'zasilkovna', 'courier'] as DeliveryMethodId[]).filter(
+      m => selectedCountry.methods[m] !== undefined && selectedCountry.methods[m] !== null
+    );
     if (avail.length > 0 && !avail.includes(formData.deliveryMethod as DeliveryMethodId)) {
       setFormData(prev => ({ ...prev, deliveryMethod: avail[0], packetaPointId: '' }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deliveryCountry]);
+  }, [deliveryCountry, formData.deliveryMethod, selectedCountry.methods]);
 
-  // Dynamically set checkout page title to look cleaner in Google Pay/Apple Pay sheet
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = 'BoostUp Energy';
+    document.title = 'Pokladna | BoostUp';
     return () => {
       document.title = prevTitle;
     };
   }, []);
 
-  // Track Begin Checkout
   useEffect(() => {
     if (cart.length > 0) {
       const items = cart.map(item => ({
@@ -209,7 +270,6 @@ const CheckoutPage = () => {
   useEffect(() => {
     if (!user) return;
 
-    // Immediately pre-fill guaranteed email to prevent UI race conditions
     if (user.email && !formData.email) {
       setFormData(prev => ({ ...prev, email: user.email || '' }));
     }
@@ -222,7 +282,6 @@ const CheckoutPage = () => {
         .single();
 
       if (!error && data) {
-        // Parse full name
         const names = (data.full_name || '').split(' ');
         const firstName = names[0] || '';
         const lastName = names.slice(1).join(' ') || '';
@@ -233,16 +292,15 @@ const CheckoutPage = () => {
 
         setFormData(prev => ({
           ...prev,
-          firstName: firstName,
-          lastName: lastName,
+          firstName,
+          lastName,
           email: data.email || user.email || prev.email,
           phone: delivery.phone || prev.phone,
           street: delivery.street || '',
           houseNumber: delivery.houseNumber || '',
           city: delivery.city || '',
           zip: delivery.zip || '',
-
-          isCompany: billing.isCompany === true,
+          isCompany: billing.isCompany === true || data.account_type === 'company',
           companyName: billing.company || '',
           ico: billing.ico || '',
           dic: billing.dic || '',
@@ -258,7 +316,7 @@ const CheckoutPage = () => {
       }
     };
 
-    fetchProfile();
+    void fetchProfile();
   }, [user]);
 
   // Sync abandoned cart
@@ -272,7 +330,7 @@ const CheckoutPage = () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             email: formData.email,
-            cart: cart,
+            cart,
             total: cartTotal,
             action: 'upsert'
           })
@@ -286,10 +344,21 @@ const CheckoutPage = () => {
     return () => clearTimeout(debounceId);
   }, [formData.email, cart, cartTotal]);
 
+  const handleApplyPromo = async () => {
+    const trimmed = promoInput.trim();
+    if (!trimmed || isApplyingPromo) return;
+    setIsApplyingPromo(true);
+    try {
+      const ok = await applyPromoCode(trimmed);
+      if (ok) setPromoInput("");
+    } finally {
+      setIsApplyingPromo(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 0. Field Validation
     const requiredFields: (keyof typeof formData)[] = [
       'firstName', 'lastName', 'email', 'phone', 'street', 'houseNumber', 'city', 'zip'
     ];
@@ -312,7 +381,6 @@ const CheckoutPage = () => {
     requiredFields.forEach(field => {
       const value = formData[field];
       if (field === 'phone') {
-        // Check if phone has more than just the prefix
         if (!value || value.toString().trim() === '+420') {
           const msg = `Pole ${fieldLabels[field]} je povinné`;
           missingFields.push(fieldLabels[field]);
@@ -364,10 +432,14 @@ const CheckoutPage = () => {
         description: `Prosím vyplňte: ${missingFields.join(', ')}`,
         variant: "destructive"
       });
+      const firstInvalidField = Object.keys(newErrors).find(key => key !== 'paymentMethod');
+      if (firstInvalidField) {
+        document.querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)?.focus();
+      }
       return;
     }
 
-    // Calculate total required bottles per base flavor (supports both 4 new flavors and 3 legacy flavors)
+    // Calculate total required bottles per base flavor
     const requiredStock: Record<string, number> = {};
 
     cart.forEach(item => {
@@ -381,13 +453,12 @@ const CheckoutPage = () => {
       } else if (item.flavor) {
         const flavorKey = resolveFlavorKey(item.flavor);
         if (flavorKey) {
-          // Stock is tracked at bottle level; multiply packs × pack size
           requiredStock[flavorKey] = (requiredStock[flavorKey] || 0) + item.quantity * (item.pack ?? 1);
         }
       }
     });
 
-    // 1. Stock Check (bottle level per flavor, enforced for SKUs registered in Supabase inventory)
+    // 1. Stock Check
     for (const [flavorKey, amount] of Object.entries(requiredStock)) {
       const invProduct = products.find(p => p.sku === flavorKey);
       if (amount > 0 && invProduct && (invProduct.is_active === false || getStock(flavorKey) < amount)) {
@@ -406,7 +477,6 @@ const CheckoutPage = () => {
     startTransition(() => {
       setIsProcessing(true);
     });
-    let currentUser = user;
 
     try {
       // 2. Optional Account Creation
@@ -425,7 +495,6 @@ const CheckoutPage = () => {
         if (authError) throw authError;
 
         if (authData.user) {
-          currentUser = authData.user;
           const profileData = {
             id: authData.user.id,
             email: formData.email,
@@ -435,6 +504,7 @@ const CheckoutPage = () => {
               delivery: {
                 phone: formData.phone,
                 street: formData.street,
+                houseNumber: formData.houseNumber,
                 city: formData.city,
                 zip: formData.zip,
               },
@@ -452,7 +522,7 @@ const CheckoutPage = () => {
 
       const orderNumber = `BUP${Math.floor(Date.now() / 1000)}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
 
-      // 2. Decrement Stock (only for SKUs tracked in Supabase inventory)
+      // 2. Decrement Stock
       for (const [flavor, amount] of Object.entries(requiredStock)) {
         if (amount > 0 && products.some(p => p.sku === flavor)) {
           await decrementStock(flavor, amount);
@@ -477,7 +547,7 @@ const CheckoutPage = () => {
           city: formData.city,
           zip: formData.zip,
           houseNumber: formData.houseNumber,
-          billingSameAsDelivery: billingSameAsDelivery,
+          billingSameAsDelivery,
           isCompany: formData.isCompany,
           companyName: formData.companyName,
           ico: formData.ico,
@@ -510,8 +580,6 @@ const CheckoutPage = () => {
         is_subscription_order: cart.some(item => !!item.subscriptionInterval)
       };
 
-      // Vytváření štítků přesunuto do webhooků po úspěšném zaplacení
-
       const orderSaved = await addOrder(newOrder);
 
       if (!orderSaved) {
@@ -538,12 +606,12 @@ const CheckoutPage = () => {
       }
 
       const isSubscription = cart.some(item => item.subscriptionInterval);
-      
+
       // Manual Bank Transfer
       if (formData.paymentMethod === 'transfer_manual') {
         clearCart();
         const finalTotal = cartTotal + shippingCost;
-        sendOrderConfirmationEmail(
+        void sendOrderConfirmationEmail(
           formData.email,
           orderNumber,
           `${formData.firstName} ${formData.lastName}`,
@@ -625,15 +693,13 @@ const CheckoutPage = () => {
 
         const gopayData = await gopayRes.json();
         if (gopayRes.ok && gopayData.gw_url && gopayData.id) {
-          // Store GoPay payment ID in the order metadata for sync
-          const { supabase } = await import('@/lib/supabase');
           await supabase.from('orders').update({
             delivery_info: {
               ...newOrder.delivery_info,
               gopayPaymentId: gopayData.id
             }
           }).eq('id', newOrder.id);
-          
+
           clearCart();
           window.location.href = gopayData.gw_url;
           return;
@@ -651,7 +717,6 @@ const CheckoutPage = () => {
           setIsRedirecting(false);
         });
       }
-
     } catch (error) {
       console.error('Checkout error:', error);
       toast({
@@ -683,815 +748,763 @@ const CheckoutPage = () => {
   };
 
   const inputClass = (hasError?: string) =>
-    `w-full min-w-0 rounded-[14px] border-2 px-4 py-3.5 bg-bu-cream/55 text-forest-deep font-semibold placeholder:text-forest-deep/45 outline-none transition-colors ${
+    cn(
+      "mt-1.5 h-12 w-full min-w-0 rounded-[10px] border-2 bg-bu-cream px-4 text-base text-forest-deep placeholder:text-forest-deep/45 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-forest/30",
       hasError
-        ? 'border-destructive bg-destructive/5 ring-2 ring-destructive/20'
-        : 'border-forest/35 focus:border-forest focus:bg-white hover:border-forest/60'
-    }`;
+        ? "border-destructive bg-destructive/5"
+        : "border-forest/20 focus:border-forest"
+    );
+
+  const renderFieldError = (fieldKey: string) =>
+    errors[fieldKey] ? (
+      <p id={`${fieldKey}-error`} className="mt-1 flex items-center gap-1 text-xs font-semibold text-destructive">
+        <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
+        <span>{errors[fieldKey]}</span>
+      </p>
+    ) : null;
+
+  const deliveryOptions = [
+    {
+      id: 'personal',
+      icon: MapPin,
+      title: 'Osobní vyzvednutí (Brno)',
+      note: 'Mendelova univerzita, po předchozí domluvě na objednavky@drinkboostup.cz',
+    },
+    {
+      id: 'zasilkovna',
+      icon: Package,
+      title: 'Zásilkovna',
+      note: 'Na výdejní místo nebo Z-BOX',
+    },
+    {
+      id: 'courier',
+      icon: Truck,
+      title: 'Kurýr na adresu',
+      note: 'Doručení přímo k tobě domů',
+    },
+  ].filter(
+    (m) =>
+      selectedCountry.methods[m.id as DeliveryMethodId] !== undefined &&
+      selectedCountry.methods[m.id as DeliveryMethodId] !== null
+  );
+
+  const paymentOptions = [
+    {
+      id: 'card',
+      icon: CreditCard,
+      title: 'Platební karta',
+      note: hasSubscription ? 'Stripe Checkout · opakovaná platba' : 'GoPay · včetně Apple Pay a Google Pay',
+    },
+    {
+      id: 'transfer_manual',
+      icon: Landmark,
+      title: 'Bankovní převod',
+      note: 'Platba převodem na účet (QR kód)',
+    },
+  ];
 
   return (
-    <main className="boostup-v2 min-h-screen bg-bu-cream text-forest-deep pb-16">
-      {/* Top Checkout Bar */}
-      <header className="sticky top-0 z-30 border-b-2 border-forest bg-bu-cream/95 backdrop-blur-md">
-        <div className="container mx-auto px-4 max-w-7xl h-[70px] flex items-center justify-between gap-3">
+    <div className="boostup-v2 min-h-screen bg-bu-cream text-forest-deep">
+      <header className="border-b-2 border-forest bg-bu-cream">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 md:h-[72px] lg:px-8">
+          <Link to="/" className="shrink-0 text-forest" aria-label="BoostUp – domů">
+            <Logo className="h-6 md:h-7" />
+          </Link>
           <button
             type="button"
-            onClick={() => navigate('/')}
-            aria-label="BoostUp — zpět na úvodní stránku"
-            className="inline-flex items-center shrink-0 focus:outline-none"
+            onClick={() => navigate('/', { replace: true, state: { openCart: true } })}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-forest transition-colors hover:text-ember"
           >
-            <Logo className="h-6 sm:h-7 text-forest" />
+            <ArrowLeft className="size-4 shrink-0" />
+            <span>Zpět k výběru</span>
           </button>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/', { replace: true, state: { openCart: true } })}
-              className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border-2 border-forest bg-white/85 px-3 sm:px-4 py-2 text-[11px] font-extrabold uppercase text-forest-deep hover:bg-bu-lime transition-colors"
-            >
-              <ArrowLeft size={14} className="shrink-0" />
-              <span className="truncate max-w-[120px] sm:max-w-none">{content.checkout.backToCart}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                clearCart();
-                navigate('/', { replace: true });
-              }}
-              aria-label="Zrušit objednávku"
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-wine/40 bg-wine/10 px-3 sm:px-4 py-2 text-[11px] font-extrabold uppercase text-wine hover:bg-wine hover:text-bu-cream transition-colors"
-            >
-              <X size={14} className="shrink-0" />
-              <span className="hidden sm:inline">{content.checkout.cancelOrder}</span>
-            </button>
-          </div>
         </div>
       </header>
 
-      <div className="container mx-auto px-4 max-w-7xl pt-8 sm:pt-12">
-        <div className="mb-8 sm:mb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end">
-          <div className="lg:col-span-8 min-w-0">
-            <span className="tag bg-bu-lime text-forest-deep mb-4">
-              <Lock className="w-3.5 h-3.5" /> Zabezpečená pokladna
-            </span>
-            <h1 className="display-md sm:text-5xl md:text-6xl font-extrabold text-forest leading-[1.18] uppercase">
-              {content.checkout.titleLine1}{' '}
-              <span className="inline-block bg-bu-lime text-forest-deep px-[0.32em] pt-[0.22em] pb-[0.1em] leading-none rounded-[14px] border-2 border-forest-deep align-baseline">
-                {content.checkout.titleLine2}
-              </span>
-            </h1>
-            <p className="text-forest-deep/75 mt-3 font-semibold uppercase tracking-wider text-xs">
-              {content.checkout.subTitle}
+      <main className="mx-auto max-w-6xl px-5 py-10 lg:px-8 lg:py-14">
+        <h1 className="display-md text-forest">Dokončení nákupu</h1>
+
+        {cart.length === 0 ? (
+          <div className="mt-8 rounded-card border-2 border-dashed border-forest/40 p-10 text-center">
+            <p className="title-card text-forest">Košík je prázdný</p>
+            <p className="mt-2 text-base text-forest-deep/75">
+              Vyber si příchuť a balení na úvodní stránce.
             </p>
+            <Button asChild variant="bu-lime" size="lg" className="mt-6">
+              <a href="/#koupit">
+                Vybrat BoostUp <ArrowRight />
+              </a>
+            </Button>
           </div>
-
-          <div className="lg:col-span-4 flex lg:justify-end">
-            <div className="w-full sm:w-auto flex items-center gap-4 bg-white/85 border-2 border-forest p-4 rounded-card shadow-[4px_4px_0_0_#3A572C]">
-              <div className="flex -space-x-2 shrink-0">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className={`w-9 h-9 rounded-full border-2 border-forest-deep flex items-center justify-center text-xs font-extrabold ${
-                      i === 1
-                        ? 'bg-bu-lime text-forest-deep'
-                        : i === 2
-                          ? 'bg-forest text-bu-cream'
-                          : 'bg-bu-cream text-forest-deep'
-                    }`}
-                  >
-                    {i === 1 ? <CheckCircle className="w-4 h-4 text-forest-deep" /> : i}
-                  </div>
-                ))}
-              </div>
-              <div className="text-left min-w-0">
-                <div className="text-[10px] font-extrabold text-forest uppercase tracking-wider leading-none">
-                  {content.checkout.steps.stepCount}
-                </div>
-                <div className="text-xs font-extrabold text-forest-deep uppercase mt-1 truncate">
-                  {content.checkout.steps.confirmation}
-                </div>
-              </div>
+        ) : (
+          <>
+            <div className="mt-6">
+              <Elements stripe={stripePromise}>
+                <StripeExpressButtons />
+              </Elements>
             </div>
-          </div>
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Form Side */}
-          <div className="min-w-0 lg:col-span-8 space-y-6">
-            {/* Express Checkout Section */}
-            <Elements stripe={stripePromise}>
-              <StripeExpressButtons />
-            </Elements>
-
-            <form onSubmit={handleSubmit} className="space-y-6 min-w-0">
-              {/* 1. Personal Info */}
-              <div className="bg-white/85 rounded-card p-5 sm:p-8 border-2 border-forest shadow-[6px_6px_0_0_#3A572C] min-w-0">
-                <div className="flex flex-wrap justify-between items-start gap-4 mb-6 sm:mb-8">
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <span className="w-10 h-10 rounded-[12px] border-2 border-forest-deep bg-bu-lime text-forest-deep flex items-center justify-center shrink-0">
-                      <Truck className="w-5 h-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <h2 className="text-xl sm:text-2xl font-extrabold text-forest uppercase leading-tight break-words">
-                        {content.checkout.personalInfo.title}
-                      </h2>
-                      <p className="text-xs text-forest-deep/70 font-semibold uppercase tracking-wider mt-1">
-                        {content.checkout.personalInfo.description}
-                      </p>
+            <form
+              id="checkout-form"
+              noValidate
+              onSubmit={handleSubmit}
+              className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_380px]"
+            >
+              <div className="min-w-0 space-y-5">
+                {/* 1. Kontakt a doručení */}
+                <Panel
+                  icon={UserIcon}
+                  title="Kontakt a doručení"
+                  aside={
+                    <div className="flex rounded-full border-2 border-forest/20 p-1 text-sm font-bold">
+                      {[
+                        { v: false, l: 'Osobní' },
+                        { v: true, l: 'Firemní' },
+                      ].map((o) => (
+                        <button
+                          key={o.l}
+                          type="button"
+                          aria-pressed={formData.isCompany === o.v}
+                          onClick={() => setFormData(prev => ({ ...prev, isCompany: o.v }))}
+                          className={cn(
+                            "rounded-full px-4 py-1.5 transition-colors",
+                            formData.isCompany === o.v ? "bg-forest text-bu-lime" : "text-forest"
+                          )}
+                        >
+                          {o.l}
+                        </button>
+                      ))}
                     </div>
-                  </div>
-
-                  <div className="inline-flex flex-wrap bg-bu-cream p-1 rounded-full border-2 border-forest gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setFormData(prev => ({ ...prev, isCompany: false }))}
-                      className={`px-4 sm:px-5 py-2 rounded-full text-[11px] font-extrabold uppercase tracking-wider transition-colors ${
-                        !formData.isCompany
-                          ? 'bg-forest text-bu-lime'
-                          : 'text-forest-deep/75 hover:text-forest-deep'
-                      }`}
-                    >
-                      {content.checkout.personalInfo.mode_personal}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormData(prev => ({ ...prev, isCompany: true }))}
-                      className={`px-4 sm:px-5 py-2 rounded-full text-[11px] font-extrabold uppercase tracking-wider transition-colors ${
-                        formData.isCompany
-                          ? 'bg-forest text-bu-lime'
-                          : 'text-forest-deep/75 hover:text-forest-deep'
-                      }`}
-                    >
-                      {content.checkout.personalInfo.mode_company}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 min-w-0">
-                  {formData.isCompany && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="md:col-span-2 grid grid-cols-1 md:grid-cols-4 gap-5 p-5 rounded-card bg-bu-lime/25 border-2 border-forest/30 mb-1 min-w-0"
-                    >
-                      <div className="md:col-span-2 space-y-1.5 min-w-0">
-                        <label htmlFor="companyName" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                          {content.checkout.personalInfo.companyName} *
-                        </label>
-                        <input
-                          name="companyName"
-                          id="companyName"
-                          value={formData.companyName}
-                          onChange={handleChange}
-                          placeholder="Např. BoostUp Energy s.r.o."
-                          className={inputClass(errors.companyName)}
-                        />
-                      </div>
-                      <div className="space-y-1.5 min-w-0">
-                        <label htmlFor="ico" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                          {content.checkout.personalInfo.ico} *
-                        </label>
-                        <input
-                          name="ico"
-                          id="ico"
-                          value={formData.ico}
-                          onChange={handleChange}
-                          placeholder="12345678"
-                          className={inputClass(errors.ico)}
-                        />
-                      </div>
-                      <div className="space-y-1.5 min-w-0">
-                        <label htmlFor="dic" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                          {content.checkout.personalInfo.dic}
-                        </label>
-                        <input
-                          name="dic"
-                          id="dic"
-                          value={formData.dic}
-                          onChange={handleChange}
-                          placeholder="CZ12345678"
-                          className={inputClass()}
-                        />
-                      </div>
-                    </motion.div>
-                  )}
-
-                  <div className="space-y-1.5 min-w-0">
-                    <label htmlFor="firstName" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                      {content.checkout.personalInfo.firstName} *
-                    </label>
-                    <input
-                      name="firstName"
-                      id="firstName"
-                      autoComplete="given-name"
-                      value={formData.firstName}
-                      onChange={handleChange}
-                      placeholder="Jan"
-                      className={inputClass(errors.firstName)}
-                    />
-                  </div>
-                  <div className="space-y-1.5 min-w-0">
-                    <label htmlFor="lastName" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                      {content.checkout.personalInfo.lastName} *
-                    </label>
-                    <input
-                      name="lastName"
-                      id="lastName"
-                      autoComplete="family-name"
-                      value={formData.lastName}
-                      onChange={handleChange}
-                      placeholder="Novák"
-                      className={inputClass(errors.lastName)}
-                    />
-                  </div>
-                  <div className="space-y-1.5 min-w-0">
-                    <label htmlFor="email" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                      {content.checkout.personalInfo.email} *
-                    </label>
-                    <input
-                      type="email"
-                      name="email"
-                      id="email"
-                      autoComplete="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="jan.novak@seznam.cz"
-                      className={inputClass(errors.email)}
-                    />
-                  </div>
-                  <div className="space-y-1.5 min-w-0">
-                    <label htmlFor="phone" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                      {content.checkout.personalInfo.phone} *
-                    </label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      id="phone"
-                      autoComplete="tel"
-                      value={formData.phone}
-                      onChange={handleChange}
-                      className={inputClass(errors.phone)}
-                    />
-                  </div>
-
-                  {hasSubscription && !user && (
-                    <div className="md:col-span-2 rounded-card border-2 border-forest bg-bu-lime/30 p-5 space-y-4 min-w-0">
-                      <div className="flex items-start gap-3">
-                        <UserPlus className="w-5 h-5 text-forest shrink-0 mt-0.5" />
-                        <div className="text-sm min-w-0">
-                          <div className="font-extrabold text-forest-deep uppercase">Doporučujeme založit účet</div>
-                          <p className="text-forest-deep/80 mt-1 leading-relaxed">
-                            U předplatného jen s účtem půjde měnit dopravu, termín odeslání a předplatné spravovat či zrušit. Bez účtu to nepůjde.
-                          </p>
-                        </div>
-                      </div>
-                      <label className="flex items-center gap-3 cursor-pointer">
-                        <Checkbox
-                          aria-label="Vytvořit účet k tomuto e-mailu"
-                          className="w-6 h-6 border-2 border-forest data-[state=checked]:bg-forest data-[state=checked]:border-forest data-[state=checked]:text-bu-lime"
-                          checked={formData.createAccount}
-                          onCheckedChange={(v) => setFormData(prev => ({ ...prev, createAccount: !!v }))}
-                        />
-                        <span className="text-sm font-bold text-forest-deep">Vytvořit účet k tomuto e-mailu</span>
-                      </label>
-                      {formData.createAccount && (
-                        <div className="space-y-1.5">
-                          <label htmlFor="password" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                            Heslo pro účet *
+                  }
+                >
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {formData.isCompany && (
+                      <>
+                        <div className="min-w-0 sm:col-span-2">
+                          <label htmlFor="companyName" className="block text-sm font-semibold text-forest-deep">
+                            Název firmy <span aria-hidden="true">*</span>
                           </label>
                           <input
-                            type="password"
-                            name="password"
-                            id="password"
-                            autoComplete="new-password"
-                            value={formData.password}
+                            id="companyName"
+                            name="companyName"
+                            required
+                            autoComplete="organization"
+                            aria-invalid={errors.companyName ? "true" : "false"}
+                            aria-describedby={errors.companyName ? "companyName-error" : undefined}
+                            value={formData.companyName}
                             onChange={handleChange}
-                            placeholder="min. 8 znaků"
+                            placeholder="Např. BoostUp Supplements s.r.o."
+                            className={inputClass(errors.companyName)}
+                          />
+                          {renderFieldError('companyName')}
+                        </div>
+                        <div className="min-w-0">
+                          <label htmlFor="ico" className="block text-sm font-semibold text-forest-deep">
+                            IČO <span aria-hidden="true">*</span>
+                          </label>
+                          <input
+                            id="ico"
+                            name="ico"
+                            required
+                            inputMode="numeric"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            aria-invalid={errors.ico ? "true" : "false"}
+                            aria-describedby={errors.ico ? "ico-error" : undefined}
+                            value={formData.ico}
+                            onChange={handleChange}
+                            placeholder="12345678"
+                            className={inputClass(errors.ico)}
+                          />
+                          {renderFieldError('ico')}
+                        </div>
+                        <div className="min-w-0">
+                          <label htmlFor="dic" className="block text-sm font-semibold text-forest-deep">
+                            DIČ
+                          </label>
+                          <input
+                            id="dic"
+                            name="dic"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            value={formData.dic}
+                            onChange={handleChange}
+                            placeholder="CZ12345678"
                             className={inputClass()}
                           />
                         </div>
-                      )}
-                    </div>
-                  )}
+                      </>
+                    )}
 
-                  <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-6 gap-5 sm:gap-6 min-w-0">
-                    <div className="sm:col-span-4 space-y-1.5 min-w-0">
-                      <label htmlFor="street" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                        Ulice *
+                    <div className="min-w-0">
+                      <label htmlFor="firstName" className="block text-sm font-semibold text-forest-deep">
+                        Jméno <span aria-hidden="true">*</span>
                       </label>
                       <input
-                        name="street"
-                        id="street"
-                        autoComplete="address-line1"
-                        value={formData.street}
+                        id="firstName"
+                        name="firstName"
+                        required
+                        autoComplete="given-name"
+                        aria-invalid={errors.firstName ? "true" : "false"}
+                        aria-describedby={errors.firstName ? "firstName-error" : undefined}
+                        value={formData.firstName}
                         onChange={handleChange}
-                        placeholder="Vodní"
-                        className={inputClass(errors.street)}
+                        className={inputClass(errors.firstName)}
                       />
+                      {renderFieldError('firstName')}
                     </div>
-                    <div className="sm:col-span-2 space-y-1.5 min-w-0">
-                      <label htmlFor="houseNumber" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                        {content.checkout.address.houseNumber} *
+
+                    <div className="min-w-0">
+                      <label htmlFor="lastName" className="block text-sm font-semibold text-forest-deep">
+                        Příjmení <span aria-hidden="true">*</span>
                       </label>
                       <input
-                        name="houseNumber"
-                        id="houseNumber"
-                        autoComplete="address-line2"
-                        value={formData.houseNumber}
+                        id="lastName"
+                        name="lastName"
+                        required
+                        autoComplete="family-name"
+                        aria-invalid={errors.lastName ? "true" : "false"}
+                        aria-describedby={errors.lastName ? "lastName-error" : undefined}
+                        value={formData.lastName}
                         onChange={handleChange}
-                        placeholder="12/A"
-                        className={inputClass(errors.houseNumber)}
+                        className={inputClass(errors.lastName)}
                       />
+                      {renderFieldError('lastName')}
+                    </div>
+
+                    <div className="min-w-0">
+                      <label htmlFor="email" className="block text-sm font-semibold text-forest-deep">
+                        E-mail <span aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        aria-invalid={errors.email ? "true" : "false"}
+                        aria-describedby={errors.email ? "email-error" : undefined}
+                        value={formData.email}
+                        onChange={handleChange}
+                        className={inputClass(errors.email)}
+                      />
+                      {renderFieldError('email')}
+                    </div>
+
+                    <div className="min-w-0">
+                      <label htmlFor="phone" className="block text-sm font-semibold text-forest-deep">
+                        Telefon <span aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        required
+                        autoComplete="tel"
+                        aria-invalid={errors.phone ? "true" : "false"}
+                        aria-describedby={errors.phone ? "phone-error" : undefined}
+                        value={formData.phone}
+                        onChange={handleChange}
+                        className={inputClass(errors.phone)}
+                      />
+                      {renderFieldError('phone')}
+                    </div>
+
+                    {hasSubscription && !user && (
+                      <div className="min-w-0 space-y-3 rounded-card border-2 border-forest/30 bg-bu-lime/30 p-4 sm:col-span-2">
+                        <div className="flex items-start gap-3">
+                          <UserPlus className="mt-0.5 size-5 shrink-0 text-forest" />
+                          <div className="min-w-0 text-sm">
+                            <p className="font-bold text-forest-deep">Doporučujeme založit účet</p>
+                            <p className="mt-0.5 leading-relaxed text-forest-deep/80">
+                              U předplatného půjde měnit dopravu, termín odeslání i předplatné spravovat či zrušit přímo v účtu.
+                            </p>
+                          </div>
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-3">
+                          <Checkbox
+                            aria-label="Vytvořit účet k tomuto e-mailu"
+                            className="size-5 border-2 border-forest data-[state=checked]:border-forest data-[state=checked]:bg-forest data-[state=checked]:text-bu-lime"
+                            checked={formData.createAccount}
+                            onCheckedChange={(v) => setFormData(prev => ({ ...prev, createAccount: !!v }))}
+                          />
+                          <span className="text-sm font-semibold text-forest-deep">
+                            Vytvořit účet k tomuto e-mailu
+                          </span>
+                        </label>
+                        {formData.createAccount && (
+                          <div>
+                            <label htmlFor="password" className="block text-sm font-semibold text-forest-deep">
+                              Heslo pro účet (min. 8 znaků) <span aria-hidden="true">*</span>
+                            </label>
+                            <input
+                              type="password"
+                              name="password"
+                              id="password"
+                              minLength={8}
+                              autoComplete="new-password"
+                              value={formData.password}
+                              onChange={handleChange}
+                              className={inputClass()}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[1fr_160px]">
+                      <div className="min-w-0">
+                        <label htmlFor="street" className="block text-sm font-semibold text-forest-deep">
+                          Ulice <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          id="street"
+                          name="street"
+                          required
+                          autoComplete="shipping address-line1"
+                          aria-invalid={errors.street ? "true" : "false"}
+                          aria-describedby={errors.street ? "street-error" : undefined}
+                          value={formData.street}
+                          onChange={handleChange}
+                          className={inputClass(errors.street)}
+                        />
+                        {renderFieldError('street')}
+                      </div>
+
+                      <div className="min-w-0">
+                        <label htmlFor="houseNumber" className="block text-sm font-semibold text-forest-deep">
+                          Číslo popisné <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          id="houseNumber"
+                          name="houseNumber"
+                          required
+                          autoComplete="shipping address-line2"
+                          aria-invalid={errors.houseNumber ? "true" : "false"}
+                          aria-describedby={errors.houseNumber ? "houseNumber-error" : undefined}
+                          value={formData.houseNumber}
+                          onChange={handleChange}
+                          className={inputClass(errors.houseNumber)}
+                        />
+                        {renderFieldError('houseNumber')}
+                      </div>
+                    </div>
+
+                    <div className="min-w-0">
+                      <label htmlFor="city" className="block text-sm font-semibold text-forest-deep">
+                        Město <span aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="city"
+                        name="city"
+                        required
+                        autoComplete="shipping address-level2"
+                        aria-invalid={errors.city ? "true" : "false"}
+                        aria-describedby={errors.city ? "city-error" : undefined}
+                        value={formData.city}
+                        onChange={handleChange}
+                        className={inputClass(errors.city)}
+                      />
+                      {renderFieldError('city')}
+                    </div>
+
+                    <div className="min-w-0">
+                      <label htmlFor="zip" className="block text-sm font-semibold text-forest-deep">
+                        PSČ <span aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="zip"
+                        name="zip"
+                        required
+                        inputMode="numeric"
+                        autoComplete="shipping postal-code"
+                        aria-invalid={errors.zip ? "true" : "false"}
+                        aria-describedby={errors.zip ? "zip-error" : undefined}
+                        value={formData.zip}
+                        onChange={handleChange}
+                        className={inputClass(errors.zip)}
+                      />
+                      {renderFieldError('zip')}
                     </div>
                   </div>
+                </Panel>
 
-                  <div className="space-y-1.5 min-w-0">
-                    <label htmlFor="city" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                      {content.checkout.address.city} *
+                {/* 2. Fakturační údaje */}
+                <Panel
+                  icon={FileText}
+                  title="Fakturační údaje"
+                  aside={
+                    <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-forest">
+                      <Checkbox
+                        id="billingSame"
+                        aria-label="Stejné jako doručovací"
+                        checked={billingSameAsDelivery}
+                        onCheckedChange={(checked) => setBillingSameAsDelivery(checked as boolean)}
+                        className="size-4 border-2 border-forest data-[state=checked]:border-forest data-[state=checked]:bg-forest data-[state=checked]:text-bu-lime"
+                      />
+                      <span>Stejné jako doručovací</span>
                     </label>
-                    <input
-                      name="city"
-                      id="city"
-                      autoComplete="address-level2"
-                      value={formData.city}
-                      onChange={handleChange}
-                      placeholder="Praha"
-                      className={inputClass(errors.city)}
-                    />
-                  </div>
-                  <div className="space-y-1.5 min-w-0">
-                    <label htmlFor="zip" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                      {content.checkout.address.zip} *
-                    </label>
-                    <input
-                      name="zip"
-                      id="zip"
-                      autoComplete="postal-code"
-                      value={formData.zip}
-                      onChange={handleChange}
-                      placeholder="110 00"
-                      className={inputClass(errors.zip)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 2. Billing Address */}
-              <div className="bg-white/85 rounded-card p-5 sm:p-8 border-2 border-forest shadow-[6px_6px_0_0_#3A572C] min-w-0">
-                <div className="flex flex-wrap justify-between items-center gap-4">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-10 h-10 rounded-[12px] border-2 border-forest-deep bg-bu-lime text-forest-deep flex items-center justify-center shrink-0">
-                      <FileText className="w-5 h-5" />
-                    </span>
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-forest uppercase leading-tight break-words">
-                      {content.checkout.address.title}
-                    </h2>
-                  </div>
-
-                  <div className="flex items-center space-x-3 bg-bu-cream px-4 py-2.5 rounded-full border-2 border-forest/40 min-w-0">
-                    <Checkbox
-                      id="billingSame"
-                      aria-label={content.checkout.address.billingSame}
-                      checked={billingSameAsDelivery}
-                      onCheckedChange={(checked) => setBillingSameAsDelivery(checked as boolean)}
-                      className="w-5 h-5 shrink-0 border-2 border-forest data-[state=checked]:bg-forest data-[state=checked]:border-forest data-[state=checked]:text-bu-lime"
-                    />
-                    <Label htmlFor="billingSame" className="font-extrabold cursor-pointer text-xs uppercase tracking-wider text-forest-deep break-words min-w-0">
-                      {content.checkout.address.billingSame}
-                    </Label>
-                  </div>
-                </div>
-
-                {!billingSameAsDelivery && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    className="space-y-5 pt-6 mt-6 border-t-2 border-forest/15 min-w-0"
-                  >
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 min-w-0">
-                      <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-6 gap-5 min-w-0">
-                        <div className="sm:col-span-4 space-y-1.5 min-w-0">
-                          <label htmlFor="billingStreet" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                            {content.checkout.address.street}
+                  }
+                >
+                  {billingSameAsDelivery ? (
+                    <p className="text-base text-forest-deep/75">
+                      Fakturu vystavíme na doručovací údaje.
+                    </p>
+                  ) : (
+                    <fieldset className="grid gap-4 sm:grid-cols-2">
+                      <legend className="sr-only">Odlišná fakturační adresa</legend>
+                      <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[1fr_160px]">
+                        <div className="min-w-0">
+                          <label htmlFor="billingStreet" className="block text-sm font-semibold text-forest-deep">
+                            Ulice
                           </label>
                           <input
-                            name="billingStreet"
                             id="billingStreet"
+                            name="billingStreet"
+                            autoComplete="billing address-line1"
                             value={formData.billingStreet}
                             onChange={handleChange}
                             className={inputClass()}
                           />
                         </div>
-                        <div className="sm:col-span-2 space-y-1.5 min-w-0">
-                          <label htmlFor="billingHouseNumber" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                            {content.checkout.address.houseNumber} *
+                        <div className="min-w-0">
+                          <label htmlFor="billingHouseNumber" className="block text-sm font-semibold text-forest-deep">
+                            Číslo popisné <span aria-hidden="true">*</span>
                           </label>
                           <input
-                            name="billingHouseNumber"
                             id="billingHouseNumber"
+                            name="billingHouseNumber"
+                            required
+                            autoComplete="billing address-line2"
+                            aria-invalid={errors.billingHouseNumber ? "true" : "false"}
+                            aria-describedby={errors.billingHouseNumber ? "billingHouseNumber-error" : undefined}
                             value={formData.billingHouseNumber}
                             onChange={handleChange}
                             className={inputClass(errors.billingHouseNumber)}
                           />
+                          {renderFieldError('billingHouseNumber')}
                         </div>
                       </div>
-                      <div className="space-y-1.5 min-w-0">
-                        <label htmlFor="billingCity" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                          {content.checkout.address.city} *
+                      <div className="min-w-0">
+                        <label htmlFor="billingCity" className="block text-sm font-semibold text-forest-deep">
+                          Město <span aria-hidden="true">*</span>
                         </label>
                         <input
-                          name="billingCity"
                           id="billingCity"
+                          name="billingCity"
+                          required
+                          autoComplete="billing address-level2"
+                          aria-invalid={errors.billingCity ? "true" : "false"}
+                          aria-describedby={errors.billingCity ? "billingCity-error" : undefined}
                           value={formData.billingCity}
                           onChange={handleChange}
                           className={inputClass(errors.billingCity)}
                         />
+                        {renderFieldError('billingCity')}
                       </div>
-                      <div className="space-y-1.5 min-w-0">
-                        <label htmlFor="billingZip" className="text-[11px] font-extrabold text-forest uppercase tracking-wider ml-1">
-                          {content.checkout.address.zip} *
+                      <div className="min-w-0">
+                        <label htmlFor="billingZip" className="block text-sm font-semibold text-forest-deep">
+                          PSČ <span aria-hidden="true">*</span>
                         </label>
                         <input
-                          name="billingZip"
                           id="billingZip"
+                          name="billingZip"
+                          required
+                          inputMode="numeric"
+                          autoComplete="billing postal-code"
+                          aria-invalid={errors.billingZip ? "true" : "false"}
+                          aria-describedby={errors.billingZip ? "billingZip-error" : undefined}
                           value={formData.billingZip}
                           onChange={handleChange}
                           className={inputClass(errors.billingZip)}
                         />
+                        {renderFieldError('billingZip')}
                       </div>
-                    </div>
-                  </motion.div>
-                )}
-              </div>
+                    </fieldset>
+                  )}
+                </Panel>
 
-              {/* 3. Delivery Method */}
-              <div className="bg-white/85 rounded-card p-5 sm:p-8 border-2 border-forest shadow-[6px_6px_0_0_#3A572C] min-w-0">
-                <div className="flex items-center gap-3.5 mb-6 sm:mb-8">
-                  <span className="w-10 h-10 rounded-[12px] border-2 border-forest-deep bg-bu-lime text-forest-deep flex items-center justify-center shrink-0">
-                    <MapPin className="w-5 h-5" />
-                  </span>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-forest uppercase leading-tight break-words">
-                    {content.checkout.delivery.title}
-                  </h2>
-                </div>
-
-                {activeCountries.length > 1 && (
-                  <div className="mb-6">
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-forest mb-2">
-                      Země doručení
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {activeCountries.map((ac) => (
-                        <button
-                          key={ac.code}
-                          type="button"
-                          onClick={() => setDeliveryCountry(ac.code)}
-                          className={`px-4 py-2 rounded-full border-2 text-xs font-extrabold uppercase transition-all ${
-                            selectedCountry.code === ac.code
-                              ? 'border-primary bg-bu-lime text-forest-deep shadow-[2px_2px_0_0_#1F3516]'
-                              : 'border-forest/30 bg-bu-cream/60 text-forest-deep hover:border-forest'
-                          }`}
-                        >
-                          {ac.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
-                  {[
-                    { id: 'personal', name: 'Osobní vyzvednutí', desc: 'Brno (Mendelu)', icon: <MapPin className="w-5 h-5" /> },
-                    { id: 'zasilkovna', name: 'Zásilkovna', desc: 'Výdejní místo', icon: <Box className="w-5 h-5" /> },
-                    { id: 'courier', name: 'Kurýr', desc: 'Doručení na adresu', icon: <Truck className="w-5 h-5" /> }
-                  ]
-                    .filter((method) => selectedCountry.methods[method.id as DeliveryMethodId] !== undefined && selectedCountry.methods[method.id as DeliveryMethodId] !== null)
-                    .map((method) => {
-                      const active = formData.deliveryMethod === method.id;
-                      return (
-                        <button
-                          key={method.id}
-                          data-testid={`checkout-shipping-${method.id}`}
-                          type="button"
-                          onClick={() => setFormData(prev => ({ ...prev, deliveryMethod: method.id }))}
-                          className={`relative min-w-0 p-5 rounded-card border-2 text-center flex flex-col items-center justify-center transition-all group min-h-[136px] ${
-                            active
-                              ? 'border-primary bg-bu-lime/45 text-forest-deep shadow-[4px_4px_0_0_#1F3516]'
-                              : 'border-forest/30 bg-bu-cream/50 text-forest-deep hover:border-forest hover:bg-bu-cream'
-                          }`}
-                        >
-                          <div className="flex flex-col items-center gap-3">
-                            <div
-                              className={`w-11 h-11 rounded-[12px] border-2 flex items-center justify-center transition-colors ${
-                                active
-                                  ? 'bg-forest-deep text-bu-lime border-forest-deep'
-                                  : 'bg-white text-forest border-forest/25 group-hover:border-forest'
-                              }`}
-                            >
-                              {method.icon || <Package size={22} />}
-                            </div>
-                            <div>
-                              <p className="font-extrabold uppercase text-sm leading-tight text-forest-deep">{method.name}</p>
-                              <p className="text-[10px] font-bold text-forest-deep/70 uppercase tracking-wider mt-1">{method.desc}</p>
-                            </div>
-                          </div>
-                          {active && <CheckCircle className="absolute top-3.5 right-3.5 w-5 h-5 text-forest-deep" />}
-                        </button>
-                      );
-                    })}
-                </div>
-
-                {formData.deliveryMethod === 'zasilkovna' && (
-                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-6">
-                    {!selectedPoint ? (
-                      <PacketaWidget
-                        country={selectedCountry.packetaCode}
-                        onPointSelected={(point: any) => {
-                          setSelectedPoint(point);
-                          setFormData(prev => ({ ...prev, packetaPointId: point.id }));
-                        }}
+                {/* 3. Způsob dopravy */}
+                <Panel
+                  icon={Truck}
+                  title="Způsob dopravy"
+                  aside={
+                    activeCountries.length > 1 ? (
+                      <div className="flex rounded-full border-2 border-forest/20 p-1 text-xs font-bold">
+                        {activeCountries.map((ac) => (
+                          <button
+                            key={ac.code}
+                            type="button"
+                            aria-pressed={selectedCountry.code === ac.code}
+                            onClick={() => setDeliveryCountry(ac.code)}
+                            className={cn(
+                              "rounded-full px-3 py-1 transition-colors",
+                              selectedCountry.code === ac.code ? "bg-forest text-bu-lime" : "text-forest"
+                            )}
+                          >
+                            {ac.name}
+                          </button>
+                        ))}
+                      </div>
+                    ) : undefined
+                  }
+                >
+                  <div className={cn("grid gap-3", deliveryOptions.length >= 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
+                    {deliveryOptions.map((d) => (
+                      <Choice
+                        key={d.id}
+                        testId={`checkout-shipping-${d.id}`}
+                        active={formData.deliveryMethod === d.id}
+                        onClick={() => setFormData(prev => ({ ...prev, deliveryMethod: d.id }))}
+                        icon={d.icon}
+                        title={d.title}
+                        note={d.note}
                       />
-                    ) : (
-                      <div className="bg-bu-lime/30 rounded-card p-5 border-2 border-forest flex flex-wrap justify-between items-center gap-4">
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-11 h-11 rounded-[12px] bg-forest-deep border-2 border-forest-deep flex items-center justify-center text-bu-lime shrink-0">
-                            <MapPin size={22} />
-                          </div>
-                          <div className="min-w-0" data-sentry-mask>
-                            <p className="text-[10px] font-extrabold text-forest uppercase tracking-wider">
-                              {content.checkout.delivery.pickupPoint}
-                            </p>
-                            <p className="font-extrabold text-base sm:text-lg leading-tight text-forest-deep break-words">
-                              {selectedPoint.name}
-                            </p>
-                            <p className="text-xs font-semibold text-forest-deep/75 break-words">
-                              {selectedPoint.street}, {selectedPoint.city}
-                            </p>
-                          </div>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => {
-                            setSelectedPoint(null);
-                            setFormData(prev => ({ ...prev, packetaPointId: '' }));
-                          }}
-                          className="rounded-full border-2 border-forest bg-white text-forest-deep font-extrabold uppercase text-[11px] tracking-wider hover:bg-wine hover:text-bu-cream hover:border-wine"
-                        >
-                          {content.checkout.delivery.changePoint}
-                        </Button>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </div>
-
-              {/* 4. Payment Method */}
-              <div className="bg-white/85 rounded-card p-5 sm:p-8 border-2 border-forest shadow-[6px_6px_0_0_#3A572C] min-w-0">
-                <div className="flex items-center gap-3.5 mb-6 sm:mb-8">
-                  <span className="w-10 h-10 rounded-[12px] border-2 border-forest-deep bg-bu-lime text-forest-deep flex items-center justify-center shrink-0">
-                    <CreditCard className="w-5 h-5" />
-                  </span>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-forest uppercase leading-tight break-words">
-                    {content.checkout.payment.title}
-                  </h2>
-                </div>
-
-                <div className="space-y-3.5 sm:space-y-4 min-w-0">
-                  <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 sm:gap-4">
-                    <PaymentMethodCard
-                      id="card"
-                      name={content.checkout.payment.method_card}
-                      sub={hasSubscription ? 'Stripe Checkout' : content.checkout.payment.method_card_sub}
-                      active={formData.paymentMethod === 'card'}
-                      onClick={() => setFormData(prev => ({ ...prev, paymentMethod: 'card' }))}
-                      icon={<CreditCard size={22} />}
-                    />
-                    <PaymentMethodCard
-                      id="transfer_manual"
-                      name={content.checkout.payment.method_bank}
-                      sub={content.checkout.payment.method_bank_sub}
-                      active={formData.paymentMethod === 'transfer_manual'}
-                      onClick={() => setFormData(prev => ({ ...prev, paymentMethod: 'transfer_manual' }))}
-                      icon={<FileText size={22} />}
-                    />
+                    ))}
                   </div>
 
-                  <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 sm:gap-4">
-                    <PaymentMethodCard
-                      id="applepay"
-                      name={content.checkout.payment.method_apple}
-                      sub={content.checkout.payment.method_apple_sub}
-                      active={formData.paymentMethod === 'applepay'}
-                      onClick={() => setFormData(prev => ({ ...prev, paymentMethod: 'applepay' }))}
-                      icon={
-                        <svg className="w-5 h-5" viewBox="0 0 384 512" fill="currentColor">
-                          <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.3 48.6-.7 90.4-84.3 103.6-119.3-37-14.8-62.8-49.1-62.7-91.3zM206.5 95.7c21.8-27 38.3-64.4 34.1-100.3-30.8 1.4-71.8 20.8-95 48.4-20.2 23.9-39.1 62-34 98.6 34.1 2.5 69.8-19.6 94.9-46.7z" />
-                        </svg>
-                      }
-                    />
-                    <PaymentMethodCard
-                      id="googlepay"
-                      name={content.checkout.payment.method_google}
-                      sub={content.checkout.payment.method_google_sub}
-                      active={formData.paymentMethod === 'googlepay'}
-                      onClick={() => setFormData(prev => ({ ...prev, paymentMethod: 'googlepay' }))}
-                      icon={
-                        <svg className="w-5 h-5" viewBox="0 0 488 512" fill="currentColor">
-                          <path d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z" />
-                        </svg>
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-            </form>
-          </div>
-
-          {/* Sidebar Area */}
-          <div className="min-w-0 lg:col-span-4 lg:sticky lg:top-24">
-            <div className="relative min-w-0">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 rounded-card bg-bu-lime border-2 border-forest-deep hidden sm:block"
-              />
-              <div className="relative bg-forest-deep text-bu-cream rounded-card p-5 sm:p-8 border-2 border-forest-deep space-y-6 min-w-0">
-                <h2 className="text-xl sm:text-2xl font-extrabold text-bu-cream flex items-center gap-3 uppercase border-b-2 border-bu-cream/15 pb-4">
-                  <span className="w-9 h-9 rounded-[10px] bg-bu-lime text-forest-deep flex items-center justify-center shrink-0">
-                    <ShoppingBag className="w-5 h-5" />
-                  </span>
-                  <span>{content.checkout.summaryTitle}</span>
-                </h2>
-
-                <div className="space-y-4 max-h-[38vh] overflow-y-auto pr-1">
-                  {cart.map(item => (
-                    <div key={item.cartItemId || item.id} className="flex gap-3.5 items-center min-w-0">
-                      <div className="w-14 h-14 sm:w-16 sm:h-16 bg-bu-cream rounded-[14px] flex-shrink-0 flex items-center justify-center p-1.5 border-2 border-bu-cream/30">
-                        <img
-                          src={resolveCartItemImage(item)}
-                          alt={item.name}
-                          className="w-full h-full object-contain"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = getFallbackImage(item);
+                  {formData.deliveryMethod === 'zasilkovna' && (
+                    <div className="mt-4">
+                      {!selectedPoint ? (
+                        <PacketaWidget
+                          country={selectedCountry.packetaCode}
+                          onPointSelected={(point: any) => {
+                            setSelectedPoint(point);
+                            setFormData(prev => ({ ...prev, packetaPointId: point.id }));
                           }}
                         />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-extrabold text-xs sm:text-sm uppercase leading-tight text-bu-cream break-words">
-                          {item.name}
-                        </p>
-                        <p className="text-[11px] text-bu-cream/80 font-bold uppercase tracking-wider mt-1">
-                          {item.quantity}× {item.price} Kč
-                        </p>
-                      </div>
-                      <div className="font-extrabold text-sm text-bu-lime shrink-0">
-                        {item.price * item.quantity} Kč
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {cart.some(item => item.subscriptionInterval) && !appliedPromoCode && (
-                  <p className="text-[11px] text-bu-cream/80 font-semibold border-t border-bu-cream/15 pt-4">
-                    Pozn.: Slevové kódy nelze kombinovat se slevou na předplatné.
-                  </p>
-                )}
-
-                <div className="pt-5 space-y-3 border-t-2 border-bu-cream/15">
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-bu-cream/85 uppercase font-bold text-[11px] tracking-wider">
-                      {content.checkout.summary.subtotal}
-                    </span>
-                    <span className="font-bold text-bu-cream">
-                      {formatMoney(convertPrice(cartTotal + discountAmount, selectedCountry), selectedCountry)}
-                    </span>
-                  </div>
-
-                  {discountAmount > 0 && (
-                    <div className="flex justify-between items-center text-bu-lime text-sm">
-                      <span className="uppercase font-bold text-[11px] tracking-wider">
-                        {content.checkout.summary.discount}
-                      </span>
-                      <span className="font-extrabold">
-                        -{formatMoney(convertPrice(discountAmount, selectedCountry), selectedCountry)}
-                      </span>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border-2 border-forest bg-bu-lime/35 p-4">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-forest text-bu-lime">
+                              <MapPin className="size-4" />
+                            </span>
+                            <div className="min-w-0" data-sentry-mask>
+                              <p className="text-xs font-bold uppercase tracking-wider text-forest">
+                                {content.checkout.delivery.pickupPoint}
+                              </p>
+                              <p className="break-words text-base font-bold text-forest-deep">
+                                {selectedPoint.name}
+                              </p>
+                              <p className="break-words text-sm text-forest-deep/75">
+                                {selectedPoint.street}, {selectedPoint.city}
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedPoint(null);
+                              setFormData(prev => ({ ...prev, packetaPointId: '' }));
+                            }}
+                            className="!rounded-full border-2 border-forest bg-bu-cream text-xs font-bold text-forest-deep hover:bg-forest hover:text-bu-cream"
+                          >
+                            {content.checkout.delivery.changePoint}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   )}
+                </Panel>
 
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-bu-cream/85 uppercase font-bold text-[11px] tracking-wider inline-flex items-center gap-1">
-                      {content.checkout.summary.shipping}
-                      <CheckoutInfoTip
-                        text={
-                          selectedCountry?.freeShippingThreshold
-                            ? `Doprava zdarma při objednávce nad ${selectedCountry.freeShippingThreshold} ${selectedCountry.currency}. Jinak závisí na počtu lahví a zemi.`
-                            : 'Cena dopravy závisí na počtu lahví a zemi.'
-                        }
+                {/* 4. Způsob platby */}
+                <Panel icon={formData.isCompany ? Building2 : CreditCard} title="Způsob platby">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {paymentOptions.map((p) => (
+                      <Choice
+                        key={p.id}
+                        testId={`checkout-payment-${p.id}`}
+                        active={formData.paymentMethod === p.id}
+                        onClick={() => {
+                          if (errors.paymentMethod) {
+                            setErrors(prev => {
+                              const next = { ...prev };
+                              delete next.paymentMethod;
+                              return next;
+                            });
+                          }
+                          setFormData(prev => ({ ...prev, paymentMethod: p.id }));
+                        }}
+                        icon={p.icon}
+                        title={p.title}
+                        note={p.note}
                       />
-                    </span>
-                    <span className={`font-extrabold ${shippingCostCurrency === 0 ? 'text-bu-lime' : 'text-bu-cream'}`}>
-                      {shippingCostCurrency === 0
-                        ? content.checkout.delivery.free
-                        : formatMoney(shippingCostCurrency, selectedCountry)}
-                    </span>
+                    ))}
+                  </div>
+                  {renderFieldError('paymentMethod')}
+                </Panel>
+              </div>
+
+              {/* Right-hand Summary (Shrnutí) */}
+              <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
+                <div className="rounded-card border-2 border-forest bg-forest p-5 text-bu-cream md:p-6">
+                  <h2 className="title-card text-bu-lime">Shrnutí</h2>
+
+                  <div className="mt-4 space-y-3">
+                    {cart.map((item) => (
+                      <CartLineCard key={item.cartItemId || item.id} item={item} compact />
+                    ))}
                   </div>
 
-                  <div className="pt-5 border-t-2 border-bu-cream/20 flex flex-wrap justify-between items-end gap-2">
-                    <div>
-                      <span className="font-extrabold text-xl sm:text-2xl uppercase leading-none block text-bu-cream">
-                        {content.checkout.summary.totalLabel}
-                      </span>
-                      <span className="text-[10px] text-bu-cream/80 font-bold uppercase tracking-wider mt-1 block">
-                        {content.checkout.summary.totalWithVat}
-                      </span>
+                  {/* Slevový kód */}
+                  {!hasSubscription ? (
+                    <div className="mt-5 border-t border-bu-cream/30 pt-4">
+                      {appliedPromoCode ? (
+                        <div className="flex items-center justify-between gap-2 rounded-[10px] border border-bu-lime/60 bg-forest-deep/50 px-3 py-2 text-sm">
+                          <span className="flex items-center gap-2 font-semibold text-bu-lime">
+                            <Tag className="size-4 shrink-0" />
+                            Kód {appliedPromoCode.code} (−{appliedPromoCode.discount} %)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={removePromoCode}
+                            aria-label="Odebrat slevový kód"
+                            className="rounded-full p-1 text-bu-cream/80 hover:bg-bu-cream/15 hover:text-bu-cream"
+                          >
+                            <X className="size-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            name="promoCodeInput"
+                            aria-label="Slevový kód"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            value={promoInput}
+                            onChange={(e) => setPromoInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                                e.preventDefault();
+                                void handleApplyPromo();
+                              }
+                            }}
+                            placeholder="Slevový kód"
+                            className="h-10 min-w-0 flex-1 rounded-[10px] border border-bu-cream/30 bg-forest-deep/40 px-3 text-sm text-bu-cream placeholder:text-bu-cream/60 outline-none focus:border-bu-lime"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={!promoInput.trim() || isApplyingPromo}
+                            onClick={() => void handleApplyPromo()}
+                            className="h-10 !rounded-[10px] border border-bu-lime bg-bu-lime/15 px-3 text-xs font-bold text-bu-lime hover:bg-bu-lime hover:text-forest-deep"
+                          >
+                            {isApplyingPromo ? '...' : 'Použít'}
+                          </Button>
+                        </div>
+                      )}
                     </div>
-                    <span className="text-2xl sm:text-3xl font-extrabold leading-none text-bu-lime">
+                  ) : (
+                    <p className="mt-4 border-t border-bu-cream/30 pt-3 text-xs text-bu-cream/75">
+                      U předplatného je sleva {subDiscountPct} % započítaná rovnou (nelze kombinovat se slevovým kódem).
+                    </p>
+                  )}
+
+                  <dl className="mt-5 space-y-2 border-t border-bu-cream/30 pt-4 text-base">
+                    <div className="flex justify-between gap-2">
+                      <dt>Mezisoučet</dt>
+                      <dd className="font-bold">
+                        {formatMoney(convertPrice(cartTotal + discountAmount, selectedCountry), selectedCountry)}
+                      </dd>
+                    </div>
+                    {discountAmount > 0 && (
+                      <div className="flex justify-between gap-2 text-bu-lime">
+                        <dt>Sleva</dt>
+                        <dd className="font-bold">
+                          −{formatMoney(convertPrice(discountAmount, selectedCountry), selectedCountry)}
+                        </dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-2">
+                      <dt>Doprava</dt>
+                      <dd className={cn("font-bold", shippingCostCurrency === 0 && "text-bu-lime")}>
+                        {shippingCostCurrency === 0
+                          ? 'Zdarma'
+                          : formatMoney(shippingCostCurrency, selectedCountry)}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-t border-bu-cream/30 pt-4">
+                    <span className="title-card">Celkem</span>
+                    <span className="text-3xl font-extrabold text-bu-lime">
                       {formatMoney(orderTotalCurrency, selectedCountry)}
                     </span>
                   </div>
-                </div>
+                  <p className="text-sm text-bu-cream/75">včetně DPH</p>
 
-                <div className="pt-4 border-t border-bu-cream/15">
-                  <div className="flex items-start space-x-3 bg-forest/70 p-4 rounded-[16px] border-2 border-bu-cream/25">
+                  {/* Souhlas s VOP */}
+                  <div className="mt-4 flex items-start gap-2.5 rounded-[12px] border border-bu-cream/25 bg-forest-deep/35 p-3">
                     <Checkbox
                       id="termsAccepted"
                       aria-label="Souhlasím s obchodními podmínkami a zásadami ochrany osobních údajů"
                       data-testid="checkout-terms"
                       checked={termsAccepted}
                       onCheckedChange={(checked) => setTermsAccepted(checked as boolean)}
-                      className="w-5 h-5 shrink-0 border-2 border-bu-cream data-[state=checked]:bg-bu-lime data-[state=checked]:border-bu-lime data-[state=checked]:text-forest-deep mt-0.5"
+                      className="mt-0.5 size-5 shrink-0 border-2 border-bu-cream data-[state=checked]:border-bu-lime data-[state=checked]:bg-bu-lime data-[state=checked]:text-forest-deep"
                     />
-                    <Label htmlFor="termsAccepted" className="text-xs text-bu-cream/95 leading-snug cursor-pointer flex-1 min-w-0 break-words">
+                    <Label
+                      htmlFor="termsAccepted"
+                      className="min-w-0 flex-1 cursor-pointer break-words text-xs leading-relaxed text-bu-cream/90"
+                    >
                       Souhlasím s{' '}
-                      <a
-                        href="/obchodni-podminky"
-                        className="text-bu-lime underline font-bold hover:opacity-85 transition-opacity"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Obchodními podmínkami
-                      </a>{' '}
-                      a beru na vědomí zpracování mých osobních údajů podle{' '}
-                      <a
-                        href="/ochrana-osobnich-udaju"
-                        className="text-bu-lime underline font-bold hover:opacity-85 transition-opacity"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Zásad ochrany osobních údajů
-                      </a>
-                      . <span className="text-bu-lime font-extrabold">*</span>
+                      <Link to="/obchodni-podminky" target="_blank" className="font-semibold text-bu-lime underline">
+                        obchodními podmínkami
+                      </Link>{' '}
+                      a{' '}
+                      <Link to="/ochrana-osobnich-udaju" target="_blank" className="font-semibold text-bu-lime underline">
+                        zásadami ochrany osobních údajů
+                      </Link>
+                      . *
                     </Label>
                   </div>
-                </div>
 
-                <Button
-                  data-testid="checkout-submit-btn"
-                  onClick={handleSubmit}
-                  disabled={isProcessing || cart.length === 0 || !isSalesEnabled || !termsAccepted}
-                  className={`w-full h-auto min-h-[72px] py-4 px-5 whitespace-normal !rounded-full border-2 border-forest-deep font-extrabold text-sm sm:text-base uppercase transition-all ${
-                    !isSalesEnabled || !termsAccepted
-                      ? 'bg-bu-cream/90 text-forest-deep/80 cursor-not-allowed shadow-none'
-                      : 'cta-lead cta-lead-ember bg-bu-lime text-forest-deep hover:-translate-y-0.5 shadow-[0_5px_0_0_#0f1c0a]'
-                  }`}
-                >
-                  {isProcessing ? (
-                    <Loader2 className="animate-spin w-7 h-7" />
-                  ) : (
-                    <div className="flex flex-col items-center">
-                      <span className="leading-tight text-center px-1 break-words">
-                        {!isSalesEnabled
-                          ? content.checkout.summary.salesDisabled
-                          : !termsAccepted
-                            ? 'Souhlaste s VOP pro odeslání'
-                            : content.checkout.summary.submitButton}
-                      </span>
-                      <span className="text-[10px] tracking-wider opacity-85 mt-1 font-bold">
-                        {!isSalesEnabled ? content.checkout.summary.salesDisabledSub : content.checkout.summary.submitButtonSub}
-                      </span>
+                  <Button
+                    data-testid="checkout-submit-btn"
+                    type="submit"
+                    variant="bu-lime"
+                    size="xl"
+                    disabled={isProcessing || cart.length === 0 || !isSalesEnabled || !termsAccepted}
+                    className="mt-5 w-full"
+                  >
+                    {isProcessing ? (
+                      <Loader2 className="size-5 animate-spin" />
+                    ) : !isSalesEnabled ? (
+                      content.checkout.summary.salesDisabled
+                    ) : (
+                      <>
+                        Závazně objednat <ArrowRight />
+                      </>
+                    )}
+                  </Button>
+
+                  {!isSalesEnabled && (
+                    <div className="mt-4 flex items-start gap-3 rounded-[12px] border-2 border-wine bg-bu-cream p-3 text-wine">
+                      <AlertCircle className="mt-0.5 size-5 shrink-0" />
+                      <div className="text-left text-xs">
+                        <p className="font-bold">{content.checkout.summary.salesDisabledAlert}</p>
+                        <p className="mt-0.5">{content.checkout.summary.salesDisabledDesc}</p>
+                      </div>
                     </div>
                   )}
-                </Button>
-
-                {!isSalesEnabled && (
-                  <div className="p-4 rounded-[16px] bg-bu-cream text-wine border-2 border-wine flex items-start gap-3">
-                    <AlertCircle className="w-5 h-5 text-wine mt-0.5 shrink-0" />
-                    <div className="space-y-1 text-left">
-                      <p className="text-sm font-extrabold">{content.checkout.summary.salesDisabledAlert}</p>
-                      <p className="text-xs font-medium">{content.checkout.summary.salesDisabledDesc}</p>
-                    </div>
-                  </div>
-                )}
-
-                <div className="pt-2 flex items-center justify-center gap-2 text-bu-cream/75">
-                  <Lock className="w-3.5 h-3.5 text-bu-lime" />
-                  <span className="text-[10px] font-bold uppercase tracking-widest">Šifrovaný přenos SSL</span>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
+
+                <FreeShippingBar
+                  total={cartTotal}
+                  packCounts={cart.map((it) => it.pack ?? 1)}
+                />
+              </aside>
+            </form>
+          </>
+        )}
 
         <StripePaymentModal
           clientSecret={clientSecret || ''}
@@ -1503,46 +1516,9 @@ const CheckoutPage = () => {
           orderNumber={pendingOrder?.id || ''}
           amount={pendingOrder?.total || 0}
         />
-      </div>
-    </main>
+      </main>
+    </div>
   );
 };
-
-// --- Sub-components for better readability ---
-
-const Box = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-    <path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" />
-  </svg>
-);
-
-const PaymentMethodCard = ({ id, name, sub, active, onClick, icon }: any) => (
-  <button
-    data-testid={`checkout-payment-${id}`}
-    type="button"
-    onClick={onClick}
-    className={`relative min-w-0 p-4 sm:p-5 rounded-card border-2 text-center transition-all group min-h-[124px] sm:min-h-[136px] flex flex-col items-center justify-center gap-2.5 ${
-      active
-        ? 'border-primary bg-bu-lime/45 text-forest-deep shadow-[4px_4px_0_0_#1F3516]'
-        : 'border-forest/30 bg-bu-cream/50 text-forest-deep hover:border-forest hover:bg-bu-cream'
-    }`}
-  >
-    <div
-      className={`w-11 h-11 rounded-[12px] border-2 flex items-center justify-center transition-colors ${
-        active
-          ? 'bg-forest-deep text-bu-lime border-forest-deep'
-          : 'bg-white text-forest border-forest/25 group-hover:border-forest'
-      }`}
-    >
-      {icon}
-    </div>
-    <div className="min-w-0 px-1">
-      <p className="font-extrabold uppercase text-xs sm:text-sm leading-tight text-forest-deep break-words">{name}</p>
-      <p className="text-[10px] font-bold text-forest-deep/70 uppercase tracking-wider mt-1 break-words">{sub}</p>
-    </div>
-    {active && <CheckCircle className="absolute top-3.5 right-3.5 w-5 h-5 text-forest-deep" />}
-  </button>
-);
 
 export default CheckoutPage;
