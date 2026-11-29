@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowRight, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
-const bottles = { url: "/boostup/boostup-four-bottles-cropped.png" };
+const bottles = { url: "/boostup/boostup-hero-bottles-lime.jpeg" };
 
 const ABOUT = [
   { q: "Co to je?", a: "Funkční 60ml shot pro mentální výkon. Stimulanty, adaptogeny, vitamíny a minerály.", dot: "bg-bu-lime text-forest" },
@@ -51,7 +51,7 @@ export function HeroStory() {
           <div aria-hidden className="absolute inset-0 translate-x-[6px] translate-y-[6px] rounded-card bg-bu-lime" />
           <img
             src={bottles.url}
-            alt="Čtyři lahvičky BoostUp Pure Shot: Apple Spice, Berry Riot, Currant Pop a Ginger Twist"
+            alt="Lahvičky BoostUp Pure Shot všech čtyř příchutí na limetkovém pozadí"
             className="relative w-full rounded-card border-2 border-forest"
             fetchPriority="high"
           />
