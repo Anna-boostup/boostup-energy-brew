@@ -274,8 +274,20 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const fetchInventory = async () => {
         if (!supabase) return;
-        const { data, error } = await supabase.from('inventory').select('*');
+        const [{ data, error }, { data: disabledRow }] = await Promise.all([
+            supabase.from('inventory').select('*'),
+            supabase.from('app_settings').select('value').eq('key', 'disabled_product_skus').maybeSingle(),
+        ]);
         if (error) console.error('Error fetching inventory:', error);
+
+        let disabledSkus = new Set<string>();
+        try {
+            const parsed = typeof disabledRow?.value === 'string' ? JSON.parse(disabledRow.value) : disabledRow?.value;
+            if (Array.isArray(parsed)) disabledSkus = new Set(parsed.map(String));
+        } catch {
+            // ignore
+        }
+
         if (data) {
             const stockMap: Record<SKU, number> = {};
             const productsList: Product[] = [];
@@ -285,9 +297,10 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 const restock_batch_size = localBatchSize !== null 
                     ? parseInt(localBatchSize) 
                     : (item.restock_batch_size ?? 1000);
+                const explicitActive = typeof item.is_active === 'boolean' ? item.is_active : true;
                 productsList.push({
                     ...item,
-                    is_active: item.is_active ?? true, // Default to true if null
+                    is_active: explicitActive && !disabledSkus.has(item.sku),
                     restock_batch_size
                 });
             });
