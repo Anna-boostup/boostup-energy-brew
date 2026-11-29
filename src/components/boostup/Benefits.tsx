@@ -2,8 +2,7 @@ import { ArrowUpRight, Leaf } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FLAVORS } from "@/lib/products";
-import sketch from "@/assets/bottle-sketch-light.png.asset.json";
+import sketch from "@/assets/boostup-nacrt.png.asset.json";
 import m1 from "@/assets/moment-1.webp.asset.json";
 import m2 from "@/assets/moment-2.webp.asset.json";
 import m3 from "@/assets/moment-3.webp.asset.json";
@@ -41,7 +40,6 @@ function LayerCard({ layer, onOpen }: { layer: (typeof LAYERS)[number]; onOpen: 
 }
 
 export function Benefits() {
-  const bottle = FLAVORS.find((flavor) => flavor.id === "berry");
   const [activeLayer, setActiveLayer] = useState<(typeof LAYERS)[number] | null>(null);
   const layerTrigger = useRef<HTMLButtonElement | null>(null);
   const open = (l: (typeof LAYERS)[number]) => (el: HTMLButtonElement) => { layerTrigger.current = el; setActiveLayer(l); };
@@ -88,10 +86,7 @@ export function Benefits() {
             <LayerCard layer={LAYERS[2]} onOpen={open(LAYERS[2])} />
           </div>
           <div className="order-first relative mx-auto aspect-[507/681] w-full max-w-[340px] md:order-none lg:max-w-[400px]">
-            <div aria-hidden className="absolute left-[50.9%] top-[47%] aspect-square w-[82.8%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime/45 [clip-path:inset(0_0_0_51.7%)]" />
-            <img src={sketch.url} alt="" aria-hidden className="absolute inset-0 size-full [clip-path:inset(0_47.7%_0_0)]" />
-            {bottle && <img src={bottle.image} alt={`Lahvička BoostUp ${bottle.name} — napůl technický náčrt, napůl skutečná lahvička`} className="absolute left-[52.3%] top-[11.97%] h-[77.28%] w-auto max-w-none -translate-x-1/2 [clip-path:inset(0_0_0_50%)]" />}
-            <span aria-hidden className="absolute -inset-y-4 left-[52.3%] w-[2px] -translate-x-1/2 bg-forest" />
+            <img src={sketch.url} alt="Lahvička BoostUp — napůl technický náčrt, napůl skutečná lahvička" className="absolute inset-0 size-full object-contain" />
           </div>
           <div className="grid gap-6 md:grid-rows-2 md:gap-4">
             <LayerCard layer={LAYERS[1]} onOpen={open(LAYERS[1])} />
