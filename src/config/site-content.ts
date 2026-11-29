@@ -271,19 +271,19 @@ export const SITE_CONTENT = {
         total: "Celkem"
     },
     bankInfo: {
-        accountName: "BoostUp Energy s.r.o.",
-        accountNumber: "123456789",
-        bankCode: "0100",
-        bankName: "Komerční banka",
-        qrMessage: "BoostUp Energy",
-        iban: "CZ12345678901234567890",
-        bic: "KOMB CZ PP",
+        accountName: "BoostUp Supplements s.r.o.",
+        accountNumber: "6654376004",
+        bankCode: "5500",
+        bankName: "Raiffeisenbank",
+        qrMessage: "BoostUp",
+        iban: "CZ4755000000006654376004",
+        bic: "RZBCCZPP",
         currency: "Kč",
         address: {
-            street: "Technologická 123",
-            city: "616 00 Brno",
+            street: "Chaloupkova 3002/1a, Královo Pole",
+            city: "612 00 Brno",
             country: "Česká republika",
-            ic: "12345678"
+            ic: "24045560"
         }
     },
 

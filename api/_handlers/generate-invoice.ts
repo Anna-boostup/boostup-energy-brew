@@ -32,7 +32,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!caller) return res.status(401).json({ error: 'Přihlaste se prosím.' });
 
     try {
-        const { data: order, error } = await admin.from('orders').select('*').eq('id', orderId).single();
+        const [{ data: order, error }, { data: tplSetting }] = await Promise.all([
+            admin.from('orders').select('*').eq('id', orderId).single(),
+            admin.from('app_settings').select('value').eq('key', 'invoice_template').maybeSingle(),
+        ]);
         if (error || !order) return res.status(404).json({ error: 'Order not found' });
 
         const ownerEmail = String(order.customer_email || '').toLowerCase();
@@ -40,7 +43,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             return res.status(403).json({ error: 'Nemáte oprávnění k této faktuře.' });
         }
 
-        const pdfBytes = await buildInvoicePdf(order);
+        const pdfBytes = await buildInvoicePdf(order, tplSetting?.value);
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="faktura-${order.id}.pdf"`);
         return res.status(200).send(Buffer.from(pdfBytes));
