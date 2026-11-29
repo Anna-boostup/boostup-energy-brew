@@ -24,7 +24,7 @@ export function PhotoGalleryFrame({ className }: { className?: string }) {
   const frame = useRef<HTMLDivElement>(null);
   const [viewportRef, carousel] = useEmblaCarousel({
     align: "center",
-    containScroll: "keepSnaps",
+    containScroll: false,
     watchFocus: false,
   });
 
