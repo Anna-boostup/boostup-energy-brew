@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import "@/styles/boostup-home.css";
 import { ArrowRight, Minus, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";

@@ -13,6 +13,7 @@ interface MobileMenuProps {
   user: any;
   profile: any;
   cartCount: number;
+  brandedCart?: boolean;
   setIsCartOpen: (open: boolean) => void;
   setIsMenuOpen: (open: boolean) => void;
 }
@@ -24,6 +25,7 @@ const MobileMenu = ({
   user,
   profile,
   cartCount,
+  brandedCart = false,
   setIsCartOpen,
   setIsMenuOpen
 }: MobileMenuProps) => {
@@ -96,7 +98,9 @@ const MobileMenu = ({
 
         <button
           onClick={() => {
-            if (cartCount === 0) {
+            if (brandedCart) {
+              setIsCartOpen(true);
+            } else if (cartCount === 0) {
               const element = document.getElementById('produkty');
               if (element) {
                 element.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -111,7 +115,7 @@ const MobileMenu = ({
           className="flex items-center gap-3 text-lg font-medium py-4 text-primary"
         >
           <ShoppingCart className="w-5 h-5" />
-          {cartCount === 0 ? "Nakoupit" : `Košík (${cartCount})`}
+          {brandedCart ? (cartCount > 0 ? `Košík (${cartCount})` : "Košík") : cartCount === 0 ? "Nakoupit" : `Košík (${cartCount})`}
         </button>
       </nav>
 

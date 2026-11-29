@@ -185,7 +185,7 @@ html:has(.bu-preview-account) {
 .bu-preview-account main [class~="bg-white/40"] > div:first-child,
 .bu-preview-account main .bg-card > [class~="bg-muted/30"] {
   background: var(--bu-lime);
-  border-bottom: 1px solid var(--bu-forest);
+  border-bottom: 2px solid var(--bu-forest);
 }
 .bu-preview-account main [class~="bg-white/40"] > div {
   padding: clamp(1rem, 3vw, 1.75rem);
@@ -214,7 +214,7 @@ html:has(.bu-preview-account) {
 .bu-preview-account main input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
 .bu-preview-account main select,
 .bu-preview-account main textarea {
-  border: 2px solid #839578;
+  border: 2px solid color-mix(in srgb, var(--bu-forest) 70%, var(--bu-paper));
   background-color: var(--bu-paper);
   color: var(--bu-forest);
   border-radius: 10px;
@@ -293,7 +293,7 @@ html:has(.bu-preview-account) {
    type hierarchy and pill buttons into line with the account styling. */
 .bu-preview-auth .boostup-v2 > header { border-bottom-width: 1px; }
 .bu-preview-auth .boostup-v2 > main > section {
-  border-width: 1px;
+  border-width: 2px;
   border-radius: 14px;
   background-color: #FFFCED;
   box-shadow: none;
