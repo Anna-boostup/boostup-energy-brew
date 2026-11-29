@@ -40,7 +40,7 @@ export const FLAVORS: Flavor[] = [
     notes: "Černý rybíz",
     description: "Tmavý, výrazný rybíz s plnou chutí.",
     image: currant.url,
-    theme: { bg: "var(--wine)", fg: "var(--blush)", accent: "var(--ember)" },
+    theme: { bg: "var(--wine)", fg: "var(--blush)", accent: "var(--blush)" },
   },
   {
     id: "berry",

@@ -101,28 +101,26 @@ export function Nav() {
       {/* Desktop: logo left, links + lines pinned to the screen centre, cart + CTA right */}
       <nav
         aria-label="Hlavní navigace"
-        className="relative mx-auto hidden min-h-[71px] max-w-[1728px] flex-wrap items-center gap-x-2 gap-y-0 px-4 pt-[11px] sm:px-5 md:flex xl:h-[97px] xl:flex-nowrap xl:gap-6 xl:pt-0 lg:px-8"
+        className="relative mx-auto hidden h-[71px] max-w-[1728px] flex-nowrap items-center gap-x-2 px-4 sm:px-5 md:flex xl:h-[97px] xl:gap-6 lg:px-8"
       >
         <a href="#top" className="shrink-0 text-forest" aria-label="BoostUp – domů">
-          <Logo className="h-4 min-[360px]:h-5 sm:h-6 xl:h-9" />
+          <Logo className="h-4 min-[360px]:h-5 md:h-5 lg:h-6 xl:h-9" />
         </a>
         {/*
-          Centre group (links + decorative lines) is taken out of the flow at xl+ and pinned to the
-          horizontal centre of the nav box, so logo width / cart+CTA width cannot push it sideways.
-          Its width leaves room for the wider side group (cart + CTA, 210px at xl, 242px at 2xl)
-          plus the 32px edge padding and a 16px gap: 2*(32+210+16)=516, 2*(32+242+16)=580.
-          Below xl the wrapper is `display: contents`, so the links keep their own full-width row.
+          Desktop keeps the same centred single-row composition at every width from md up.
+          The centre group leaves room for the cart + CTA and scales its typography and
+          decorative lines before the full xl sizing takes over. Mobile above is untouched.
         */}
-        <div className="contents xl:absolute xl:left-1/2 xl:top-1/2 xl:flex xl:w-[calc(100%-516px)] xl:max-w-[1004px] xl:-translate-x-1/2 xl:-translate-y-1/2 xl:items-center xl:justify-center xl:gap-6 2xl:w-[calc(100%-580px)]">
-          <span aria-hidden className="hidden h-[2px] min-w-6 max-w-[152px] flex-1 bg-forest xl:block" />
-          <ul className="order-last grid w-full grid-cols-3 items-center gap-x-1 gap-y-0 py-2 min-[480px]:flex min-[480px]:justify-between xl:order-none xl:w-auto xl:shrink-0 xl:gap-1 xl:py-0 2xl:gap-4">
+        <div className="absolute left-1/2 top-1/2 flex w-[calc(100%-406px)] max-w-[1004px] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 lg:w-[calc(100%-430px)] lg:gap-2 xl:w-[calc(100%-516px)] xl:gap-6 2xl:w-[calc(100%-580px)]">
+          <span aria-hidden className="h-[2px] min-w-0 max-w-[80px] flex-1 bg-forest xl:min-w-6 xl:max-w-[152px]" />
+          <ul className="flex shrink-0 items-center gap-0 xl:gap-1 2xl:gap-4">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <a href={l.href} className="block whitespace-nowrap rounded-full px-2 py-2 text-center text-sm font-medium text-forest transition-colors hover:bg-lime/50 xl:px-3 xl:text-base 2xl:text-lg">{l.label}</a>
+                <a href={l.href} className="block whitespace-nowrap rounded-full px-1 py-2 text-center text-[11px] font-medium text-forest transition-colors hover:bg-lime/50 lg:px-2 lg:text-sm xl:px-3 xl:text-base 2xl:text-lg">{l.label}</a>
               </li>
             ))}
           </ul>
-          <span aria-hidden className="hidden h-[2px] min-w-6 max-w-[152px] flex-1 bg-forest xl:block" />
+          <span aria-hidden className="h-[2px] min-w-0 max-w-[80px] flex-1 bg-forest xl:min-w-6 xl:max-w-[152px]" />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <Button variant="ghost" size="icon" onClick={() => setOpen(true)} className="relative size-11 rounded-full text-forest-deep hover:bg-lime/50" aria-label={`Košík, ${count} položek`} title="Košík">

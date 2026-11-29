@@ -145,9 +145,8 @@ export function FinalCta() {
   );
 }
 
-const OLD = "https://www.drinkboostup.cz";
 const FOOT_COLS = [
-  { t: "Navigace", l: [["O nás", "/#mise"], ["Produkty", "/#produkty"], ["3B Koncept", "/#3b"], ["Blog", "/blog"], ["Kontakt", "/#kontakt"]] },
+  { t: "Navigace", l: [["Příchutě", "/#prichute"], ["Kdy", "/#kdy"], ["Složení", "/#slozeni"], ["Proč BoostUp", "/#proc"], ["FAQ", "/#faq"], ["Pro firmy", "/#firmy"]] },
   { t: "Podpora", l: [["VOP", "/obchodni-podminky"], ["Ochrana soukromí", "/ochrana-osobnich-udaju"], ["Cookies", "/cookies"], ["Doprava a platba", "/doprava-a-platba"]] },
 ];
 const SOCIAL = [
@@ -202,7 +201,7 @@ export function Footer() {
                 <div key={c.t} className="space-y-1.5">
                   <p className={headCls}>{c.t}</p>
                   {c.l.map(([n, h]) => (
-                    <a key={n} className={linkCls} href={["/obchodni-podminky", "/ochrana-osobnich-udaju", "/cookies", "/doprava-a-platba"].includes(h ?? "") ? h : OLD + h}>{n}</a>
+                    <a key={n} className={linkCls} href={h}>{n}</a>
                   ))}
                 </div>
               ))}

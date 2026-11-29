@@ -1,5 +1,7 @@
 # Redesign homepage BoostUp
 
+- [x] Sjednotit počítačovou navigaci od 768 px do jednořádkové vycentrované podoby, sladit výběr příchutí s možnostmi nákupu, vyměnit čtyři situační fotografie, odstranit označení „(ukázka)“, změnit kolečko Currant Pop na světle růžové a sjednotit navigaci v patičce s horní lištou. Ověřeno v prohlížeči na 768–1920 px i mobilu, 7 testů prošlo, build v pořádku.
+
 - [x] Sekce „Čtyři vrstvy, jeden shot“: obrázek lahvičky vyměněn za dodaný náčrt BU2 (1084×1451, průhledné pozadí); rámeček přizpůsoben novému poměru stran, nic se nepřekrývá. Ověřeno na počítači i mobilu, 14 testů prošlo, build v pořádku.
 
 - [x] Spodní vodorovná linka pod navigační lištou má 2 px — totožnou tloušťku jako ohraničení CTA tlačítek v klidu; barva, délka i umístění zůstaly beze změny a výška lišty se neproprodražila (65 px mobil, 113 px tablet, 99 px počítač — kompenzováno uvnitř lišty). Na mobilu má sekce „Čtyři vrstvy" mezi všemi kartami jednotnou svislou mezeru 24 px (dříve 16/24/16), desktop zůstává původních 16 px. Ověřeno změřením na 320, 390, 768, 1024, 1440 a 1881 px; 14 testů prošlo, build v pořádku.

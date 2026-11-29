@@ -3,10 +3,10 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import sketch from "@/assets/boostup-nacrt-v2.png.asset.json";
-import m1 from "@/assets/moment-1.webp.asset.json";
-import m2 from "@/assets/moment-2.webp.asset.json";
-import m3 from "@/assets/moment-3.webp.asset.json";
-import m4 from "@/assets/moment-4.webp.asset.json";
+import m1 from "@/assets/boostup-moment-desk.png.asset.json";
+import m2 from "@/assets/boostup-moment-pile.png.asset.json";
+import m3 from "@/assets/boostup-moment-outdoors.png.asset.json";
+import m4 from "@/assets/boostup-moment-flavors.png.asset.json";
 
 // Illustrative situations. Quotes are placeholders until real interview quotes arrive.
 const MOMENTS = [
@@ -66,7 +66,7 @@ export function Benefits() {
                 <figcaption className="moment-cover relative flex h-full flex-col rounded-card border-2 border-forest bg-cream p-5 text-forest">
                   <h3 className="title-card">{m.title}</h3>
                   <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
-                  <p className="mt-3 text-sm text-forest-deep/70">— {m.who} (ukázka)</p>
+                  <p className="mt-3 text-sm text-forest-deep/70">— {m.who}</p>
                 </figcaption>
               </figure>
             </li>
