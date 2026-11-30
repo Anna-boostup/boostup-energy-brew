@@ -184,7 +184,9 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="grid gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
-            <h2 className="display-md">Odebírej. Ochutnávej. Buď v obraze.</h2>
+            <h2 className="display-md">Odebírej. Ochutnávej. <span className="relative inline-block">Buď v obraze.
+              <svg aria-hidden viewBox="0 0 400 20" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.25em] left-[20%] h-[0.2em] w-[85%] text-lime" fill="none"><path d="M3 12C90 6 220 4 397 9" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /></svg>
+            </span></h2>
             <div className="mt-4 flex gap-5 text-sm">
               {SOCIAL.map(([n, h]) => (
                 <a key={n} className="hover:text-lime" href={h} target="_blank" rel="noreferrer">{n}</a>
