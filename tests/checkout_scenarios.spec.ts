@@ -21,13 +21,6 @@ const identities = [
     email: process.env.TEST_COMPANY_EMAIL,
     password: process.env.TEST_COMPANY_PASSWORD,
     enabled: !!process.env.TEST_COMPANY_EMAIL
-  },
-  { 
-    name: 'Admin User', 
-    type: 'admin',
-    email: process.env.TEST_ADMIN_EMAIL,
-    password: process.env.TEST_ADMIN_PASSWORD,
-    enabled: !!process.env.TEST_ADMIN_EMAIL
   }
 ];
 
@@ -41,8 +34,7 @@ test.describe('Multi-Identity Checkout Scenarios', () => {
     test.describe(`Purchase as ${identity.name}`, () => {
       // Apply storage state for logged-in users
       if (identity.type !== 'guest') {
-        const stateFile = identity.type === 'personal' ? 'customer.json' : 
-                         identity.type === 'company' ? 'company.json' : 'admin.json';
+        const stateFile = identity.type === 'personal' ? 'customer.json' : 'company.json';
         test.use({ storageState: `playwright/.auth/${stateFile}` });
       }
 

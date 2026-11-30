@@ -157,26 +157,17 @@ test.describe('Responzivní design — všechny velikosti obrazovek', () => {
   test('Mobilní navigace, Mix příchutí a Složení modal na nejmenších telefonech (320px & 360px)', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/', { waitUntil: 'load', timeout: 60000 });
+    await expect(page.locator('[data-site-header]')).toBeVisible({ timeout: 20000 });
 
-    // 1. Pokud existuje hamburger menu, otestovat jeho otevření; jinak ověřit přímo viditelné odkazy a nepřekrývání H1
+    // 1. Aktuální mobilní navigace používá hamburger menu; počkáme na dokončení hydratace.
     const menuBtn = page.locator('button[aria-label="Otevřít menu"]');
-    if ((await menuBtn.count()) > 0 && (await menuBtn.isVisible())) {
-      await menuBtn.click();
-      const drawerCta = page.locator('[role="dialog"] a', { hasText: /Koupit BoostUp/i });
-      await expect(drawerCta).toBeVisible();
-      const ctaBox = await drawerCta.boundingBox();
-      expect(ctaBox?.height ?? 0, 'CTA v mobilním menu nesmí být svisle zmáčknuté na 320×568').toBeGreaterThanOrEqual(40);
-      await page.locator('button[aria-label="Zavřít menu"]').click();
-    } else {
-      const navLinks = page.locator('[data-site-header] ul a');
-      expect(await navLinks.count()).toBeGreaterThanOrEqual(6);
-      const headerBox = await page.locator('[data-site-header]').boundingBox();
-      const h1Box = await page.locator('h1').first().boundingBox();
-      expect(
-        (h1Box?.y ?? 0) >= (headerBox ? headerBox.y + headerBox.height - 4 : 0),
-        'Fixní dvouřádková navigace na 320px nesmí překrývat hlavní nadpis H1'
-      ).toBe(true);
-    }
+    await expect(menuBtn).toBeVisible({ timeout: 20000 });
+    await menuBtn.click();
+    const drawerCta = page.locator('[role="dialog"] a', { hasText: /Koupit/i });
+    await expect(drawerCta).toBeVisible();
+    const ctaBox = await drawerCta.boundingBox();
+    expect(ctaBox?.height ?? 0, 'CTA v mobilním menu nesmí být svisle zmáčknuté na 320×568').toBeGreaterThanOrEqual(40);
+    await page.locator('button[aria-label="Zavřít menu"]').click();
 
     // 2. Zapnout Mix příchutí a otevřít Složení modal
     const mixBtn = page.getByRole('button', { name: /Mix příchutí/i });

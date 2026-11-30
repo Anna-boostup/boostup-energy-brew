@@ -62,12 +62,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          PREVIOUS_LOVABLE_SHA=$(git show HEAD:.lovable-sync-sha 2>/dev/null || true)
           LOVABLE_SHA=$(git rev-parse --short origin/lovable-final)
           LOVABLE_MSG=$(git log -1 --pretty=%s origin/lovable-final)
+          LOVABLE_CHANGES=$(git log --reverse --pretty='format:- %s (%h)' "${PREVIOUS_LOVABLE_SHA}..origin/lovable-final")
           git config user.name "BoostUp Lovable Sync"
           git config user.email "action@github.com"
           git add -A
-          git commit -m "feat(lovable-sync): ${LOVABLE_MSG} (${LOVABLE_SHA})"
+          CHANGED_FILES=$(git diff --cached --name-status | sed 's/^/- /')
+          git commit \
+            -m "feat(lovable-sync): ${LOVABLE_MSG} (${LOVABLE_SHA})" \
+            -m "Přenesené změny z Lovable:
+          ${LOVABLE_CHANGES}
+
+          Skutečně upravené soubory:
+          ${CHANGED_FILES}"
           git pull --rebase origin development
           git push origin HEAD:development
           gh workflow run vercel-deploy.yml --ref development --repo ${{ github.repository }}

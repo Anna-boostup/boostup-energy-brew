@@ -103,7 +103,6 @@ const PaymentSuccess = () => {
                 sessionStorage.setItem(`tracked_${orderNumber}`, 'true');
             }
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [orderNumber, amount, isPending]);
 
     // Jakmile uživatel se stránkou začne pracovat (klik, klávesa, scroll, dotyk),
@@ -152,7 +151,7 @@ const PaymentSuccess = () => {
                     >
                         <Logo className="h-6 sm:h-7 text-forest" />
                     </button>
-                    <span className={`tag ${isPending ? 'bg-ember text-bu-cream' : 'bg-bu-lime text-forest-deep'}`}>
+                    <span className={`tag ${isPending ? 'bg-ember text-black' : 'bg-bu-lime text-forest-deep'}`}>
                         {isPending ? 'Čeká na úhradu' : 'Objednávka přijata'}
                     </span>
                 </div>

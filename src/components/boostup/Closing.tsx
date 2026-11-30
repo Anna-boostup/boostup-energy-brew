@@ -161,7 +161,7 @@ function Newsletter() {
   // No newsletter service connected yet: the form opens an e-mail to BoostUp instead of pretending to subscribe.
   return (
     <form
-      className="flex w-full items-center gap-2 rounded-full border-2 border-forest-deep bg-bu-cream p-1.5 pl-4"
+      className="flex min-w-0 w-full max-w-full items-center gap-2 rounded-full border-2 border-forest-deep bg-bu-cream p-1.5 pl-4"
       onSubmit={(e) => {
         e.preventDefault();
         window.location.href = `mailto:info@drinkboostup.cz?subject=Newsletter%20BoostUp&body=${encodeURIComponent(`Chci odebírat novinky: ${email}`)}`;
@@ -183,8 +183,8 @@ export function Footer() {
   return (
     <footer className="overflow-hidden bg-forest-deep text-bu-cream">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
-        <div className="grid gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-5">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12">
+          <div className="min-w-0 lg:col-span-5">
             <h2 className="display-md">Fresh drops. First sips.</h2>
             <p className="mt-3 max-w-sm text-sm text-bu-cream/70">
               6 hodin soustředění a čisté energie ze stimulantů. Síla 2,5 espressa bez nervozity. Žádná umělá sladidla a aromata.
