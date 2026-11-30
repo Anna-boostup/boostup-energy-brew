@@ -37,7 +37,7 @@ export function Why() {
                 „Nechtěl jsem vytvořit další energy drink. Chtěl jsem něco pro chvíle, kdy tělo ještě stíhá, ale hlava už ne.“
               </p>
               <p className="mt-6 max-w-xl text-base font-normal leading-relaxed md:text-lg">
-                Začalo to jako studentský projekt, dnes z BoostUpu budujeme značku pro lidi, kteří chtějí zvládnout víc.
+                Začalo to jako studentský projekt, dnes z BoostUpu budujeme značku pro lidi, kterým záleží nejen na účinku, ale i na složení.
               </p>
             </blockquote>
             <p className="mt-6 font-semibold">Vojta Hlavička, CEO</p>
