@@ -11,7 +11,7 @@ import m4 from "@/assets/boostup-moment-flavors.png.asset.json";
 // Illustrative situations. Quotes are placeholders until real interview quotes arrive.
 const MOMENTS = [
   { image: m1.url, title: "Zkouškové", quote: "„Před zkouškou potřebuju vydržet u učení, ne jen přečíst první kapitolu.“", who: "studentka, Brno" },
-  { image: m2.url, title: "Kreativní blok", quote: "„Když dodělávám návrh pro klienta, chci mít hlavu čistou až do posledního exportu.“", who: "grafička" },
+  { image: m2.url, title: "Stabilní výkon", quote: "„I po několika hodinách u počítače potřebuju přemýšlet stejně kvalitně jako ráno.“", who: "projektová manažerka" },
   { image: m3.url, title: "Den D", quote: "„Pitch před investory. Potřeboval jsem být v klidu a zároveň ve střehu.“", who: "zakladatel startupu" },
   { image: m4.url, title: "Deadline", quote: "„Sprint končí v pátek. Shot si dávám místo třetího kafe.“", who: "vývojář" },
 ];
