@@ -18,10 +18,10 @@ const MOMENTS = [
 
 // Ingredient groups from the product labels
 const LAYERS = [
-  { title: "Stimulanty", note: "Kofein · L-theanin · Taurin · N-acetyl-L-tyrosin", details: "Podle etikety obsahuje jeden 60ml shot 180 mg kofeinu, 100 mg L-theaninu, 500 mg taurinu a 500 mg N-acetyl-L-tyrosinu.", ingredients: ["Kofein (bezvodý) · 180 mg", "L-theanin · 100 mg", "Taurin · 500 mg", "N-acetyl-L-tyrosin · 500 mg"] },
-  { title: "Adaptogeny", note: "Rhodiola · Cordyceps · Lion’s Mane", details: "Rostlinné a houbové složky podle aktuální receptury. Jeden 60ml shot obsahuje:", ingredients: ["Rhodiola rosea extrakt 10:1 · 20 mg", "Cordyceps BIO · 100 mg", "Lion’s Mane · 250 mg"] },
-  { title: "Vitamíny", note: "Vitamíny B vč. niacinu · vitamín C · cholin · koenzym Q10", details: "Vitamín C přispívá k normální funkci imunitního systému. Vitamíny B2, B3, B5, B6, B9, B12 a C přispívají ke snížení míry únavy a vyčerpání. Doplňují je cholin a koenzym Q10. Množství v jednom 60ml shotu:", ingredients: ["Vitamin B1 · 1,4 mg", "Vitamin B2 · 1,3 mg", "Niacin (B3) · 4,7 mg NE", "Kyselina pantothenová (B5) · 2,1 mg", "Vitamin B6 · 1,5 mg", "Kyselina listová (B9) · 67,6 µg", "Vitamin B12 · 2,3 µg", "Vitamin C · 300 mg", "Cholin L-bitartrát · 200 mg", "Koenzym Q10 · 40 mg"] },
-  { title: "Minerály", note: "Hořčík", details: "Minerální vrstvu tvoří hořčík ve formě magnesium bisglycinátu (11 % referenční hodnoty příjmu v jednom 60ml shotu).", ingredients: ["Hořčík · 40 mg"] },
+  { title: "POVZBUZENÍ", note: "Kofein · taurin", details: "Podle etikety obsahuje jeden 60ml shot 180 mg kofeinu a 500 mg taurinu.", ingredients: ["Kofein (bezvodý) · 180 mg", "Taurin · 500 mg"] },
+  { title: "SOUSTŘEDĚNÍ", note: "N-acetyl-L-tyrosin (NALT) · cholin · Lion’s Mane", details: "Podle etikety obsahuje jeden 60ml shot 500 mg N-acetyl-L-tyrosinu, 200 mg cholinu a 250 mg Lion’s Mane.", ingredients: ["N-acetyl-L-tyrosin · 500 mg", "Cholin L-bitartrát · 200 mg", "Lion’s Mane · 250 mg"] },
+  { title: "ODOLNOST", note: "Rhodiola · cordyceps", details: "Podle etikety obsahuje jeden 60ml shot 20 mg extraktu z rhodioly rosea 10:1 a 100 mg cordycepsu BIO.", ingredients: ["Rhodiola rosea extrakt 10:1 · 20 mg", "Cordyceps BIO · 100 mg"] },
+  { title: "VÝŽIVA", note: "Koenzym Q10 · vitaminy B1, B2, B3, B5, B6, B9, B12 a C · hořčík", details: "Vitamín C přispívá k normální funkci imunitního systému. Vitamíny B2, B3, B5, B6, B9, B12 a C přispívají ke snížení míry únavy a vyčerpání. Doplňuje je koenzym Q10 a hořčík. Množství v jednom 60ml shotu:", ingredients: ["Vitamin B1 · 1,4 mg", "Vitamin B2 · 1,3 mg", "Niacin (B3) · 4,7 mg NE", "Kyselina pantothenová (B5) · 2,1 mg", "Vitamin B6 · 1,5 mg", "Kyselina listová (B9) · 67,6 µg", "Vitamin B12 · 2,3 µg", "Vitamin C · 300 mg", "Koenzym Q10 · 40 mg", "Hořčík · 40 mg"] },
  ] as const;
 
 function LayerCard({ layer, onOpen }: { layer: (typeof LAYERS)[number]; onOpen: (el: HTMLButtonElement) => void }) {

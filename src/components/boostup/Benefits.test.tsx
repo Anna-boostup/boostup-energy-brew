@@ -5,7 +5,7 @@ import { Benefits } from "./Benefits";
 afterEach(cleanup);
 
 describe("Ingredient layer details", () => {
-  it.each(["Stimulanty", "Adaptogeny", "Vitamíny", "Minerály"])("opens and closes %s independently", async (layer) => {
+  it.each(["POVZBUZENÍ", "SOUSTŘEDĚNÍ", "ODOLNOST", "VÝŽIVA"])("opens and closes %s independently", async (layer) => {
     render(<Benefits />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const trigger = screen.getByRole("button", { name: `Více o vrstvě ${layer}` });
