@@ -184,7 +184,7 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="grid gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
-            <h2 className="display-md">Fresh drops. First sips.</h2>
+            <h2 className="display-md">Odebírej. Ochutnávej. Buď v obraze.</h2>
             <div className="mt-4 flex gap-5 text-sm">
               {SOCIAL.map(([n, h]) => (
                 <a key={n} className="hover:text-lime" href={h} target="_blank" rel="noreferrer">{n}</a>
