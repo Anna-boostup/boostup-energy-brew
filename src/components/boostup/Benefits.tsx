@@ -78,7 +78,7 @@ export function Benefits() {
       {/* Čtyři vrstvy — složení v kostce */}
       <div id="slozeni" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-20 pt-6 lg:px-8">
         <h2 className="display-md text-forest">Čtyři vrstvy.<br />Síla v synergii.</h2>
-        <p className="mt-6 max-w-2xl text-base font-semibold leading-snug text-forest">Čtyři pilíře jedné komplexní receptury, ve které má složení stejnou váhu jako výsledný účinek.</p>
+        <p className="mt-6 max-w-2xl text-lg text-forest-deep/80">Čtyři pilíře jedné komplexní receptury, ve které má složení stejnou váhu jako výsledný účinek.</p>
         <div className="mt-10 grid items-center gap-6 md:grid-cols-[1fr_1.1fr_1fr] lg:gap-8">
           {/* Na mobilu (jedno sloupcové skládání nad sebou) mají všechny mezery 24 px,
               aby rozestupy karet působily jednotně; od md výš zůstává původních 16 px. */}
