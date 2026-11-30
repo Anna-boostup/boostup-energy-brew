@@ -123,7 +123,7 @@ export function FinalCta() {
             Připravíme BoostUp s personalizovanou etiketou pro vaši firmu — na konference, firemní akce, teambuildingy
             nebo jako dárek pro partnery a klienty.
           </p>
-          <ul className="mt-6 grid gap-3 text-sm font-semibold leading-snug sm:grid-cols-2">
+          <ul className="mt-6 grid gap-3 text-sm font-semibold leading-snug">
             <li>— Etiketa s vaším logem a barvami</li>
             <li>— Na akce, eventy i jako firemní dárek</li>
             <li>— Domluvíme množství i termín na míru</li>
