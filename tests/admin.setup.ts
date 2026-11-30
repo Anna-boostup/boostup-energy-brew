@@ -60,6 +60,11 @@ setup('prepare test inventory and privileged API session', async ({ page }) => {
     }).toPass({ timeout: 15000 });
 
     const passwordInput = page.locator('#password');
+    const usePassword = page.getByRole('button', { name: 'Použít heslo', exact: true });
+    await expect(passwordInput.or(usePassword)).toBeVisible({ timeout: 10000 });
+    if (await usePassword.isVisible()) {
+      await usePassword.click();
+    }
     await expect(async () => {
       await passwordInput.fill(password);
       await expect(passwordInput).toHaveValue(password, { timeout: 1000 });
