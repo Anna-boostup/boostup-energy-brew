@@ -52,3 +52,4 @@
 - [x] Texty karet 01–04 v úvodu podruhé: 01 Co to je (stimulanty, adaptogeny, vitamíny, minerály, ready-to-drink), 02 Pro koho (rovnováha energie a soustředění), 03 Kdy se hodí (práce, studium, tvorba, flow), 04 Věda v receptuře (receptura vyvíjená a vyráběná na Mendelově univerzitě v Brně).
 - [x] Odstavec pod „Ne víc kofeinu. Lepší průběh." přepsán na delší text o energii, NALT, cholinu a Lion's Mane; rozestupy i šířka sloupce ponechány původní.
 - [x] Sekce složenia: nadpis „Čtyři vrstvy. Síla v synergii.", podtitulek o čtyřech pilířích receptury; třetí blok přejmenován ODOLNOST → ROVNOVÁHA, látky i rozestupy beze změny.
+- [x] FAQ: odpověď o kofeinu přepsána (180 mg, 2,5 espressa, NALT/cholin/Lion's Mane); odpověď o sladidlech bez konzervantů, sladkost z přírodních ovocných koncentrátů.
