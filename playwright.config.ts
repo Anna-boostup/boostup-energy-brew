@@ -44,7 +44,9 @@ export default defineConfig({
   projects: [
     // Setup projects for authentication
     {
-      name: 'setup-admin',
+      // Privilegovaná session slouží pouze k doskladnění testovacích SKU a
+      // backendovému ověření plateb. Admin UI je v samostatném CRM a zde se netestuje.
+      name: 'setup-test-inventory',
       testMatch: 'tests/admin.setup.ts',
     },
     {
@@ -56,28 +58,6 @@ export default defineConfig({
       testMatch: 'tests/company.setup.ts',
     },
     
-    // Admin Desktop
-    {
-      name: 'admin-desktop',
-      testMatch: ['tests/admin.spec.ts', 'tests/capture_admin_screenshots.spec.ts', 'tests/debug-email.spec.ts'],
-      use: { 
-        ...devices['Desktop Chrome'],
-        storageState: 'playwright/.auth/admin.json',
-      },
-      dependencies: ['setup-admin'],
-    },
-
-    // Admin Mobile
-    {
-      name: 'admin-mobile',
-      testMatch: 'tests/admin-mobile.spec.ts',
-      use: { 
-        ...devices['Pixel 5'],
-        storageState: 'playwright/.auth/admin.json',
-      },
-      dependencies: ['setup-admin'],
-    },
-
     // Checkout Scenarios (Guest or Logged in depending on test logic)
     {
       name: 'checkout',
@@ -85,7 +65,7 @@ export default defineConfig({
       use: { 
         ...devices['Desktop Chrome'],
       },
-      dependencies: ['setup-admin', 'setup-customer', 'setup-company'],
+      dependencies: ['setup-test-inventory', 'setup-customer', 'setup-company'],
     },
 
     // Payment E2E — runs on Preview only (IS_TEST_MODE=true bypasses real gateway)
@@ -95,7 +75,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
       },
-      dependencies: ['setup-admin', 'setup-customer'],
+      dependencies: ['setup-test-inventory', 'setup-customer'],
     },
 
     // Full Stripe E2E — goes through real Stripe hosted checkout page
@@ -108,7 +88,7 @@ export default defineConfig({
         // Allow navigation to stripe.com
         bypassCSP: true,
       },
-      dependencies: ['setup-admin'],
+      dependencies: ['setup-test-inventory'],
     },
 
     // Full Subscription E2E — reálný Stripe hosted checkout + webhook + zrušení
@@ -121,7 +101,7 @@ export default defineConfig({
         // Allow navigation to stripe.com
         bypassCSP: true,
       },
-      dependencies: ['setup-admin'],
+      dependencies: ['setup-test-inventory'],
     },
 
     // Full GoPay E2E — goes through real GoPay Sandbox hosted checkout page
@@ -134,7 +114,7 @@ export default defineConfig({
         // Allow navigation to gopay.com/gopay.cz
         bypassCSP: true,
       },
-      dependencies: ['setup-admin'],
+      dependencies: ['setup-test-inventory'],
     },
 
     // Subscription management E2E — mockovaný backend, běží na preview se zákaznickým loginem

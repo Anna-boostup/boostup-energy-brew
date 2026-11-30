@@ -28,17 +28,25 @@ export const test = base.extend({
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
-    const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-    if (bypassSecret) {
+    const storefrontBypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+    const crmBypassSecret = process.env.CRM_VERCEL_AUTOMATION_BYPASS_SECRET;
+    const crmHostname = new URL(
+      process.env.CRM_TEST_BASE_URL || 'https://crm-test.drinkboostup.cz'
+    ).hostname;
+
+    if (storefrontBypassSecret || crmBypassSecret) {
       await page.route('**/*', (route, request) => {
         const url = new URL(request.url());
+        const bypassSecret = url.hostname === crmHostname
+          ? crmBypassSecret
+          : storefrontBypassSecret;
         const isTargetHost =
           (baseURL && url.hostname === new URL(baseURL).hostname) ||
           url.hostname.includes('vercel.app') ||
           url.hostname.includes('drinkboostup.cz') ||
           url.hostname === 'localhost';
 
-        if (isTargetHost) {
+        if (isTargetHost && bypassSecret) {
           const headers = {
             ...route.request().headers(),
             'x-vercel-protection-bypass': bypassSecret,

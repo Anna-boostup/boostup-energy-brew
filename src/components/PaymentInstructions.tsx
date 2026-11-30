@@ -99,6 +99,7 @@ const PaymentInstructions = ({ orderNumber, amount }: PaymentInstructionsProps) 
                             size={168}
                             level="M"
                             includeMargin={false}
+                            aria-label="QR kód pro bankovní platbu"
                             className="max-w-full h-auto"
                         />
                     </div>

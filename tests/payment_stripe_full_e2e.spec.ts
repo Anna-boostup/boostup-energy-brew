@@ -185,7 +185,8 @@ test.describe('Full Stripe E2E — Real Gateway + Webhook', () => {
         sbKey = req.headers()['apikey'] || sbKey;
       }
     });
-    await adminPage.goto('/account/profile', { waitUntil: 'load', timeout: 30000 });
+    const crmBaseUrl = (process.env.CRM_TEST_BASE_URL || 'https://crm-test.drinkboostup.cz').replace(/\/$/, '');
+    await adminPage.goto(`${crmBaseUrl}/admin/inventory`, { waitUntil: 'load', timeout: 30000 });
     const found = await adminPage.evaluate(
       async ({ origin, apiKey, id }) => {
         if (!origin || !apiKey || !id) return false;

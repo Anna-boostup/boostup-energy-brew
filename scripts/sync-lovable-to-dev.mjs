@@ -101,6 +101,20 @@ function adaptHeroStory(rawCode) {
   return code;
 }
 
+/** Zachová newsletter v patičce uvnitř viewportu i na 320px telefonech. */
+function adaptClosing(rawCode) {
+  return translateTokens(rawCode)
+    .replace(
+      'className="flex w-full items-center gap-2 rounded-full',
+      'className="flex min-w-0 w-full max-w-full items-center gap-2 rounded-full'
+    )
+    .replace(
+      'className="grid gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12"',
+      'className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12"'
+    )
+    .replace('className="lg:col-span-5"', 'className="min-w-0 lg:col-span-5"');
+}
+
 /**
  * Přizpůsobí Lovable `Nav.tsx` tak, aby 100% zachoval rozložení a styly z Lovable,
  * ale používal živý `CartContext` (`onOpenCart`, `cartCount`), `AuthContext` (tlačítko účtu a admin zpráv)
@@ -404,6 +418,8 @@ async function main() {
         adapted = adaptNav(rawTsx);
       } else if (file.endsWith("/HeroStory.tsx")) {
         adapted = adaptHeroStory(rawTsx);
+      } else if (file.endsWith("/Closing.tsx")) {
+        adapted = adaptClosing(rawTsx);
       } else {
         adapted = translateTokens(rawTsx);
       }
