@@ -786,9 +786,6 @@ const CheckoutPage = () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             orderNumber: newOrder.id,
-            customerEmail: formData.email,
-            customerName: `${formData.firstName} ${formData.lastName}`.trim(),
-            total: newOrder.total,
             items: newOrder.items.map(item => ({
               ...item,
               // eslint-disable-next-line no-control-regex
@@ -894,7 +891,16 @@ const CheckoutPage = () => {
       selectedCountry.methods[m.id as DeliveryMethodId] !== null
   );
 
+  const applePaySession = (window as Window & {
+    ApplePaySession?: { canMakePayments(): boolean };
+  }).ApplePaySession;
+  const canOfferApplePay = !hasSubscription && window.isSecureContext && !!applePaySession?.canMakePayments();
+  const canOfferGooglePay = !hasSubscription && window.isSecureContext && /Android.*Chrome\//i.test(navigator.userAgent)
+    && typeof window.PaymentRequest === 'function';
+
   const paymentOptions = [
+    ...(canOfferApplePay ? [{ id: 'apple_pay', icon: CreditCard, title: 'Apple Pay', note: 'Platba přes GoPay' }] : []),
+    ...(canOfferGooglePay ? [{ id: 'google_pay', icon: CreditCard, title: 'Google Pay', note: 'Platba přes GoPay' }] : []),
     {
       id: 'card',
       icon: CreditCard,
