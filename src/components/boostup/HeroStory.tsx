@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 const bottles = { url: "/boostup/boostup-hero-bottles-lime.jpeg" };
 
 const ABOUT = [
-  { q: "Co to je?", a: "Funkční 60ml shot pro mentální výkon. Stimulanty, adaptogeny, vitamíny a minerály.", dot: "bg-bu-lime text-forest" },
-  { q: "Pro koho?", a: "Pro dny plné termínů, rozhodování a práce hlavou.", dot: "bg-wine text-blush" },
-  { q: "K čemu?", a: "Na chvíle, kdy potřebuješ mentálně zabrat a držet svoje tempo.", dot: "bg-ember text-bu-cream" },
-  { q: "Mendelka", a: "Vyvinuto s odborníky z Mendelovy univerzity. Ready-to-drink, bez míchání.", dot: "bg-forest text-bu-lime", highlight: true },
+  { q: "Co to je?", a: "Hotový 60ml shot se složením, které nekončí jen u nakopnutí.", dot: "bg-bu-lime text-forest" },
+  { q: "Pro koho?", a: "Pro ty, kdo potřebují zabrat a chtějí vědět, co pijí.", dot: "bg-wine text-blush" },
+  { q: "Kdy se hodí?", a: "Když víš, že na tom, co uděláš teď, záleží.", dot: "bg-ember text-bu-cream" },
+  { q: "Mendelka", a: "Vyvinuto ve spolupráci s odborníky z Mendelovy univerzity.", dot: "bg-forest text-bu-lime", highlight: true },
 ];
 
 export function HeroStory() {
