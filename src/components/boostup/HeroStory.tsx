@@ -20,7 +20,7 @@ export function HeroStory() {
       <div className="mx-auto max-w-6xl px-5 text-center lg:px-8">
         <h1 className="display-xl !text-[clamp(2.4rem,7.2vw,6.5rem)] !leading-[1.2] text-forest" data-hero-in>
           PIJ{" "}
-          <span className="font-[Mansalva] font-normal [letter-spacing:-0.06em] text-[#DEE16B] text-[1.08em]">V MALÝM.</span>
+          <span className="font-[Mansalva] font-normal [letter-spacing:-0.16em] text-[#C8CB4F] text-[1.15em]">V MALÝM.</span>
           <br />
           MYSLI VE{" "}
           <span className="relative inline-block">
