@@ -185,9 +185,6 @@ export function Footer() {
         <div className="grid gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
             <h2 className="display-md">Fresh drops. First sips.</h2>
-            <p className="mt-3 max-w-sm text-sm text-cream/70">
-              6 hodin soustředění a čisté energie ze stimulantů. Síla 2,5 espressa bez nervozity. Žádná umělá sladidla a aromata.
-            </p>
             <div className="mt-4 flex gap-5 text-sm">
               {SOCIAL.map(([n, h]) => (
                 <a key={n} className="hover:text-lime" href={h} target="_blank" rel="noreferrer">{n}</a>
