@@ -7,9 +7,9 @@ import { useCart } from "@/lib/cart";
 
 const LINKS = [
   { href: "#prichute", label: "Příchutě" },
-  { href: "#kdy", label: "Kdy" },
+  { href: "#kdy", label: "Jak funguje" },
   { href: "#slozeni", label: "Složení" },
-  { href: "#proc", label: "Proč BoostUp" },
+  { href: "#proc", label: "Naše vize" },
   { href: "#faq", label: "FAQ" },
   { href: "#firmy", label: "Pro firmy" },
 ];

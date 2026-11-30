@@ -146,7 +146,7 @@ export function FinalCta() {
 }
 
 const FOOT_COLS = [
-  { t: "Navigace", l: [["Příchutě", "/#prichute"], ["Kdy", "/#kdy"], ["Složení", "/#slozeni"], ["Proč BoostUp", "/#proc"], ["FAQ", "/#faq"], ["Pro firmy", "/#firmy"]] },
+  { t: "Navigace", l: [["Příchutě", "/#prichute"], ["Jak funguje", "/#kdy"], ["Složení", "/#slozeni"], ["Naše vize", "/#proc"], ["FAQ", "/#faq"], ["Pro firmy", "/#firmy"]] },
   { t: "Podpora", l: [["VOP", "/obchodni-podminky"], ["Ochrana soukromí", "/ochrana-osobnich-udaju"], ["Cookies", "/cookies"], ["Doprava a platba", "/doprava-a-platba"]] },
 ];
 const SOCIAL = [
