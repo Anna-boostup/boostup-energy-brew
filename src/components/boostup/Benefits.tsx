@@ -51,7 +51,7 @@ export function Benefits() {
             <svg aria-hidden viewBox="0 0 400 20" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.25em] left-[20%] h-[0.2em] w-[85%] text-lime" fill="none"><path d="M3 12C90 6 220 4 397 9" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /></svg>
           </span>
         </h2>
-        <p className="mt-7 max-w-md text-lg text-forest-deep/80">Energie není jen otázkou množství. Záleží na její intenzitě, průběhu i kvalitě výkonu. Kofein je první číslo, kterého si na shotu všimneš. Podstatnou roli vedle něj však v receptuře hrají i další složky: NALT je forma tyrosinu, cholin tělo potřebuje k tvorbě acetylcholinu a Lion’s Mane se zkoumá v souvislosti s kognicí. Proto jsme recepturu postavili nejen na povzbuzení, ale i na potřebách mentálně náročných činností.</p>
+        <p className="mt-7 max-w-md md:max-w-3xl text-lg text-forest-deep/80">Energie není jen otázkou množství. Záleží na její intenzitě, průběhu i kvalitě výkonu. Kofein je první číslo, kterého si na shotu všimneš. Podstatnou roli vedle něj však v receptuře hrají i další složky: NALT je forma tyrosinu, cholin tělo potřebuje k tvorbě acetylcholinu a Lion’s Mane se zkoumá v souvislosti s kognicí. Proto jsme recepturu postavili nejen na povzbuzení, ale i na potřebách mentálně náročných činností.</p>
         <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
           {MOMENTS.map((m, k) => (
             <li key={m.title} className="min-w-0">
