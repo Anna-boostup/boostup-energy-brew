@@ -80,10 +80,10 @@ const FAQ = [
 
 export function Faq() {
   return (
-    <section id="faq" className="bg-cream py-24 text-forest-deep">
+    <section id="faq" className="bg-cream py-24 text-forest">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 lg:grid-cols-12 lg:px-8">
         <div className="lg:col-span-4">
-          <span className="tag bg-lime text-forest-deep">FAQ</span>
+          <span className="tag bg-lime text-forest">FAQ</span>
           <h2 className="display-md mt-5">Ptáte se.</h2>
         </div>
         <Accordion type="single" collapsible className="lg:col-span-8">
@@ -92,7 +92,7 @@ export function Faq() {
               <AccordionTrigger className="py-6 text-left text-lg font-bold hover:no-underline md:text-xl">
                 {f.q}
               </AccordionTrigger>
-              <AccordionContent className="pb-6 text-base text-forest-deep/80">{f.a}</AccordionContent>
+              <AccordionContent className="pb-6 text-base text-forest">{f.a}</AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
