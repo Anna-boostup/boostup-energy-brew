@@ -49,3 +49,4 @@
 - [ ] 9. Botanická scéna — čeká na fotky lístků a surovin.
 - Pokladna (/pokladna) je jen náhled — odeslání objednávky čeká na napojení e-shopu; cena Zásilkovny čeká na uživatelku
 - [x] Texty karet 01–04 v úvodu vyměněny za nové znění od Anny (01 Co to je, 02 Pro koho, 03 Kdy se hodí, 04 Mendelka).
+- [x] Texty karet 01–04 v úvodu podruhé: 01 Co to je (stimulanty, adaptogeny, vitamíny, minerály, ready-to-drink), 02 Pro koho (rovnováha energie a soustředění), 03 Kdy se hodí (práce, studium, tvorba, flow), 04 Věda v receptuře (receptura vyvíjená a vyráběná na Mendelově univerzitě v Brně).
