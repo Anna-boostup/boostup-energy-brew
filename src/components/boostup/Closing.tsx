@@ -115,10 +115,10 @@ export function LimeStrip() {
 export function FinalCta() {
   return (
     <section id="firmy" className="relative overflow-hidden bg-lime text-forest-deep">
-      <div className="mx-auto grid max-w-7xl items-end gap-8 px-5 pt-14 lg:grid-cols-12 lg:px-8">
+      <div className="mx-auto grid max-w-7xl items-end gap-8 px-5 pt-14 lg:grid-cols-12 lg:px-8 lg:pt-8">
         <div className="pb-2 lg:col-span-5 lg:self-center lg:pb-14">
           <span className="tag bg-forest text-lime">Pro firmy</span>
-          <h2 className="mt-5 display-md">Vaše vlastní<br />firemní lahvička.</h2>
+          <h2 className="relative z-10 mt-5 display-md lg:whitespace-nowrap">Vaše vlastní<br />firemní lahvička.</h2>
           <p className="mt-6 max-w-md text-base leading-relaxed">
             Připravíme BoostUp s personalizovanou etiketou pro vaši firmu — na konference, firemní akce, teambuildingy
             nebo jako dárek pro partnery a klienty.
