@@ -48,3 +48,4 @@
 - [x] CTA hover: tvrdý posunutý oranžový stín (0 blur, 5px dolů, ~180 ms) místo nájezdu výplně; ověřeno na všech tlačítkách.
 - [ ] 9. Botanická scéna — čeká na fotky lístků a surovin.
 - Pokladna (/pokladna) je jen náhled — odeslání objednávky čeká na napojení e-shopu; cena Zásilkovny čeká na uživatelku
+- [x] Texty karet 01–04 v úvodu vyměněny za nové znění od Anny (01 Co to je, 02 Pro koho, 03 Kdy se hodí, 04 Mendelka).
