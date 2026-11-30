@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { ArrowRight, Mail } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -18,8 +17,8 @@ const Q = ({ close }: { close?: boolean }) => (
         key={x}
         transform={`translate(${x} 2)`}
         d="M12 0C19 0 24 5.5 24 13c0 12-8 22-19 27l-3-4c6-3.5 10-8 11-13.5C5.5 22 0 17.5 0 11.5 0 5 5.5 0 12 0Z"
-        fill="var(--lime)"
-        stroke="var(--forest-deep)"
+        fill="var(--bu-lime)"
+        stroke="var(--bu-forest-deep)"
         strokeWidth="2.5"
         strokeLinejoin="round"
       />
@@ -186,9 +185,6 @@ export function Footer() {
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12">
           <div className="min-w-0 lg:col-span-5">
             <h2 className="display-md">Fresh drops. First sips.</h2>
-            <p className="mt-3 max-w-sm text-sm text-bu-cream/70">
-              6 hodin soustředění a čisté energie ze stimulantů. Síla 2,5 espressa bez nervozity. Žádná umělá sladidla a aromata.
-            </p>
             <div className="mt-4 flex gap-5 text-sm">
               {SOCIAL.map(([n, h]) => (
                 <a key={n} className="hover:text-bu-lime" href={h} target="_blank" rel="noreferrer">{n}</a>
@@ -201,13 +197,9 @@ export function Footer() {
               {FOOT_COLS.map((c) => (
                 <div key={c.t} className="space-y-1.5">
                   <p className={headCls}>{c.t}</p>
-                  {c.l.map(([n, h]) =>
-                    h.startsWith("/#") ? (
-                      <a key={n} className={linkCls} href={h}>{n}</a>
-                    ) : (
-                      <Link key={n} className={linkCls} to={h}>{n}</Link>
-                    )
-                  )}
+                  {c.l.map(([n, h]) => (
+                    <a key={n} className={linkCls} href={h}>{n}</a>
+                  ))}
                 </div>
               ))}
               <div className="space-y-1.5">
@@ -224,8 +216,8 @@ export function Footer() {
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-bu-cream/15 py-7 text-xs leading-relaxed text-bu-cream/80">
           <p>© 2024 BoostUp Supplements s.r.o. Všechna práva vyhrazena.</p>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <Link className="hover:text-bu-lime" to="/obchodni-podminky">Obchodní podmínky</Link>
-            <Link className="hover:text-bu-lime" to="/ochrana-osobnich-udaju">Ochrana osobních údajů</Link>
+            <a className="hover:text-bu-lime" href="/obchodni-podminky">Obchodní podmínky</a>
+            <a className="hover:text-bu-lime" href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a>
           </div>
         </div>
       </div>
