@@ -40,7 +40,7 @@ export function Why() {
                 Začalo to jako studentský projekt, dnes z BoostUpu budujeme značku pro lidi, kterým záleží nejen na účinku, ale i na složení.
               </p>
             </blockquote>
-            <p className="mt-6 font-semibold">Vojta Hlavička, CEO</p>
+            <p className="mt-6 font-semibold">Vojta Hlavačka, CEO</p>
             <Button asChild variant="lime" size="lg" className="mt-8">
               <a href="#koupit">Ochutnej BoostUp <ArrowRight /></a>
             </Button>
@@ -49,7 +49,7 @@ export function Why() {
             <div aria-hidden className="absolute inset-0 translate-x-[6px] translate-y-[6px] rounded-card bg-lime" />
             <img
               src={vojta.url}
-              alt="Vojta Hlavička, zakladatel BoostUp"
+              alt="Vojta Hlavačka, zakladatel BoostUp"
               loading="lazy"
               className="relative aspect-[8/9] w-full rounded-card border-2 border-forest-deep object-cover object-[center_75%]"
             />
