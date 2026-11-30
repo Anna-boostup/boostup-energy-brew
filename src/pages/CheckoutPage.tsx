@@ -13,7 +13,7 @@ import {
   DEFAULT_SHIPPING_COUNTRIES,
   type DeliveryMethodId,
 } from '@/config/shipping';
-import { useInventory, Order } from '@/context/InventoryContext';
+import { useInventory, Order, PromoCodeUnavailableError } from '@/context/InventoryContext';
 import {
   ArrowLeft,
   ArrowRight,
@@ -628,13 +628,6 @@ const CheckoutPage = () => {
 
       const orderNumber = `BUP${Math.floor(Date.now() / 1000)}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
 
-      // 2. Decrement Stock
-      for (const [flavor, amount] of Object.entries(requiredStock)) {
-        if (amount > 0 && products.some(p => p.sku === flavor)) {
-          await decrementStock(flavor, amount);
-        }
-      }
-
       const shippingCost = shippingCostCzk;
 
       // 3. Create Order Record
@@ -698,6 +691,13 @@ const CheckoutPage = () => {
           setIsProcessing(false);
         });
         return;
+      }
+
+      // Do not deduct stock for an order rejected by the database promo limit.
+      for (const [flavor, amount] of Object.entries(requiredStock)) {
+        if (amount > 0 && products.some(p => p.sku === flavor)) {
+          await decrementStock(flavor, amount);
+        }
       }
 
       // Mark abandoned cart as recovered
@@ -824,6 +824,12 @@ const CheckoutPage = () => {
         });
       }
     } catch (error) {
+      if (error instanceof PromoCodeUnavailableError) {
+        removePromoCode();
+        toast({ title: "Slevový kód nelze použít", description: error.message, variant: "destructive" });
+        setIsProcessing(false);
+        return;
+      }
       console.error('Checkout error:', error);
       toast({
         title: "Technická chyba",

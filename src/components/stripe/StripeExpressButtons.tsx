@@ -5,7 +5,7 @@ import {
   useElements,
 } from '@stripe/react-stripe-js';
 import { useCart } from '@/context/CartContext';
-import { useInventory, Order } from '@/context/InventoryContext';
+import { useInventory, Order, PromoCodeUnavailableError } from '@/context/InventoryContext';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Zap } from 'lucide-react';
@@ -16,7 +16,8 @@ import { findCountry, getShippingCost, bottlesInCart, DEFAULT_SHIPPING_COUNTRIES
 const StripeExpressButtons = () => {
   const stripe = useStripe();
   const elements = useElements();
-  const { cart, cartTotal, appliedPromoCode, clearCart } = useCart();
+  const { cart, cartTotal, appliedPromoCode, removePromoCode, clearCart } = useCart();
+  const promoCode = appliedPromoCode?.code ?? null;
   const { addOrder, decrementStock, products } = useInventory();
   const { content } = useContent();
   const { toast } = useToast();
@@ -111,20 +112,26 @@ const StripeExpressButtons = () => {
             billingSameAsDelivery: true,
             country: 'CZ',
             currency: 'CZK',
+            promoCode,
           },
           items: cart.map(item => ({
             sku: item.flavorMode === 'mix' ? `mix-${item.pack}` : `${item.flavor}-${item.pack}`,
             name: item.name,
             quantity: item.quantity,
             price: item.subscriptionInterval ? item.price * 0.85 : item.price,
-            mixConfiguration: item.mixConfiguration
+            mixConfiguration: item.mixConfiguration,
+            subscriptionInterval: item.subscriptionInterval
           })),
           total: finalTotalAmount,
           status: 'pending',
           is_subscription_order: cart.some(item => !!item.subscriptionInterval)
         };
 
-        // 1. Stock update (synchronized with CheckoutPage)
+        // The promo claim must succeed before stock is deducted or payment begins.
+        const orderSaved = await addOrder(newOrder);
+        if (!orderSaved) throw new Error('Nepodařilo se uložit objednávku.');
+
+        // Stock update (synchronized with CheckoutPage)
         const knownFlavors = ['ginger', 'apple', 'currant', 'berry', 'lemon', 'red', 'silky'];
         for (const item of cart) {
            if (item.flavorMode === 'mix' && item.mixConfiguration) {
@@ -143,11 +150,7 @@ const StripeExpressButtons = () => {
            }
         }
 
-        // 2. Save to Database
-        const orderSaved = await addOrder(newOrder);
-        if (!orderSaved) throw new Error('Nepodařilo se uložit objednávku.');
-
-        // 3. Create PaymentIntent
+        // Create PaymentIntent
         const response = await fetch('/api/create-payment-intent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -177,6 +180,7 @@ const StripeExpressButtons = () => {
           window.location.href = `/payment/success?orderNumber=${orderNumber}&amount=${finalTotalAmount}&status=success&provider=stripe`;
         }
       } catch (err: any) {
+        if (err instanceof PromoCodeUnavailableError) removePromoCode();
         console.error('[Express Checkout Error]', err);
         ev.complete('fail');
         toast({
@@ -189,7 +193,7 @@ const StripeExpressButtons = () => {
       }
     });
 
-  }, [stripe, cart, cartTotal, finalTotalAmount, shippingCost]);
+  }, [stripe, cart, cartTotal, finalTotalAmount, shippingCost, promoCode]);
 
   if (!canMakePayment) return null;
 

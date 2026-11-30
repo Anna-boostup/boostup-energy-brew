@@ -25,6 +25,13 @@ export interface Product {
     restock_batch_size?: number;
 }
 
+export class PromoCodeUnavailableError extends Error {
+    constructor() {
+        super('Slevový kód už není dostupný. Zkontrolujte novou cenu a objednávku odešlete znovu.');
+        this.name = 'PromoCodeUnavailableError';
+    }
+}
+
 export interface Order {
     id: string;
     date: string;
@@ -753,6 +760,9 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         });
 
         if (error) {
+            if (error.code === 'P0001' && error.message === 'PROMO_CODE_UNAVAILABLE') {
+                throw new PromoCodeUnavailableError();
+            }
             console.error('Error adding order:', error);
             return false;
         }

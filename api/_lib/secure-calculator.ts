@@ -78,10 +78,11 @@ export async function calculateSecureOrderTotal(orderId: string, itemsFromFronte
     
     const pricing = contentRow?.content?.pricing || { pack3: 229, pack12: 849, pack21: 1399 };
 
-    // 3. Načíst slevový kód, pokud byl použit
-    let discountPercent = 0;
+    // 3. Nové objednávky mají hodnotu slevy ověřenou při vložení.
+    // Vyčerpání, pozastavení nebo změna kódu rozpracovanou platbu neovlivní.
+    let discountPercent = order.promo_discount_percent ?? 0;
     const promoCode = order.delivery_info?.promoCode;
-    if (promoCode) {
+    if (order.promo_discount_percent == null && promoCode) {
         const { data: promo } = await supabaseAdmin
             .from('promo_codes')
             .select('*')
