@@ -115,7 +115,7 @@ export function LimeStrip() {
 export function FinalCta() {
   return (
     <section id="firmy" className="relative overflow-hidden bg-bu-lime text-forest-deep">
-      <div className="mx-auto grid max-w-7xl items-end gap-8 px-5 pt-14 lg:grid-cols-12 lg:px-8 lg:pt-8">
+      <div className="mx-auto grid max-w-7xl items-end gap-8 px-5 pt-14 lg:grid-cols-12 lg:px-8 lg:pt-14">
         <div className="pb-2 lg:col-span-5 lg:self-center lg:pb-14">
           <span className="tag bg-forest text-bu-lime">Pro firmy</span>
           <h2 className="relative z-10 mt-5 display-md lg:whitespace-nowrap">Vaše vlastní<br />firemní lahvička.</h2>
