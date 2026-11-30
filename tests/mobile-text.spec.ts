@@ -545,7 +545,8 @@ test.describe('Mobilní vykreslení textů', () => {
         );
         expect(menuPortalFont, 'Mobilní menu v portálu musí dědit primární font Sora').toBe(desktopHeadingFont);
         expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v otevřeném mobilním menu').toEqual([]);
-        await page.locator('button[aria-label="Zavřít menu"]').click();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('[role="dialog"]')).toBeHidden();
 
         // Otevřít modál etikety složení na mobilu
         const labelBtn = page.getByRole('button', { name: /Složení a nutriční hodnoty/i });
