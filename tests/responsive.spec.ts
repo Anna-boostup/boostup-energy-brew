@@ -167,7 +167,8 @@ test.describe('Responzivní design — všechny velikosti obrazovek', () => {
     await expect(drawerCta).toBeVisible();
     const ctaBox = await drawerCta.boundingBox();
     expect(ctaBox?.height ?? 0, 'CTA v mobilním menu nesmí být svisle zmáčknuté na 320×568').toBeGreaterThanOrEqual(40);
-    await page.locator('button[aria-label="Zavřít menu"]').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[role="dialog"]')).toBeHidden();
 
     // 2. Zapnout Mix příchutí a otevřít Složení modal
     const mixBtn = page.getByRole('button', { name: /Mix příchutí/i });
