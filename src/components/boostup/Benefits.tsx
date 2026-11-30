@@ -20,7 +20,7 @@ const MOMENTS = [
 const LAYERS = [
   { title: "POVZBUZENÍ", note: "Kofein · taurin", details: "Podle etikety obsahuje jeden 60ml shot 180 mg kofeinu a 500 mg taurinu.", ingredients: ["Kofein (bezvodý) · 180 mg", "Taurin · 500 mg"] },
   { title: "SOUSTŘEDĚNÍ", note: "N-acetyl-L-tyrosin (NALT) · cholin · Lion’s Mane", details: "Podle etikety obsahuje jeden 60ml shot 500 mg N-acetyl-L-tyrosinu, 200 mg cholinu a 250 mg Lion’s Mane.", ingredients: ["N-acetyl-L-tyrosin · 500 mg", "Cholin L-bitartrát · 200 mg", "Lion’s Mane · 250 mg"] },
-  { title: "ODOLNOST", note: "Rhodiola · cordyceps", details: "Podle etikety obsahuje jeden 60ml shot 20 mg extraktu z rhodioly rosea 10:1 a 100 mg cordycepsu BIO.", ingredients: ["Rhodiola rosea extrakt 10:1 · 20 mg", "Cordyceps BIO · 100 mg"] },
+  { title: "ROVNOVÁHA", note: "Rhodiola · cordyceps", details: "Podle etikety obsahuje jeden 60ml shot 20 mg extraktu z rhodioly rosea 10:1 a 100 mg cordycepsu BIO.", ingredients: ["Rhodiola rosea extrakt 10:1 · 20 mg", "Cordyceps BIO · 100 mg"] },
   { title: "VÝŽIVA", note: "Koenzym Q10 · vitaminy B1, B2, B3, B5, B6, B9, B12 a C · hořčík", details: "Vitamín C přispívá k normální funkci imunitního systému. Vitamíny B2, B3, B5, B6, B9, B12 a C přispívají ke snížení míry únavy a vyčerpání. Doplňuje je koenzym Q10 a hořčík. Množství v jednom 60ml shotu:", ingredients: ["Vitamin B1 · 1,4 mg", "Vitamin B2 · 1,3 mg", "Niacin (B3) · 4,7 mg NE", "Kyselina pantothenová (B5) · 2,1 mg", "Vitamin B6 · 1,5 mg", "Kyselina listová (B9) · 67,6 µg", "Vitamin B12 · 2,3 µg", "Vitamin C · 300 mg", "Koenzym Q10 · 40 mg", "Hořčík · 40 mg"] },
  ] as const;
 
@@ -76,8 +76,8 @@ export function Benefits() {
 
       {/* Čtyři vrstvy — složení v kostce */}
       <div id="slozeni" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-20 pt-6 lg:px-8">
-        <h2 className="display-md text-forest">Čtyři vrstvy.<br />Jeden shot.</h2>
-        <p className="mt-6 max-w-2xl text-base font-semibold leading-snug text-forest">Síla je v synergii — čtyři vrstvy, které spolu dávají smysl.</p>
+        <h2 className="display-md text-forest">Čtyři vrstvy.<br />Síla v synergii.</h2>
+        <p className="mt-6 max-w-2xl text-base font-semibold leading-snug text-forest">Čtyři pilíře jedné komplexní receptury, ve které má složení stejnou váhu jako výsledný účinek.</p>
         <div className="mt-10 grid items-center gap-6 md:grid-cols-[1fr_1.1fr_1fr] lg:gap-8">
           {/* Na mobilu (jedno sloupcové skládání nad sebou) mají všechny mezery 24 px,
               aby rozestupy karet působily jednotně; od md výš zůstává původních 16 px. */}
