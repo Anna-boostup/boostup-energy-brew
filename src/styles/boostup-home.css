@@ -201,15 +201,13 @@ body :where(.boostup-v2) :is(h1, h2, h3) {
 
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-/* Mobile (<md): situation tiles stay static — no reveal, no reserved space. */
+/* Mobile (<md): situation tiles stay static — no reveal, no reserved space.
+   The permanently revealed tile keeps its revealed pose and only its own room for it. */
 @media (max-width: 767px) {
-  .moment-tile { margin-block: 0; }
-  .moment-tile .moment-photo,
-  .moment-tile .moment-cover,
-  .moment-tile:hover .moment-photo,
-  .moment-tile:hover .moment-cover,
-  .moment-tile[data-revealed="true"] .moment-photo,
-  .moment-tile[data-revealed="true"] .moment-cover {
+  .moment-tile:not([data-revealed="true"]) { margin-block: 0; }
+  .moment-tile[data-revealed="true"] { margin-block: 36px 96px; }
+  .moment-tile:not([data-revealed="true"]) .moment-photo,
+  .moment-tile:not([data-revealed="true"]) .moment-cover {
     transform: none;
     background-color: var(--bu-cream);
     border-color: var(--bu-forest);
