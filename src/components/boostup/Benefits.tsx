@@ -77,7 +77,9 @@ export function Benefits() {
 
       {/* Čtyři vrstvy — složení v kostce */}
       <div id="slozeni" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-20 pt-6 lg:px-8">
-        <h2 className="display-md text-forest">Čtyři vrstvy.<br />Síla v synergii.</h2>
+        <h2 className="display-md text-forest">Čtyři vrstvy.<br />Síla v <span className="relative inline-block">synergii.
+            <svg aria-hidden viewBox="0 0 400 20" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.25em] left-[20%] h-[0.2em] w-[85%] text-lime" fill="none"><path d="M3 12C90 6 220 4 397 9" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /></svg>
+          </span></h2>
         <p className="mt-6 max-w-2xl text-lg text-forest-deep/80">Čtyři pilíře jedné komplexní receptury, ve které má složení stejnou váhu jako výsledný účinek.</p>
         <div className="mt-10 grid items-center gap-6 md:grid-cols-[1fr_1.1fr_1fr] lg:gap-8">
           {/* Na mobilu (jedno sloupcové skládání nad sebou) mají všechny mezery 24 px,
