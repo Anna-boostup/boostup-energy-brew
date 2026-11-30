@@ -7,6 +7,9 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 
+const ACTION_CLASS = "relative z-20 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-forest-deep transition-colors hover:bg-bu-lime hover:text-forest-deep focus-visible:bg-bu-lime focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest active:bg-bu-lime sm:size-12";
+const ACTION_ICON_CLASS = "pointer-events-none size-5 shrink-0 sm:size-6";
+
 const LINKS = [
   { href: "#prichute", label: "Příchutě" },
   { href: "#kdy", label: "Kdy" },
@@ -49,26 +52,25 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
             data-testid="header-account-btn"
             aria-label={accountLabel}
             title={accountLabel}
-            className="relative z-20 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-forest-deep transition-colors hover:bg-bu-lime hover:text-forest-deep focus-visible:bg-bu-lime focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest active:bg-bu-lime sm:size-12"
+            className={ACTION_CLASS}
           >
-            <User aria-hidden="true" className="pointer-events-none size-5 sm:size-6" />
+            <User aria-hidden="true" strokeWidth={2} className={ACTION_ICON_CLASS} />
           </Link>
-          <Button
+          <button
+            type="button"
             data-testid="header-cart-btn"
-            variant="ghost"
-            size="icon"
             onClick={onOpenCart}
-            className="relative size-9 min-[380px]:size-10 !rounded-full text-forest-deep hover:bg-bu-lime/50 sm:size-11"
+            className={ACTION_CLASS}
             aria-label={`Košík, ${cartCount} položek`}
             title="Košík"
           >
-            <ShoppingBag className="size-5" />
+            <ShoppingBag aria-hidden="true" strokeWidth={2} className={ACTION_ICON_CLASS} />
             {cartCount > 0 && (
-              <span className="absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-forest-deep">
+              <span aria-hidden="true" className="pointer-events-none absolute right-0 top-0 grid size-5 place-items-center rounded-full bg-ember text-[10px] font-bold text-forest-deep">
                 {cartCount}
               </span>
             )}
-          </Button>
+          </button>
         </div>
   );
 
