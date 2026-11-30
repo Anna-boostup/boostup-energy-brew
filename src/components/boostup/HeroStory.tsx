@@ -36,7 +36,7 @@ export function HeroStory() {
           </span>
         </h1>
         <p className="mx-auto mt-10 max-w-xl text-lg text-forest md:text-xl" data-hero-in>
-          Funkční 60ml shot pro mentální výkon. Stimulanty, adaptogeny, vitamíny a minerály.
+          Funkční 60ml shot navržený pro soustředění a mentální výkon při práci, studiu i dalších mentálně náročných činnostech. S promyšleným složením, ve kterém povzbuzení funguje v harmonii s klidem.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3" data-hero-in>
           <Button asChild variant="bu-lime" size="xl">
