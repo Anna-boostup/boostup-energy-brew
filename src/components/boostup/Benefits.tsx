@@ -52,7 +52,7 @@ export function Benefits() {
           </span>
         </h2>
         <p className="mt-7 max-w-md text-lg text-forest-deep/80">Funkční 60ml shot pro chvíle, kdy chceš zůstat v tempu a dokončit, co máš rozdělané.</p>
-        <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
           {MOMENTS.map((m, k) => (
             <li key={m.title} className="min-w-0">
               <figure
