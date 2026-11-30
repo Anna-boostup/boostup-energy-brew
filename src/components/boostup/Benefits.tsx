@@ -56,7 +56,7 @@ export function Benefits() {
             <svg aria-hidden viewBox="0 0 400 20" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.25em] left-[20%] h-[0.2em] w-[85%] text-bu-lime" fill="none"><path d="M3 12C90 6 220 4 397 9" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /></svg>
           </span>
         </h2>
-        <p className="mt-7 max-w-md text-lg text-forest-deep/80">Funkční 60ml shot pro chvíle, kdy chceš zůstat v tempu a dokončit, co máš rozdělané.</p>
+        <p className="mt-7 max-w-md text-lg text-forest-deep/80">Vedle kofeinu hrají v receptuře roli i další složky: NALT (forma tyrosinu), cholin potřebný k tvorbě acetylcholinu a Lion’s Mane zkoumaný v souvislosti s kognicí. Recepturu jsme proto postavili na povzbuzení i potřebách mentálně náročných činností.</p>
         <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {MOMENTS.map((m, k) => {
             const isRevealed = revealedMoment === k;
