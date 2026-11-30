@@ -11,9 +11,9 @@ const m4 = { url: "/boostup/boostup-moment-flavors.webp" };
 // Illustrative situations. Quotes are placeholders until real interview quotes arrive.
 const MOMENTS = [
   { image: m1.url, title: "Zkouškové", quote: "„Před zkouškou potřebuju vydržet u učení, ne jen přečíst první kapitolu.“", who: "studentka, Brno" },
-  { image: m2.url, title: "Kreativní blok", quote: "„Když dodělávám návrh pro klienta, chci mít hlavu čistou až do posledního exportu.“", who: "grafička" },
+  { image: m2.url, title: "Stabilní výkon", quote: "„I po několika hodinách u počítače potřebuju přemýšlet stejně kvalitně jako ráno.“", who: "projektová manažerka" },
   { image: m3.url, title: "Den D", quote: "„Pitch před investory. Potřeboval jsem být v klidu a zároveň ve střehu.“", who: "zakladatel startupu" },
-  { image: m4.url, title: "Deadline", quote: "„Sprint končí v pátek. Shot si dávám místo třetího kafe.“", who: "vývojář" },
+  { image: m4.url, title: "Deadline", quote: "„Po obědě mě často čekají ty nejnáročnější úkoly. Shot si dávám místo třetího kafe.“", who: "vývojář" },
 ];
 
 // Ingredient groups from the product labels
@@ -56,7 +56,7 @@ export function Benefits() {
             <svg aria-hidden viewBox="0 0 400 20" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.25em] left-[20%] h-[0.2em] w-[85%] text-bu-lime" fill="none"><path d="M3 12C90 6 220 4 397 9" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /></svg>
           </span>
         </h2>
-        <p className="mt-7 max-w-md text-lg text-forest-deep/80">Funkční 60ml shot pro chvíle, kdy chceš zůstat v tempu a dokončit, co máš rozdělané.</p>
+        <p className="mt-7 max-w-md text-lg text-forest-deep/80">Energie není jen otázkou množství. Záleží na její intenzitě, průběhu i kvalitě výkonu. Kofein je první údaj, kterého si na shotu všimneš. Podstatnou roli vedle něj však v receptuře hrají i další složky: NALT je forma tyrosinu, cholin tělo potřebuje k tvorbě acetylcholinu a Lion’s Mane se zkoumá v souvislosti s kognicí. Proto jsme recepturu postavili nejen na povzbuzení, ale i na potřebách mentálně náročných činností.</p>
         <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {MOMENTS.map((m, k) => {
             const isRevealed = revealedMoment === k;
@@ -121,8 +121,8 @@ export function Benefits() {
 
       {/* Čtyři vrstvy — složení v kostce */}
       <div id="slozeni" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-20 pt-6 lg:px-8">
-        <h2 className="display-md text-forest">Čtyři vrstvy.<br />Jeden shot.</h2>
-        <p className="mt-6 max-w-2xl text-base font-semibold leading-snug text-forest">Síla je v synergii — čtyři vrstvy, které spolu dávají smysl.</p>
+        <h2 className="display-md text-forest">Čtyři vrstvy.<br />Síla v synergii.</h2>
+        <p className="mt-6 max-w-2xl text-base font-semibold leading-snug text-forest">Čtyři pilíře jedné komplexní receptury, ve které má složení stejnou váhu jako výsledný účinek.</p>
         <div className="mt-10 grid items-center gap-6 md:grid-cols-[1fr_1.1fr_1fr] lg:gap-8">
           {/* Na mobilu (jedno sloupcové skládání nad sebou) mají všechny mezery 24 px,
               aby rozestupy karet působily jednotně; od md výš zůstává původních 16 px. */}

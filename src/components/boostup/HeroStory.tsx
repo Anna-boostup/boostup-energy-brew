@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 const bottles = { url: "/boostup/boostup-hero-bottles-lime.jpeg" };
 
 const ABOUT = [
-  { q: "Co to je?", a: "Hotový 60ml shot se složením, které nekončí jen u nakopnutí.", dot: "bg-bu-lime text-forest" },
-  { q: "Pro koho?", a: "Pro ty, kdo potřebují zabrat a chtějí vědět, co pijí.", dot: "bg-wine text-blush" },
-  { q: "Kdy se hodí?", a: "Když víš, že na tom, co uděláš teď, záleží.", dot: "bg-ember text-bu-cream" },
-  { q: "Mendelka", a: "Vyvinuto ve spolupráci s odborníky z Mendelovy univerzity.", dot: "bg-forest text-bu-lime", highlight: true },
+  { q: "Co to je?", a: "Funkční 60ml shot kombinující stimulanty, adaptogeny, vitamíny, minerály a další funkční látky. Ready-to-drink, bez míchání.", dot: "bg-bu-lime text-forest" },
+  { q: "Pro koho?", a: "Pro všechny, kdo hledají rovnováhu mezi energií a soustředěním.", dot: "bg-wine text-blush" },
+  { q: "Kdy se hodí?", a: "Při práci, studiu nebo tvorbě, kdy nejde jen o rychlé nakopnutí, ale o kvalitní flow a stabilní tempo.", dot: "bg-ember text-bu-cream" },
+  { q: "Věda v receptuře", a: "Vlastní receptura je vyvíjená a vyráběná na Mendelově univerzitě v Brně.", dot: "bg-forest text-bu-lime", highlight: true },
 ];
 
 export function HeroStory() {
@@ -36,7 +36,7 @@ export function HeroStory() {
           </span>
         </h1>
         <p className="mx-auto mt-10 max-w-xl text-lg text-forest md:text-xl" data-hero-in>
-          Funkční 60ml shot pro mentální výkon. Stimulanty, adaptogeny, vitamíny a minerály.
+          Funkční 60ml shot navržený pro soustředění a mentální výkon při práci, studiu i dalších mentálně náročných činnostech. S promyšleným složením, ve kterém povzbuzení funguje v harmonii s klidem.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3" data-hero-in>
           <Button asChild variant="bu-lime" size="xl">

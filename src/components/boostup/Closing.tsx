@@ -37,7 +37,7 @@ export function Why() {
                 „Nechtěl jsem vytvořit další energy drink. Chtěl jsem něco pro chvíle, kdy tělo ještě stíhá, ale hlava už ne.“
               </p>
               <p className="mt-6 max-w-xl text-base font-normal leading-relaxed md:text-lg">
-                Začalo to jako studentský projekt, dnes z BoostUpu budujeme značku pro lidi, kteří chtějí zvládnout víc.
+                Začalo to jako studentský projekt, dnes z BoostUpu budujeme značku pro lidi, kterým záleží nejen na účinku, ale i na složení.
               </p>
             </blockquote>
             <p className="mt-6 font-semibold">Vojta Hlavička, CEO</p>
@@ -69,9 +69,9 @@ export function Why() {
 
 // Answers built only from facts on the current site / label. To be extended with the old site's FAQ.
 const FAQ = [
-  { q: "Kolik kofeinu BoostUp obsahuje?", a: "Jeden 60ml shot odpovídá síle přibližně 2,5 espressa. Kofein je kombinovaný s L-theaninem pro plynulejší průběh." },
+  { q: "Kolik kofeinu BoostUp obsahuje?", a: "Jeden 60ml shot obsahuje 180 mg kofeinu, zhruba tolik jako 2,5 espressa. Vedle něj v BoostUpu najdeš NALT, cholin a Lion’s Mane, které jsme do receptury přidali s myšlenkou na práci hlavou." },
   { q: "Jak dlouho účinek vydrží?", a: "Složení je navržené pro soustředění a energii až na 6 hodin." },
-  { q: "Obsahuje umělá sladidla?", a: "Ne. BoostUp neobsahuje umělá sladidla ani konzervanty." },
+  { q: "Obsahuje umělá sladidla?", a: "Ne. BoostUp neobsahuje umělá sladidla. Sladkost u nás tvoří přírodní koncentráty z ovoce." },
   { q: "Čím jsou shoty dochucené?", a: "Máme ojedinělý způsob dochucování – naše shoty dochucujeme ovocnými koncentráty." },
   { q: "Co je NALT, cholin, houby a adaptogeny?", a: "NALT (N-acetyl-L-tyrosin) je forma aminokyseliny tyrosinu. Cholin je živina, kterou tělo přirozeně využívá. Lion’s Mane a Cordyceps BIO jsou funkční houby. Rhodiola je bylina řazená mezi adaptogeny. Přesné množství všech složek najdeš ve složení a nutričních hodnotách u každé příchutě." },
   { q: "Jaká balení nabízíte?", a: "3, 12 nebo 21 shotů. Balení 21 kusů má dopravu zdarma, předplatné je o 10 % levnější." },
@@ -146,7 +146,7 @@ export function FinalCta() {
 }
 
 const FOOT_COLS = [
-  { t: "Navigace", l: [["Příchutě", "/#prichute"], ["Kdy", "/#kdy"], ["Složení", "/#slozeni"], ["Proč BoostUp", "/#proc"], ["FAQ", "/#faq"], ["Pro firmy", "/#firmy"]] },
+  { t: "Navigace", l: [["Příchutě", "/#prichute"], ["Jak funguje", "/#kdy"], ["Složení", "/#slozeni"], ["Naše vize", "/#proc"], ["FAQ", "/#faq"], ["Pro firmy", "/#firmy"]] },
   { t: "Podpora", l: [["VOP", "/obchodni-podminky"], ["Ochrana soukromí", "/ochrana-osobnich-udaju"], ["Cookies", "/cookies"], ["Doprava a platba", "/doprava-a-platba"]] },
 ];
 const SOCIAL = [
@@ -184,7 +184,7 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12">
           <div className="min-w-0 lg:col-span-5">
-            <h2 className="display-md">Fresh drops. First sips.</h2>
+            <h2 className="display-md">Odebírej. Ochutnávej. Buď v obraze.</h2>
             <div className="mt-4 flex gap-5 text-sm">
               {SOCIAL.map(([n, h]) => (
                 <a key={n} className="hover:text-bu-lime" href={h} target="_blank" rel="noreferrer">{n}</a>

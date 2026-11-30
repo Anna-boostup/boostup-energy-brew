@@ -12,9 +12,9 @@ const ACTION_ICON_CLASS = "pointer-events-none size-5 shrink-0 sm:size-6";
 
 const LINKS = [
   { href: "#prichute", label: "Příchutě" },
-  { href: "#kdy", label: "Kdy" },
+  { href: "#kdy", label: "Jak funguje" },
   { href: "#slozeni", label: "Složení" },
-  { href: "#proc", label: "Proč BoostUp" },
+  { href: "#proc", label: "Naše vize" },
   { href: "#faq", label: "FAQ" },
   { href: "#firmy", label: "Pro firmy" },
 ];
