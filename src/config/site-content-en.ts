@@ -14,7 +14,7 @@ export const SITE_CONTENT_EN = {
         { label: "Contact", href: "/#kontakt" },
     ],
     social: {
-        instagram: "https://www.instagram.com/boost_up_czech/",
+        instagram: "https://www.instagram.com/drink_boost_up/",
         facebook: "https://www.facebook.com/profile.php?id=61567084724538",
         linkedin: "https://www.linkedin.com/company/boost-up-czech/"
     },
@@ -190,7 +190,7 @@ export const SITE_CONTENT_EN = {
         headline: "HAVE A QUESTION?",
         description: "Curious about our products, partnership or just want to say hello? Write to us or call – we'd love to connect.",
         info: {
-            phone: { label: "Phone", value: "775 222 037" },
+            phone: { label: "Phone", value: "+420 775 222 037" },
             email: { label: "Email", value: "info@drinkboostup.cz" },
             address: { label: "Address", value: { line1: "Technologická 123", line2: "616 00 Brno, Czech Republic" } }
         },
@@ -345,6 +345,7 @@ export const SITE_CONTENT_EN = {
             content: "Site Content",
             pricing: "Pricing & Stats",
             promoCodes: "Promo Codes",
+            insights: "Insights",
             profile: "My Account",
             help: "Help",
             quickTips: "Quick Tips",
@@ -356,7 +357,7 @@ export const SITE_CONTENT_EN = {
             salesStatus: "E-shop Status",
             salesActive: "✓ SALES ACTIVE",
             salesActiveDesc: "The shop is now fully operational for all customers.",
-            salesPaused: "⏸ PAUSED",
+            salesPaused: "PAUSED",
             salesPausedDesc: "Sales have been temporarily paused. Customers cannot place new orders.",
             updateError: "Update Error",
             revenue: "Total Revenue",
@@ -389,8 +390,8 @@ export const SITE_CONTENT_EN = {
         inventory: {
             sectionTitle: "INVENTORY",
             sectionDesc: "Current bottle counts for shipping.",
-            lemon: "🍋 Lemon Blast",
-            red: "🍓 Red Rush",
+            lemon: "Lemon Blast",
+            red: "Red Rush",
             title: "Warehouse",
             description: "Global overview of all physical stock in bottles and cases.",
             unit: "bottles",
@@ -616,7 +617,7 @@ export const SITE_CONTENT_EN = {
             labelsSequentialDesc: "Opens each label in a new window",
             packetaLabel: "Packeta Label",
             viewDetail: "Detail",
-            notifEnabled: "Notifications enabled! 🔔",
+            notifEnabled: "Notifications enabled!",
             notifEnabledDesc: "You will now be notified of every new customer message directly in the browser.",
             bulkStatusTitle: "Bulk Status Change",
             bulkCancelTitle: "Bulk Cancellation",
@@ -700,8 +701,8 @@ export const SITE_CONTENT_EN = {
         contentManager: {
             title: "CONTENT ENGINE",
             description: "Manage visual and text content of the website",
-            langCZ: "🇨🇿 CZECH",
-            langEN: "🇬🇧 ENGLISH",
+            langCZ: "CZECH",
+            langEN: "ENGLISH",
             preview: "Preview",
             reset: "Reset",
             save: "Save Changes",

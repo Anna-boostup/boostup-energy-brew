@@ -8,16 +8,21 @@ import { RestockDialog } from "@/components/admin/RestockDialog";
 import { StockHistoryDialog } from "@/components/admin/StockHistoryDialog";
 import { ProductEditDialog } from "@/components/admin/ProductEditDialog";
 import { Switch } from "@/components/ui/switch";
-import { FLAVORS, FlavorType } from "@/config/product-data";
+import { FLAVORS } from "@/config/product-data";
+import { BOOSTUP_FLAVORS } from "@/lib/boostup-products";
 import { useToast } from "@/hooks/use-toast";
 
 const PACK_SIZES = [3, 12, 21] as const;
 
-const BASE_FLAVOR_IDS = FLAVORS.map(f => f.id);
-const isBaseFlavor = (sku: string): sku is FlavorType =>
-    BASE_FLAVOR_IDS.includes(sku as FlavorType);
+const BASE_FLAVOR_IDS = new Set<string>([
+    ...BOOSTUP_FLAVORS.map(f => f.id),
+    ...FLAVORS.map(f => f.id),
+]);
+const isBaseFlavor = (sku: string): boolean => BASE_FLAVOR_IDS.has(sku);
 
 const getFlavorLabel = (sku: string, content: any) => {
+    const newFlavor = BOOSTUP_FLAVORS.find(f => f.id === sku);
+    if (newFlavor) return newFlavor.name;
     if (sku.includes('lemon')) return content?.admin?.inventory?.lemon || "Lemon Rush";
     if (sku.includes('red'))   return content?.admin?.inventory?.red || "Red Dragon";
     if (sku.includes('silky')) return content?.admin?.inventory?.silky || "Silky Breeze";

@@ -3,11 +3,13 @@ import { supabase } from '@/lib/supabase';
 import { SITE_CONTENT } from '@/config/site-content';
 import { SITE_CONTENT_EN } from '@/config/site-content-en';
 import { useLanguage } from '@/context/LanguageContext';
+import { cleanSiteDisplayContent } from '@/lib/displayText';
 
 type SiteContent = typeof SITE_CONTENT;
+type LocalizedContent = SiteContent & { lang: string };
 
 interface ContentContextType {
-    content: SiteContent;
+    content: LocalizedContent;
     loading: boolean;
     refreshContent: () => Promise<void>;
     // Raw language versions for CMS editing
@@ -37,11 +39,28 @@ const mergeContent = (base: SiteContent, dbContent: Partial<SiteContent> | null)
     const footer = { ...base.footer, ...(dbContent.footer || {}) };
     if (footer.links) {
         footer.links = footer.links.map(group => {
-            if (group.title === "NAVIGACE") {
+            if (group.title === "NAVIGACE" || group.title === "NAVIGATION") {
                 return {
                     ...group,
-                    items: ensureBlogInNav(group.items, "Kontakt")
+                    items: ensureBlogInNav(group.items, group.title === "NAVIGACE" ? "Kontakt" : "Contact")
                 };
+            }
+            if (group.title === "PODPORA" || group.title === "SUPPORT") {
+                const targetLabel = group.title === "PODPORA" ? "Odstoupení od smlouvy" : "Withdrawal Form";
+                const hasItem = group.items.some(item => item.label === targetLabel);
+                
+                if (!hasItem) {
+                    const newItems = [...group.items];
+                    // Insert before Cookies or at the end
+                    const insertIdx = newItems.findIndex(item => item.label === "Cookies" || item.href === "/cookies");
+                    const newItem = { label: targetLabel, href: "/odstoupeni-od-smlouvy" };
+                    if (insertIdx !== -1) {
+                        newItems.splice(insertIdx, 0, newItem);
+                    } else {
+                        newItems.push(newItem);
+                    }
+                    return { ...group, items: newItems };
+                }
             }
             return group;
         });
@@ -130,7 +149,10 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const contentEN = React.useMemo(() => mergeContent(baseEN, dbContentEN), [baseEN, dbContentEN]);
 
     const activeContentBase = language === 'en' ? contentEN : contentCZ;
-    const content = previewContent ? (previewContent as SiteContent) : activeContentBase;
+    const content = React.useMemo<LocalizedContent>(() => ({
+        ...cleanSiteDisplayContent(previewContent ? (previewContent as SiteContent) : activeContentBase),
+        lang: language,
+    }), [previewContent, activeContentBase, language]);
 
     const fetchContent = async () => {
         try {

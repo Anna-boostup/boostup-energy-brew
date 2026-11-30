@@ -126,6 +126,6 @@ describe('AdminHelp Component', () => {
     fireEvent.click(trigger);
     
     // The mockup should update to show the emergency stop details: NOUZOVÝ VYPÍNAČ AKTIVNÍ
-    expect(await screen.findByText('🔴 NOUZOVÝ VYPÍNAČ AKTIVNÍ')).toBeInTheDocument();
+    expect(await screen.findByText('NOUZOVÝ VYPÍNAČ AKTIVNÍ')).toBeInTheDocument();
   });
 });

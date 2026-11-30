@@ -1,5 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/context/AuthContext";
+import {
+    BOOSTUP_FLAVORS,
+    BOOSTUP_FLAVORS_SETTING_KEY,
+    BoostupFlavor,
+    parseStoredFlavors,
+} from "@/lib/boostup-products";
 
 export type SKU = string;
 
@@ -45,17 +53,18 @@ export interface Order {
         billingHouseNumber?: string;
         billingCity?: string;
         billingZip?: string;
+        promoCode?: string | null;
+        country?: string;
+        currency?: string;
+        chargedTotal?: number;
     };
     items: {
         sku: string;
         name: string;
         quantity: number;
         price: number;
-        mixConfiguration?: {
-            lemon: number;
-            red: number;
-            silky: number;
-        };
+        mixConfiguration?: Partial<Record<string, number>>;
+        subscriptionInterval?: 'monthly' | 'bimonthly';
     }[];
     total: number;
     status: 'pending' | 'paid' | 'processing' | 'shipped' | 'completed' | 'cancelled';
@@ -87,6 +96,21 @@ export interface PackagingRule {
     material_unit?: string;
 }
 
+export interface RecipeRule {
+    id: string;
+    product_sku: string;
+    material_id: string;
+    /** Zadané množství suroviny. Význam určuje input_basis: na 1 lahvičku, nebo na celou várku. */
+    quantity_required: number;
+    /** 'unit' = quantity_required je na 1 lahvičku; 'batch' = na várku o batch_bottles lahvičkách. */
+    input_basis?: 'unit' | 'batch';
+    /** Počet lahviček ve várce (jen když input_basis = 'batch'). */
+    batch_bottles?: number | null;
+    created_at?: string;
+    material_name?: string;
+    material_unit?: string;
+}
+
 export interface B2BCustomer {
     id: string;
     company_name: string;
@@ -101,10 +125,12 @@ export interface B2BCustomer {
 }
 
 interface InventoryContextType {
+    flavors: BoostupFlavor[];
     stock: Record<SKU, number>;
     products: Product[];
     orders: Order[];
     movements: StockMovement[];
+    loading: boolean;
     addMovement: (sku: SKU, amount: number, type: StockMovement['type'], note?: string) => Promise<void>;
     updateStock: (sku: SKU, quantity: number) => void;
     decrementStock: (sku: SKU, amount: number) => Promise<boolean>;
@@ -118,6 +144,11 @@ interface InventoryContextType {
     addPackagingRule: (rule: Omit<PackagingRule, 'id' | 'created_at'>) => Promise<boolean>;
     updatePackagingRule: (id: string, updates: Partial<PackagingRule>) => Promise<boolean>;
     deletePackagingRule: (id: string) => Promise<boolean>;
+    recipeRules: RecipeRule[];
+    fetchRecipeRules: () => Promise<void>;
+    addRecipeRule: (rule: Omit<RecipeRule, 'id' | 'created_at'>) => Promise<boolean>;
+    updateRecipeRule: (id: string, updates: Partial<RecipeRule>) => Promise<boolean>;
+    deleteRecipeRule: (id: string) => Promise<boolean>;
     b2bCustomers: B2BCustomer[];
     fetchB2BCustomers: () => Promise<void>;
     addB2BCustomer: (customer: Omit<B2BCustomer, 'id' | 'created_at'>) => Promise<boolean>;
@@ -128,22 +159,42 @@ interface InventoryContextType {
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const { toast } = useToast();
+    const [flavors, setFlavors] = useState<BoostupFlavor[]>(BOOSTUP_FLAVORS);
     const [stock, setStock] = useState<Record<SKU, number>>({});
     const [products, setProducts] = useState<Product[]>([]);
     const [orders, setOrders] = useState<Order[]>([]);
     const [movements, setMovements] = useState<StockMovement[]>([]);
+    const [loading, setLoading] = useState(true);
     const [processingOrders, setProcessingOrders] = useState<Set<string>>(new Set());
     const [packagingRules, setPackagingRules] = useState<PackagingRule[]>([]);
+    const [recipeRules, setRecipeRules] = useState<RecipeRule[]>([]);
     const [b2bCustomers, setB2bCustomers] = useState<B2BCustomer[]>([]);
 
-    // 1. Initial Fetch
+    const { user, profile } = useAuth();
+
+    // 1. Veřejné načtení (potřebuje i shop): sklad + konfigurační pravidla.
     useEffect(() => {
-        fetchInventory();
-        fetchMovements();
-        fetchOrders(); // We can migrate orders later, but let's keep it here
+        const init = async () => {
+            try {
+                await fetchInventory();
+            } finally {
+                setLoading(false);
+            }
+        };
+        init();
         fetchPackagingRules();
-        fetchB2BCustomers();
+        fetchRecipeRules();
     }, []);
+
+    // 1b. Adminní data (objednávky, pohyby, B2B zákazníci) — jen pro přihlášeného admina,
+    // ať se na veřejném webu zbytečně netahají (výkon).
+    useEffect(() => {
+        if (!user || profile?.role !== 'admin') return;
+        fetchOrders();
+        fetchMovements();
+        fetchB2BCustomers();
+    }, [user?.id, profile?.role]);
 
     // 2. Realtime Subscriptions
     useEffect(() => {
@@ -219,20 +270,51 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             })
             .subscribe();
 
+        const settingsSubscription = supabase
+            .channel('app_settings_flavors_channel')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, (payload) => {
+                const row = payload.new as { key?: string; value?: unknown } | undefined;
+                if (row?.key === BOOSTUP_FLAVORS_SETTING_KEY) {
+                    const next = parseStoredFlavors(row.value);
+                    if (next) setFlavors(next);
+                } else if (row?.key === 'disabled_product_skus') {
+                    void fetchInventory();
+                }
+            })
+            .subscribe();
+
         return () => {
             if (supabase) {
                 supabase.removeChannel(inventorySubscription);
                 supabase.removeChannel(movementsSubscription);
                 supabase.removeChannel(ordersSubscription);
                 supabase.removeChannel(customersSubscription);
+                supabase.removeChannel(settingsSubscription);
             }
         };
     }, []);
 
     const fetchInventory = async () => {
         if (!supabase) return;
-        const { data, error } = await supabase.from('inventory').select('*');
+        const [{ data, error }, { data: settingsRows }] = await Promise.all([
+            supabase.from('inventory').select('*'),
+            supabase.from('app_settings').select('key, value').in('key', ['disabled_product_skus', BOOSTUP_FLAVORS_SETTING_KEY]),
+        ]);
         if (error) console.error('Error fetching inventory:', error);
+
+        const disabledRow = (settingsRows || []).find((r: any) => r.key === 'disabled_product_skus');
+        const catalogRow = (settingsRows || []).find((r: any) => r.key === BOOSTUP_FLAVORS_SETTING_KEY);
+        const activeCatalog = parseStoredFlavors(catalogRow?.value) || BOOSTUP_FLAVORS;
+        setFlavors(activeCatalog);
+
+        let disabledSkus = new Set<string>();
+        try {
+            const parsed = typeof disabledRow?.value === 'string' ? JSON.parse(disabledRow.value) : disabledRow?.value;
+            if (Array.isArray(parsed)) disabledSkus = new Set(parsed.map(String));
+        } catch {
+            // ignore
+        }
+
         if (data) {
             const stockMap: Record<SKU, number> = {};
             const productsList: Product[] = [];
@@ -242,9 +324,10 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 const restock_batch_size = localBatchSize !== null 
                     ? parseInt(localBatchSize) 
                     : (item.restock_batch_size ?? 1000);
+                const explicitActive = typeof item.is_active === 'boolean' ? item.is_active : true;
                 productsList.push({
                     ...item,
-                    is_active: item.is_active ?? true, // Default to true if null
+                    is_active: explicitActive && !disabledSkus.has(item.sku),
                     restock_batch_size
                 });
             });
@@ -316,6 +399,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             // OKAMŽITÁ AKTUALIZACE LOKÁLNÍHO STAVU (Optimistický update)
             setStock(prev => ({ ...prev, [sku]: (prev[sku] || 0) + amount }));
             setProducts(prev => prev.map(p => p.sku === sku ? { ...p, quantity: (p.quantity || 0) + amount } : p));
+            deductRecipeMaterials(sku, amount, type);
             return;
         }
 
@@ -331,7 +415,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         if (updateError) {
             console.error("[Inventory] Direct update failed:", updateError);
-            alert(`Sklad nelze aktualizovat. Chyba: ${updateError.message} (${updateError.code})`);
+            toast({ title: "Chyba skladu", description: `Sklad nelze aktualizovat: ${updateError.message} (${updateError.code})`, variant: "destructive" });
             return;
         }
 
@@ -339,6 +423,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         // OKAMŽITÁ AKTUALIZACE LOKÁLNÍHO STAVU
         setStock(prev => ({ ...prev, [sku]: newQty }));
         setProducts(prev => prev.map(p => p.sku === sku ? { ...p, quantity: newQty } : p));
+        deductRecipeMaterials(sku, amount, type);
 
         // 3. Volitelný zápis historie
         try {
@@ -378,7 +463,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         order.items.forEach(item => {
             let packSize = 1;
             if (item.mixConfiguration) {
-                packSize = (item.mixConfiguration.lemon || 0) + (item.mixConfiguration.red || 0) + (item.mixConfiguration.silky || 0);
+                packSize = Object.values(item.mixConfiguration).reduce<number>((sum, n) => sum + (Number(n) || 0), 0) || 1;
             } else if (item.sku) {
                 const parts = item.sku.split('-');
                 packSize = parseInt(parts[parts.length - 1]) || 1;
@@ -518,6 +603,128 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return true;
     };
 
+    const deductRecipeMaterials = async (sku: string, amount: number, type: StockMovement['type']) => {
+        if (!supabase) return;
+        // Only trigger raw material deduction if adding stock (production) via 'restock'
+        if (type !== 'restock' || amount <= 0) return;
+
+        const matchingRules = recipeRules.filter(r => r.product_sku === sku);
+        if (matchingRules.length === 0) return;
+
+        console.log(`[Recipes] Deducting materials for production of ${amount}x ${sku}`);
+
+        for (const rule of matchingRules) {
+            // Přepočet na spotřebu na 1 lahvičku (u receptury zadané "na várku" vydělíme počtem lahviček ve várce).
+            const perBottle = rule.input_basis === 'batch' && rule.batch_bottles && rule.batch_bottles > 0
+                ? Number(rule.quantity_required) / rule.batch_bottles
+                : Number(rule.quantity_required);
+            const movementAmount = -(amount * perBottle);
+            const note = `Odpis surovin pro výrobu ${amount}x ${sku}`;
+
+            console.log(`[Recipes] Updating manufacture inventory: material_id=${rule.material_id}, amount=${movementAmount}, type=use, note="${note}"`);
+
+            const { error: rpcError } = await supabase.rpc('handle_manufacture_movement', {
+                p_material_id: rule.material_id,
+                p_type: 'use',
+                p_amount: movementAmount,
+                p_note: note
+            });
+
+            if (rpcError) {
+                console.error(`[Recipes] RPC error for material ${rule.material_id}:`, rpcError);
+                toast({ title: "Upozornění: odpis surovin", description: `Nepodařilo se automaticky odečíst surovinu pro výrobu ${sku}. Zkontrolujte sklad výroby.`, variant: "destructive" });
+            }
+        }
+    };
+
+    const fetchRecipeRules = async () => {
+        if (!supabase) return;
+        const { data, error } = await supabase
+            .from('recipe_rules')
+            .select(`
+                *,
+                manufacture_inventory:material_id (
+                    name,
+                    unit
+                )
+            `)
+            .order('product_sku');
+
+        if (error) {
+            console.error('Error fetching recipe rules:', error);
+            return;
+        }
+
+        if (data) {
+            const mapped: RecipeRule[] = data.map((r: any) => ({
+                id: r.id,
+                product_sku: r.product_sku,
+                material_id: r.material_id,
+                quantity_required: Number(r.quantity_required),
+                created_at: r.created_at,
+                material_name: r.manufacture_inventory?.name || 'Neznámý materiál',
+                material_unit: r.manufacture_inventory?.unit || 'ks'
+            }));
+            setRecipeRules(mapped);
+        }
+    };
+
+    const addRecipeRule = async (rule: Omit<RecipeRule, 'id' | 'created_at'>) => {
+        if (!supabase) return false;
+        const { data, error } = await supabase
+            .from('recipe_rules')
+            .insert([rule])
+            .select();
+
+        if (error) {
+            console.error('Error adding recipe rule:', error);
+            return false;
+        }
+
+        if (data) {
+            await fetchRecipeRules();
+            return true;
+        }
+        return false;
+    };
+
+    const updateRecipeRule = async (id: string, updates: Partial<RecipeRule>) => {
+        if (!supabase) return false;
+        const cleanUpdates = { ...updates };
+        delete cleanUpdates.material_name;
+        delete cleanUpdates.material_unit;
+
+        const { error } = await supabase
+            .from('recipe_rules')
+            .update(cleanUpdates)
+            .eq('id', id);
+
+        if (error) {
+            console.error('Error updating recipe rule:', error);
+            return false;
+        }
+
+        setRecipeRules(prev => prev.map(r => r.id === id ? { ...r, ...updates } : r));
+        return true;
+    };
+
+    const deleteRecipeRule = async (id: string) => {
+        if (!supabase) return false;
+        const { error } = await supabase
+            .from('recipe_rules')
+            .delete()
+            .eq('id', id);
+
+        if (error) {
+            console.error('Error deleting recipe rule:', error);
+            return false;
+        }
+
+        setRecipeRules(prev => prev.filter(r => r.id !== id));
+        return true;
+    };
+
+
     const addOrder = async (order: Order) => {
         // Double check uniqueness before insert
         const { data: existing } = await supabase
@@ -580,7 +787,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             const { error } = await supabase.from('orders').update({ status }).eq('id', orderId);
             if (error) {
                 console.error('Error updating order status:', error);
-                alert("Chyba při aktualizaci stavu: " + error.message);
+                toast({ title: "Chyba", description: "Chyba při aktualizaci stavu: " + error.message, variant: "destructive" });
             } else {
                 setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status } : o));
             }
@@ -596,7 +803,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
             if (error) {
                 console.error('Error updating order status:', error);
-                alert("Chyba při aktualizaci stavu: " + error.message);
+                toast({ title: "Chyba", description: "Chyba při aktualizaci stavu: " + error.message, variant: "destructive" });
                 return;
             }
 
@@ -608,22 +815,25 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             }
 
             // Calculate total bottles in order to avoid multiple movements per flavor
-            const totals: Record<string, number> = { lemon: 0, red: 0, silky: 0 };
-            
+            const totals: Record<string, number> = {};
+            const knownFlavors = ['ginger', 'apple', 'currant', 'berry', 'lemon', 'red', 'silky'];
+
             currentOrder.items.forEach(item => {
                 if (item.mixConfiguration) {
-                    totals.lemon += (item.mixConfiguration.lemon || 0) * item.quantity;
-                    totals.red += (item.mixConfiguration.red || 0) * item.quantity;
-                    totals.silky += (item.mixConfiguration.silky || 0) * item.quantity;
+                    Object.entries(item.mixConfiguration).forEach(([key, count]) => {
+                        const n = Number(count) || 0;
+                        if (n > 0) {
+                            totals[key] = (totals[key] || 0) + n * item.quantity;
+                        }
+                    });
                 } else if (item.sku) {
-                    const flavorKey = item.sku.toLowerCase().includes('lemon') ? 'lemon'
-                        : item.sku.toLowerCase().includes('red') ? 'red'
-                        : item.sku.toLowerCase().includes('silky') ? 'silky' : null;
-                    
+                    const skuLower = item.sku.toLowerCase();
+                    const flavorKey = knownFlavors.find(k => skuLower.includes(k)) || null;
+
                     if (flavorKey) {
                         const packParts = item.sku.split('-');
                         const packSize = parseInt(packParts[packParts.length - 1]) || 1;
-                        totals[flavorKey] += item.quantity * packSize;
+                        totals[flavorKey] = (totals[flavorKey] || 0) + item.quantity * packSize;
                     }
                 }
             });
@@ -634,7 +844,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             const note = isNowCancelling ? `Storno obj. ${orderId}` : `Reaktivace obj. ${orderId}`;
 
             for (const [flavor, amount] of Object.entries(totals)) {
-                if (amount > 0) {
+                if (amount > 0 && products.some(p => p.sku === flavor)) {
                     console.log(`[Inventory] ${isNowCancelling ? 'Returning' : 'Re-decrementing'} ${amount} ${flavor} bottles for order ${orderId}`);
                     await addMovement(flavor, amount * multiplier, movementType, note);
                 }
@@ -785,10 +995,12 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     return (
         <InventoryContext.Provider value={{
+            flavors,
             stock,
             products,
             orders,
             movements,
+            loading,
             addMovement,
             updateStock,
             decrementStock,
@@ -802,11 +1014,16 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             addPackagingRule,
             updatePackagingRule,
             deletePackagingRule,
+            recipeRules,
+            fetchRecipeRules,
+            addRecipeRule,
+            updateRecipeRule,
+            deleteRecipeRule,
             b2bCustomers,
             fetchB2BCustomers,
             addB2BCustomer,
             updateB2BCustomer,
-            deleteB2BCustomer
+            deleteB2BCustomer,
         }}>
             {children}
         </InventoryContext.Provider>
@@ -819,4 +1036,9 @@ export const useInventory = () => {
         throw new Error("useInventory must be used within an InventoryProvider");
     }
     return context;
+};
+
+export const useOptionalInventoryFlavors = (): BoostupFlavor[] => {
+    const context = useContext(InventoryContext);
+    return context?.flavors?.length ? context.flavors : BOOSTUP_FLAVORS;
 };

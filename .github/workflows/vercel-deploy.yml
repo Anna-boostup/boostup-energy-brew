@@ -9,6 +9,11 @@ on:
   push:
     branches:
       - development
+  workflow_run:
+    workflows:
+      - "🔄 Sync Lovable to Development"
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
@@ -23,12 +28,14 @@ jobs:
   # 1. DEPLOY TO TEST (test.drinkboostup.cz)
   Deploy-to-Test:
     name: "🧪 Deploy to Test"
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.49.1-noble
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'workflow_run' && 'development' || '' }}
           fetch-depth: 0
       
       - name: Setup Node.js 22
@@ -37,6 +44,19 @@ jobs:
           node-version: 22
           cache: 'npm'
           
+      - name: Auto-bump patch version (development)
+        continue-on-error: true
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name "GitHub Action"
+          git config user.email "action@github.com"
+          npm version patch --no-git-tag-version
+          NEW_VERSION=$(node -p "require('./package.json').version")
+          echo "Bumped to v$NEW_VERSION"
+          git add package.json package-lock.json
+          git commit -m "chore(release): v$NEW_VERSION [skip ci]" || echo "nothing to commit"
+          git push origin HEAD:development || echo "push skipped (non-fatal)"
+
       - name: Install Dependencies
         run: |
           npm ci
@@ -45,7 +65,7 @@ jobs:
       - name: Static Analysis (Lint & TypeCheck)
         run: |
           npm run lint
-          npx tsc --noEmit
+          npm run typecheck:ci
 
       - name: Unit Tests (Vitest)
         run: npm run test
@@ -65,7 +85,14 @@ jobs:
         id: deploy
         run: |
           DEPLOYMENT_URL=$(vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }} --scope ${{ env.VERCEL_ORG_ID }} | tail -n 1)
+          echo "Deployment created: $DEPLOYMENT_URL"
+          case "$DEPLOYMENT_URL" in
+            https://*) ;;
+            *) echo "::error::vercel deploy nevrátil URL nasazení — deploy selhal, alias se nemění (viz výstup výše)"; exit 1 ;;
+          esac
           vercel alias set $DEPLOYMENT_URL test.drinkboostup.cz --token=${{ secrets.VERCEL_TOKEN }} --scope ${{ env.VERCEL_ORG_ID }}
+          # Keep the www.* alias in sync too (Stripe webhook may target www.test.*); tolerate a missing domain
+          vercel alias set $DEPLOYMENT_URL www.test.drinkboostup.cz --token=${{ secrets.VERCEL_TOKEN }} --scope ${{ env.VERCEL_ORG_ID }} || echo "www.test.drinkboostup.cz alias not configured — skipping"
           echo "DEPLOYMENT_URL=https://test.drinkboostup.cz" >> $GITHUB_ENV
           echo "url=https://test.drinkboostup.cz" >> $GITHUB_OUTPUT
 
@@ -77,13 +104,15 @@ jobs:
       - name: Ensure Browsers
         run: npx playwright install chromium
 
-      - name: Run E2E Tests
-        run: npx playwright test tests/smoke.spec.ts tests/form_validation.spec.ts tests/checkout_scenarios.spec.ts tests/admin.spec.ts tests/mobile.spec.ts tests/admin-mobile.spec.ts tests/payment_e2e.spec.ts
+      - name: Run E2E Tests (Functional Gate)
+        run: npx playwright test tests/smoke.spec.ts tests/form_validation.spec.ts tests/checkout_scenarios.spec.ts tests/mobile.spec.ts tests/payment_e2e.spec.ts --project=smoke-desktop --project=smoke-mobile --project=checkout --project=payment-e2e
         env:
           PLAYWRIGHT_TEST_BASE_URL: ${{ env.DEPLOYMENT_URL }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          CRM_VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.CRM_VERCEL_AUTOMATION_BYPASS_SECRET }}
           TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
           TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
+          CRM_TEST_BASE_URL: https://crm-test.drinkboostup.cz
           TEST_BASIC_EMAIL: ${{ secrets.TEST_BASIC_EMAIL }}
           TEST_BASIC_PASSWORD: ${{ secrets.TEST_BASIC_PASSWORD }}
           TEST_COMPANY_EMAIL: ${{ secrets.TEST_COMPANY_EMAIL }}

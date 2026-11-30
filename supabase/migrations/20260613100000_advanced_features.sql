@@ -27,7 +27,7 @@ CREATE POLICY "Admini vidí všechny recenze"
     ON public.product_reviews
     FOR ALL
     USING (EXISTS (
-      SELECT 1 FROM profiles WHERE id = auth.uid() AND is_admin = true
+      SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin'
     ));
 
 
@@ -54,13 +54,13 @@ CREATE POLICY "Admini spravují všechna doporučení"
     ON public.referrals
     FOR ALL
     USING (EXISTS (
-      SELECT 1 FROM profiles WHERE id = auth.uid() AND is_admin = true
+      SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin'
     ));
 
 -- Výchozí hodnoty pro nová nastavení v app_settings
-INSERT INTO public.app_settings (key, value, description)
+INSERT INTO public.app_settings (key, value)
 VALUES 
-    ('referrals_enabled', 'false', 'Enable referral program'),
-    ('reviews_enabled', 'false', 'Enable customer product reviews'),
-    ('upsell_enabled', 'false', 'Enable cross-selling and up-selling in cart')
+    ('referrals_enabled', 'false'),
+    ('reviews_enabled', 'false'),
+    ('upsell_enabled', 'false')
 ON CONFLICT (key) DO NOTHING;

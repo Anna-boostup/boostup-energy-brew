@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
-import { calculateSecureOrderTotal } from './secure-calculator.js';
+import { calculateSecureOrderTotal } from './_lib/secure-calculator.js';
+import { checkRateLimit } from './_rate-limit.js';
 
 // GoPay API URLs
 const GOPAY_URL_SANDBOX = 'https://gw.sandbox.gopay.com/api';
@@ -44,6 +45,15 @@ export default async function handler(req: Request) {
         return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
     }
 
+    // --- RATE LIMITING ---
+    const { success: rateLimitSuccess } = await checkRateLimit(req, 'gopay-create');
+    if (!rateLimitSuccess) {
+        return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), { 
+            status: 429, 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } 
+        });
+    }
+
     try {
         const body = await req.json();
         const { orderNumber, total, customerEmail, customerName, items } = body;
@@ -53,10 +63,12 @@ export default async function handler(req: Request) {
         // --- BEZPEČNÝ PŘEPOČET CENY ---
         let finalTotal = total || 0;
         let secureItems = items;
+        let currencyCode = 'CZK';
         try {
             const secureData = await calculateSecureOrderTotal(orderNumber, items);
             finalTotal = secureData.finalTotal;
             secureItems = secureData.secureItems;
+            currencyCode = secureData.currencyCode;
         } catch (err: any) {
              console.error('[GoPay Secure Calc Error]', err);
              return new Response(JSON.stringify({ error: 'Failed to validate order pricing' }), {
@@ -106,7 +118,7 @@ export default async function handler(req: Request) {
                 allowed_payment_instruments: ['PAYMENT_CARD', 'BANK_ACCOUNT', 'APPLE_PAY', 'GPAY']
             },
             amount: Math.round(finalTotal * 100),
-            currency: 'CZK',
+            currency: currencyCode,
             order_number: orderNumber,
             order_description: `Objednavka ${orderNumber}`,
             items: [

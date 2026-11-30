@@ -19,12 +19,10 @@ const LanguageToggle = ({ className }: LanguageToggleProps) => {
         >
             {language === 'cs' ? (
                 <span className="flex items-center gap-1 text-sm font-medium">
-                    <span>🇨🇿</span>
                     <span>CZ</span>
                 </span>
             ) : (
                 <span className="flex items-center gap-1 text-sm font-medium">
-                    <span>🇬🇧</span>
                     <span>EN</span>
                 </span>
             )}

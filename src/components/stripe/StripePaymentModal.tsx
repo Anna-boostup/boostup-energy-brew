@@ -98,10 +98,6 @@ const CheckoutForm = ({ amount, orderNumber, clientSecret }: { amount: number, o
           onReady={() => setIsStripeReady(true)}
           onChange={(event) => {
              console.log('[Stripe PaymentElement Change]', event);
-             if (event.error) {
-               console.error('[Stripe PaymentElement Error]', event.error);
-               setErrorMessage(`Chyba platebního modulu: ${event.error.message}`);
-             }
           }}
         />
         {!isStripeReady && !errorMessage && (
@@ -120,14 +116,15 @@ const CheckoutForm = ({ amount, orderNumber, clientSecret }: { amount: number, o
 
       <Button
         disabled={isProcessing || !isStripeReady || !stripe}
-        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground py-6 text-lg rounded-xl shadow-lg relative overflow-hidden group disabled:opacity-50 disabled:cursor-not-allowed"
+        variant="bu-lime"
+        className="w-full h-14 text-sm sm:text-base uppercase font-extrabold tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
         type="submit"
       >
         {isProcessing ? (
           <Loader2 className="w-6 h-6 animate-spin mx-auto" />
         ) : (
           <span className="flex items-center justify-center gap-2">
-            <Lock className="w-5 h-5" />
+            <Lock className="w-4 h-4" />
             {!isStripeReady ? 'Načítání platební brány...' : `Zaplatit ${amount} Kč`}
           </span>
         )}
@@ -159,12 +156,12 @@ export const StripePaymentModal = ({
   const appearance = {
     theme: 'stripe' as const,
     variables: {
-      colorPrimary: '#82b04f', // primary brand color
+      colorPrimary: '#3A572C',
       colorBackground: '#ffffff',
-      colorText: '#30313d',
-      colorDanger: '#df1b41',
+      colorText: '#1F3516',
+      colorDanger: '#74172D',
       spacingUnit: '4px',
-      borderRadius: '12px',
+      borderRadius: '14px',
     },
   };
 
@@ -175,7 +172,7 @@ export const StripePaymentModal = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center px-4 sm:px-0 bg-background/80 backdrop-blur-sm">
+      <div className="boostup-v2 fixed inset-0 z-50 flex items-center justify-center px-4 bg-forest-deep/70 backdrop-blur-sm">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -187,34 +184,28 @@ export const StripePaymentModal = ({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden z-10"
+          className="relative bg-bu-cream w-full max-w-lg rounded-card border-2 border-forest-deep shadow-[8px_8px_0_0_#DEE16B] overflow-hidden z-10"
         >
-          <div className="p-6 border-b border-border/50 flex justify-between items-center bg-secondary/30">
+          <div className="p-5 sm:p-6 border-b-2 border-forest bg-forest-deep text-bu-cream flex justify-between items-center">
             <div>
-              <h2 className="text-xl font-bold text-foreground">Detail platby</h2>
-              <p className="text-sm text-foreground/70">Objednávka #{orderNumber}</p>
+              <h2 className="text-xl font-extrabold uppercase text-bu-cream">Detail platby</h2>
+              <p className="text-xs font-bold uppercase tracking-wider text-bu-lime mt-0.5">Objednávka #{orderNumber}</p>
             </div>
             <button
+              type="button"
+              aria-label="Zavřít platební okno"
               onClick={onClose}
-              className="p-2 hover:bg-background/80 rounded-full transition-colors"
+              className="p-2 hover:bg-forest rounded-full transition-colors text-bu-cream"
             >
-              <X className="w-5 h-5 text-foreground/60" />
+              <X className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="p-6">
+          <div className="p-5 sm:p-6">
             <div className="mb-6">
-              <div className="flex justify-between items-center bg-secondary/20 p-4 rounded-xl">
-                <span className="font-medium text-foreground/80">K úhradě</span>
-                <span className="text-2xl font-black text-foreground">{amount} Kč</span>
-              </div>
-              <div className="mt-2 px-4 flex justify-between items-center text-[10px] text-muted-foreground uppercase tracking-widest font-bold">
-                <span>Debug Info:</span>
-                <span className={publishableKey.startsWith('pk_test') ? 'text-orange-500' : 'text-green-500'}>
-                  FE: {publishableKey.startsWith('pk_test') ? 'TEST' : publishableKey.startsWith('pk_live') ? 'LIVE' : '??'} ({publishableKey.slice(0, 10)}...)
-                  <br/>
-                  BE: {clientSecret.startsWith('pi_') ? 'PaymentIntent' : '??'} ({clientSecret.slice(0, 10)}...)
-                </span>
+              <div className="flex justify-between items-center bg-white p-4 rounded-[14px] border-2 border-forest">
+                <span className="font-extrabold uppercase text-xs tracking-wider text-forest">K úhradě</span>
+                <span className="text-2xl font-extrabold text-forest-deep">{amount} Kč</span>
               </div>
             </div>
 
@@ -243,7 +234,7 @@ export const StripePaymentModal = ({
             )}
           </div>
           
-          <div className="bg-secondary/30 p-4 text-center text-xs text-foreground/60">
+          <div className="bg-forest/10 border-t-2 border-forest/20 p-4 text-center text-xs font-semibold text-forest-deep/80">
              Platba probíhá bezpečně přes Stripe. Vaše údaje jsou chráněny.
           </div>
         </motion.div>

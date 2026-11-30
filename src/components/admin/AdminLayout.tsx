@@ -1,9 +1,10 @@
 import { useState, useEffect, Suspense } from "react";
 import { Outlet, Navigate, useNavigate, useLocation, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Package, ShoppingCart, LogOut, Menu, FileText, Factory, Bell, User, HelpCircle, TrendingUp, Mail, ExternalLink, Sparkles, ChevronRight, Activity, Pin, PinOff, PenTool, Users, Loader2, Home, Store, Boxes, Megaphone, Settings, MessageSquareQuote } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingCart, LogOut, Menu, FileText, Factory, Bell, User, HelpCircle, TrendingUp, Mail, ExternalLink, Sparkles, ChevronRight, Activity, Pin, PinOff, PenTool, Users, Loader2, Home, Store, Boxes, Megaphone, Settings, MessageSquareQuote, Inbox, Truck, RefreshCw } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { useManufacture } from "@/context/ManufactureContext";
 import logoGreen from "@/assets/logo-green.png";
 import { AdminErrorBoundary } from "@/components/AdminErrorBoundary";
@@ -14,7 +15,7 @@ import { useInventory } from "@/context/InventoryContext";
 import { format, subDays } from "date-fns";
 
 
-const AdminLayout = () => {
+const AdminLayoutInner = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -50,6 +51,32 @@ const AdminLayout = () => {
     });
     const [isHovered, setIsHovered] = useState(false);
     const isExpanded = isPinned || isHovered;
+
+    // Přepnutí připnutí; při přepnutí na auto-hide sbalit menu OKAMŽITĚ
+    // (jinak kurzor visící nad menu drží isHovered=true a menu se nesbalí).
+    const togglePinned = () => {
+        const next = !isPinned;
+        setIsPinned(next);
+        if (!next) setIsHovered(false);
+    };
+
+    // Sbalování jednotlivých sekcí v bočním menu (stav se pamatuje v prohlížeči)
+    const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => {
+        try {
+            const saved = localStorage.getItem("admin_sidebar_collapsed_groups");
+            return saved ? new Set<string>(JSON.parse(saved)) : new Set<string>();
+        } catch { return new Set<string>(); }
+    });
+    useEffect(() => {
+        try { localStorage.setItem("admin_sidebar_collapsed_groups", JSON.stringify([...collapsedGroups])); } catch { /* ignore */ }
+    }, [collapsedGroups]);
+    const toggleGroup = (title: string) => {
+        setCollapsedGroups(prev => {
+            const next = new Set(prev);
+            if (next.has(title)) next.delete(title); else next.add(title);
+            return next;
+        });
+    };
 
     const [unreadCount, setUnreadCount] = useState(0);
     const [stats, setStats] = useState({ visits: 0, orders: 0, conversion: 0 });
@@ -165,6 +192,7 @@ const AdminLayout = () => {
             items: [
                 { icon: LayoutDashboard, label: content?.admin?.navigation?.dashboard, path: "/admin" },
                 { icon: ShoppingCart, label: content?.admin?.navigation?.orders, path: "/admin/orders" },
+                { icon: RefreshCw, label: "Předplatné", path: "/admin/subscriptions" },
                 { icon: Mail, label: content?.admin?.navigation?.messages, path: "/admin/messages" },
             ]
         },
@@ -179,6 +207,7 @@ const AdminLayout = () => {
                     path: "/admin/manufacture",
                     hasAlert: hasLowStockAlert
                 },
+                { icon: FileText, label: "Faktury", path: "/admin/invoices" },
                 { icon: Users, label: "Zákazníci", path: "/admin/users" },
             ]
         },
@@ -186,7 +215,6 @@ const AdminLayout = () => {
             title: "MARKETING & OBSAH",
             icon: Megaphone,
             items: [
-                { icon: PenTool, label: "Blog", path: "/admin/blog" },
                 { icon: MessageSquareQuote, label: "Recenze", path: "/admin/reviews" },
                 { icon: Sparkles, label: content?.admin?.navigation?.promoCodes, path: "/admin/promo-codes" },
                 { icon: Mail, label: content?.admin?.navigation?.emails, path: "/admin/emails" },
@@ -197,8 +225,10 @@ const AdminLayout = () => {
             title: "SYSTÉM",
             icon: Settings,
             items: [
-                { icon: Megaphone, label: "Banner", path: "/admin/banner" },
+                { icon: Inbox, label: "Schránky", path: "/admin/mailboxes" },
                 { icon: TrendingUp, label: content?.admin?.navigation?.pricing, path: "/admin/pricing" },
+                { icon: Truck, label: "Doručení", path: "/admin/shipping" },
+                { icon: Megaphone, label: "Banner", path: "/admin/banner" },
                 { icon: Activity, label: content?.admin?.navigation?.insights || "Insights", path: "/admin/insights" },
                 { icon: User, label: content?.admin?.navigation?.profile, path: "/admin/profile" },
                 { icon: HelpCircle, label: content?.admin?.navigation?.help, path: "/admin/help" },
@@ -215,7 +245,13 @@ const AdminLayout = () => {
                 </Link>
                 <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
                     <SheetTrigger asChild>
-                        <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 -mr-2 rounded-2xl h-11 w-11 transition-all active:scale-90" data-testid="admin-mobile-menu-trigger">
+                        <Button variant="ghost" size="icon" className="relative text-white hover:bg-white/10 -mr-2 rounded-2xl h-11 w-11 transition-all active:scale-90" data-testid="admin-mobile-menu-trigger">
+                            {(unreadCount > 0 || hasLowStockAlert) && (
+                                <span className="absolute top-2 right-2 flex h-2.5 w-2.5">
+                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-terracotta opacity-75"></span>
+                                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-terracotta border border-olive-dark"></span>
+                                </span>
+                            )}
                             <div className="flex flex-col gap-1.5 items-end pr-1">
                                 <div className="w-6 h-0.5 bg-white rounded-full" />
                                 <div className="w-4 h-0.5 bg-lime rounded-full" />
@@ -313,7 +349,7 @@ const AdminLayout = () => {
                         : 'w-20 left-4 translate-x-0'
                 }`}
             >
-                <div className={`pt-10 pb-6 shrink-0 relative flex flex-col items-center justify-center`}>
+                <div className={`pt-6 pb-4 shrink-0 relative flex flex-col items-center justify-center`}>
                     <Link to="/" className="flex items-center group">
                         <span className={`font-display font-black tracking-tighter group-hover:scale-105 transition-all duration-500 ${isExpanded ? 'text-3xl' : 'text-4xl text-white text-center'}`}>
                             {isExpanded ? (
@@ -335,7 +371,7 @@ const AdminLayout = () => {
                         <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => setIsPinned(!isPinned)}
+                            onClick={togglePinned}
                             className="absolute top-6 right-4 text-white/20 hover:text-lime hover:bg-white/5 rounded-full h-8 w-8 transition-all duration-500"
                         >
                             {isPinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
@@ -343,26 +379,36 @@ const AdminLayout = () => {
                     )}
                 </div>
 
-                <div className={`pt-4 pb-4 flex justify-center w-full px-4`}>
+                <div className={`pt-2 pb-3 shrink-0 flex justify-center w-full px-4`}>
                     <Link to="/" className={`flex items-center gap-4 rounded-2xl transition-all duration-300 bg-white/5 hover:bg-lime hover:text-olive-dark group ${!isExpanded ? 'justify-center w-12 h-12 p-0' : 'w-full px-6 py-4'}`}>
                         <Home className="w-5 h-5 shrink-0" />
                         {isExpanded && <span className="text-[10px] font-black uppercase tracking-[0.2em]">{content?.admin?.auth?.backToHome || "Vstoupit na web"}</span>}
                     </Link>
                 </div>
 
-                <div className="flex-1 overflow-y-auto custom-scrollbar p-0">
+                <div className="flex-1 min-h-[220px] overflow-y-auto custom-scrollbar p-0">
                     {navGroups.map((group, gIdx) => (
-                        <div key={group.title} className={`${gIdx > 0 ? "pt-8" : "pt-4"} pb-2 relative`}>
+                        <div key={group.title} className={`${gIdx > 0 ? "pt-5" : "pt-3"} pb-2 relative`}>
                             {isExpanded ? (
-                                <div className="flex items-center gap-2 px-10 mb-4">
-                                    <group.icon className="w-3.5 h-3.5 text-olive-light" />
-                                    <p className="text-[9px] font-black tracking-[0.4em] uppercase text-olive-light/60">{group.title}</p>
-                                </div>
+                                <button type="button" onClick={() => toggleGroup(group.title)}
+                                    className="flex items-center justify-between gap-2 px-10 mb-3 w-full hover:opacity-80 transition-opacity">
+                                    <span className="flex items-center gap-2">
+                                        <group.icon className="w-3.5 h-3.5 text-olive-light" />
+                                        <span className="text-[9px] font-black tracking-[0.4em] uppercase text-olive-light/60">{group.title}</span>
+                                    </span>
+                                    <ChevronRight className={`w-3.5 h-3.5 text-olive-light/50 transition-transform duration-300 ${collapsedGroups.has(group.title) ? '' : 'rotate-90'}`} />
+                                </button>
                             ) : (
-                                <div className="flex justify-center mb-4" title={group.title}>
-                                    <group.icon className="w-4 h-4 text-olive-light" />
-                                </div>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <div className="flex justify-center mb-4 cursor-default">
+                                            <group.icon className="w-4 h-4 text-olive-light" />
+                                        </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="right" className="font-black uppercase text-[10px] tracking-widest">{group.title}</TooltipContent>
+                                </Tooltip>
                             )}
+                            {(!isExpanded || !collapsedGroups.has(group.title)) && (
                             <ul className="space-y-1 w-full" role="list">
                                 {group.items.map((item) => {
                                     const Icon = item.icon;
@@ -374,13 +420,14 @@ const AdminLayout = () => {
                                                 <div className="absolute -left-4 top-1/2 -translate-y-1/2 w-1 h-8 bg-lime rounded-r-full shadow-[0_0_15px_rgba(163,230,53,0.8)] z-20" />
                                             )}
                                             
+                                            <Tooltip>
+                                            <TooltipTrigger asChild>
                                             <button
                                                 onClick={() => navigate(item.path)}
                                                 className={`flex items-center justify-between transition-all duration-500 rounded-2xl relative overflow-hidden ${isActive
                                                     ? "bg-white/5 text-white active-glow"
                                                     : "text-white/40 hover:bg-white/5 hover:text-white"
                                                     } ${!isExpanded ? 'h-12 w-12 justify-center' : 'w-full px-6 py-4'}`}
-                                                title={!isExpanded ? item.label : undefined}
                                                 aria-current={isActive ? "page" : undefined}
                                             >
                                                 <div className={`flex items-center ${isExpanded ? 'gap-4' : 'justify-center'} relative z-10 w-full`}>
@@ -404,21 +451,25 @@ const AdminLayout = () => {
                                                     <div className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full shadow-lg border border-black/50" />
                                                 )}
                                             </button>
+                                            </TooltipTrigger>
+                                            {!isExpanded && <TooltipContent side="right" className="font-black uppercase text-[10px] tracking-widest">{item.label}</TooltipContent>}
+                                            </Tooltip>
                                         </li>
                                     );
                                 })}
                             </ul>
+                            )}
                         </div>
                     ))}
                 </div>
 
-                <div className={`border-t border-white/5 space-y-4 ${isExpanded ? 'p-8' : 'p-4 flex flex-col items-center'}`}>
+                <div className={`border-t border-white/5 shrink-0 space-y-3 ${isExpanded ? 'p-6' : 'p-4 flex flex-col items-center'}`}>
                     {/* Pin Logic in text for better UX */}
                     {isExpanded && (
                         <div className="flex items-center justify-between px-4">
                             <span className="text-[8px] font-black uppercase tracking-[0.3em] text-white/20">{content?.admin?.auth?.autoHideSidebar || "Auto-hide Sidebar"}</span>
                             <div 
-                                onClick={() => setIsPinned(!isPinned)}
+                                onClick={togglePinned}
                                 className={`w-8 h-4 rounded-full relative cursor-pointer transition-colors duration-300 ${!isPinned ? 'bg-lime/20' : 'bg-white/5'}`}
                             >
                                 <div className={`absolute top-0.5 h-3 w-3 rounded-full transition-all duration-300 ${!isPinned ? 'right-0.5 bg-lime' : 'left-0.5 bg-white/20'}`} />
@@ -428,7 +479,7 @@ const AdminLayout = () => {
 
                     <Link 
                         to="/admin/profile" 
-                        className={`flex items-center transition-all duration-300 border border-transparent hover:bg-olive-dark/20 ${location.pathname === '/admin/profile' ? 'bg-olive-dark/20 border-white/10 ring-1 ring-lime/20' : ''} ${isExpanded ? 'px-5 py-5 gap-4 rounded-[2.5rem] bg-olive-dark/10 border-white/5 w-full' : 'p-0 w-12 h-12 justify-center rounded-2xl'}`}
+                        className={`flex items-center transition-all duration-300 border border-transparent hover:bg-olive-dark/20 ${location.pathname === '/admin/profile' ? 'bg-olive-dark/20 border-white/10 ring-1 ring-lime/20' : ''} ${isExpanded ? 'px-4 py-3.5 gap-4 rounded-3xl bg-olive-dark/10 border-white/5 w-full' : 'p-0 w-12 h-12 justify-center rounded-2xl'}`}
                     >
                         <div className={`rounded-2xl bg-lime overflow-hidden flex items-center justify-center text-olive-dark font-black shadow-xl shadow-lime/20 shrink-0 w-12 h-12 ${isExpanded ? 'min-w-[3rem] text-sm' : 'text-xl'}`}>
                             {profile?.address?.avatar_url ? (
@@ -456,6 +507,17 @@ const AdminLayout = () => {
                         <LogOut className="w-4 h-4 shrink-0" />
                         {isExpanded && <span className="text-[10px] font-black uppercase tracking-[0.2em] ml-4 animate-in slide-in-from-left-2 duration-300">{content?.admin?.auth?.logout || "Logout"}</span>}
                     </Button>
+                    
+                    {isExpanded && (
+                        <div className="pt-3 mt-3 w-full text-center border-t border-white/5 leading-tight">
+                            <span className="block text-white/55 text-[10px] font-mono tracking-[0.15em] uppercase">
+                                BoostUp v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'} · {typeof __COMMIT_SHA__ !== 'undefined' ? __COMMIT_SHA__ : 'local'}
+                            </span>
+                            <span className="block text-white/30 text-[9px] font-mono tracking-wide mt-1">
+                                build {typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__.slice(0, 16).replace('T', ' ') : '—'}
+                            </span>
+                        </div>
+                    )}
                 </div>
             </aside>
 
@@ -486,5 +548,5 @@ const AdminLayout = () => {
     );
 };
 
-export default AdminLayout;
+export default AdminLayoutInner;
 

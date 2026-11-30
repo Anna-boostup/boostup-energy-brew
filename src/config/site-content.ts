@@ -16,7 +16,7 @@ export const SITE_CONTENT = {
     ],
 
     social: {
-        instagram: "https://www.instagram.com/boost_up_czech/",
+        instagram: "https://www.instagram.com/drink_boost_up/",
         facebook: "https://www.facebook.com/profile.php?id=61567084724538",
         linkedin: "https://www.linkedin.com/company/boost-up-czech/"
     },
@@ -200,7 +200,7 @@ export const SITE_CONTENT = {
         headline: "MÁTE DOTAZ?",
         description: "Zajímá vás něco ohledně našich produktů, partnerství nebo jen chcete pozdravit? Napište nám nebo zavolejte, rádi se s vámi spojíme.",
         info: {
-            phone: { label: "Telefon", value: "775 222 037" },
+            phone: { label: "Telefon", value: "+420 775 222 037" },
             email: { label: "Email", value: "info@drinkboostup.cz" },
             address: { label: "Adresa", value: { line1: "Chaloupkova 3002/1a, Královo Pole", line2: "612 00 Brno, Czech Republic" } }
         },
@@ -236,12 +236,11 @@ export const SITE_CONTENT = {
             {
                 title: "PODPORA",
                 items: [
-                    { label: "VOP", href: "/obchodni-podminky" },
-                    { label: "Ochrana soukromí", href: "/ochrana-osobnich-udaju" },
-                    { label: "Reklamace", href: "/reklamace" },
-                    { label: "Cookies", href: "/cookies" },
                     { label: "Doprava a platba", href: "/doprava-a-platba" },
-                    { label: "Opakované platby", href: "/podminky-opakovane-platby" }
+                    { label: "Reklamace a vrácení", href: "/reklamace" },
+                    { label: "Odstoupení od smlouvy", href: "/odstoupeni-od-smlouvy" },
+                    { label: "Opakované platby", href: "/podminky-opakovane-platby" },
+                    { label: "Cookies", href: "/cookies" }
                 ]
             }
         ],
@@ -263,17 +262,28 @@ export const SITE_CONTENT = {
         }
     },
 
+    configurator: {
+        badge: "Konfigurátor balení",
+        headline: "VYTVOŘTE SI SVOU ENERGII",
+        description: "Vyberte si velikost balení, příchuť a způsob doručení. Vše čerstvě připravené pro špičkový výkon.",
+        outOfStock: "VYPRODÁNO",
+        cta: "PŘIDAT DO KOŠÍKU",
+        total: "Celkem"
+    },
     bankInfo: {
-        accountName: "BoostUp Energy s.r.o.",
-        accountNumber: "123456789/0100",
-        iban: "CZ12345678901234567890",
-        bic: "KOMB CZ PP",
+        accountName: "BoostUp Supplements s.r.o.",
+        accountNumber: "6654376004",
+        bankCode: "5500",
+        bankName: "Raiffeisenbank",
+        qrMessage: "BoostUp",
+        iban: "CZ4755000000006654376004",
+        bic: "RZBCCZPP",
         currency: "Kč",
         address: {
-            street: "Technologická 123",
-            city: "616 00 Brno",
+            street: "Chaloupkova 3002/1a, Královo Pole",
+            city: "612 00 Brno",
             country: "Česká republika",
-            ic: "12345678"
+            ic: "24045560"
         }
     },
 
@@ -525,6 +535,7 @@ export const SITE_CONTENT = {
             content: "Obsah webu",
             pricing: "Ceny a Statistiky",
             promoCodes: "Slevové kódy",
+            insights: "Insights",
             profile: "Můj účet",
             help: "Nápověda"
         },
@@ -534,7 +545,7 @@ export const SITE_CONTENT = {
             salesStatus: "Stav e-shopu",
             salesActive: "✓ PRODEJ AKTIVNÍ",
             salesActiveDesc: "E-shop je nyní plně funkční pro všechny zákazníky.",
-            salesPaused: "⏸ POZASTAVENO",
+            salesPaused: "POZASTAVENO",
             salesPausedDesc: "Prodej byl dočasně pozastaven. Zákazníci nemohou zadávat nové objednávky.",
             updateError: "Chyba při aktualizaci",
             revenue: "Celkové tržby",
@@ -754,7 +765,7 @@ export const SITE_CONTENT = {
             labelsSequentialDesc: "Otevře každý štítek v novém okně",
             packetaLabel: "Štítek Packeta",
             viewDetail: "Detail",
-            notifEnabled: "Oznámení povolena! 🔔",
+            notifEnabled: "Oznámení povolena!",
             notifEnabledDesc: "Nyní budete upozorněni na každou novou zprávu od zákazníků přímo v prohlížeči.",
             bulkStatusTitle: "Hromadná změna stavu",
             bulkCancelTitle: "Hromadné storno",
@@ -838,8 +849,8 @@ export const SITE_CONTENT = {
         contentManager: {
             title: "CONTENT ENGINE",
             description: "Správa vizuálního a textového obsahu webu",
-            langCZ: "🇨🇿 ČEŠTINA",
-            langEN: "🇬🇧 ENGLISH",
+            langCZ: "ČEŠTINA",
+            langEN: "ENGLISH",
             preview: "Náhled",
             reset: "Resetovat",
             save: "Uložit změny",
@@ -857,7 +868,9 @@ export const SITE_CONTENT = {
                 contact: "Kontakt",
                 flavors: "Příchutě",
                 footer: "Patička",
-                settings: "Nastavení"
+                settings: "Nastavení",
+                payment: "Platba",
+                configurator: "Konfigurátor"
             },
             sections: {
                 hero: {

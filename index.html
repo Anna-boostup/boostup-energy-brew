@@ -6,11 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="preload" as="image" href="/bottle-silky.webp" imagesrcset="/bottle-silky-mobile.webp 600w, /bottle-silky.webp 1200w" imagesizes="(max-width: 600px) 100vw, 800px" fetchpriority="high" />
-  <link rel="preload" href="/fonts/poppins-bold.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="preload" href="/fonts/poppins-regular.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-  <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+  <link rel="preload" as="image" href="/boostup/boostup-hero-bottles-lime.jpeg" fetchpriority="high" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Sora:wght@400;500;600;700;800&display=swap" />
+  <link rel="preload" href="/fonts/poppins-v24-latin-700.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+  <link rel="preload" href="/fonts/poppins-v24-latin-ext-700.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+  <link rel="preload" href="/fonts/poppins-v24-latin-regular.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+  <link rel="preload" href="/fonts/poppins-v24-latin-ext-regular.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 
   <title>BoostUp - Přírodní energie a čisté soustředění | drinkboostup.cz</title>
   <link rel="canonical" href="https://www.drinkboostup.cz/" />
@@ -30,7 +33,7 @@
   <meta name="twitter:site" content="@BoostUp" />
   <meta name="twitter:image" content="https://www.drinkboostup.cz/hero-vse.jpg" />
 
-  <link rel="icon" type="image/png" href="/favicon.png?v=9" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-round.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9" />
   <link rel="manifest" href="/manifest.json" />
 
@@ -50,21 +53,12 @@
       --font-body: "Poppins", system-ui, sans-serif;
     }
     html, body {
-      background-color: hsl(var(--background));
-      color: hsl(var(--foreground));
-      font-family: var(--font-body);
+      background-color: #FFF9DC;
+      color: #1F3516;
+      font-family: "Sora", "Poppins", system-ui, sans-serif;
       margin: 0;
       padding: 0;
       overflow-x: hidden;
-    }
-    header {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      height: 72px;
-      background-color: hsla(47, 30%, 93%, 0.95);
-      backdrop-filter: blur(8px);
-      z-index: 50;
-      border-bottom: 1px solid hsla(99, 15%, 78%, 0.5);
     }
     section.pt-24 { padding-top: 6rem; }
     @keyframes fade-up {

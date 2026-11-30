@@ -8,19 +8,22 @@ import AxeBuilder from '@axe-core/playwright';
 
 const pathsToTest = [
   '/',
-  '/products',
-  '/checkout'
+  '/login',
+  '/checkout',
+  '/payment/success?orderNumber=BUP123456&amount=849&status=pending',
+  '/payment/error',
 ];
 
 test.describe('Accessibility Tests', () => {
   for (const path of pathsToTest) {
     test(`Accessibility validation on ${path}`, async ({ page }) => {
-      await page.goto(path);
-      await page.waitForLoadState('networkidle');
+      await page.goto(path, { waitUntil: 'load', timeout: 45000 });
+      await expect(page.locator('h1').first()).toBeVisible({ timeout: 20000 });
 
-      // Vyloučíme případné widgety třetích stran (např. chat, cookie lišty), které nemáme plně pod kontrolou
+      // WCAG 2.0 & 2.1 Level A / AA (kontrast, popisky formulářů, alt texty fotek, ARIA atributy)
       const accessibilityScanResults = await new AxeBuilder({ page })
-        .exclude('.cc-window') // Příklad vyloučení cookie lišty
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .exclude('.cc-window')
         .analyze();
 
       // Pokud axe-core najde nějaká porušení, test spadne a do logu se vypíše pole chyb

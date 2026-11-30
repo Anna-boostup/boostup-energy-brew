@@ -7,10 +7,10 @@ import { test, expect } from './fixtures';
 
 const pathsToTest = [
   '/',
-  '/products',
+  '/login',
   '/checkout',
-  '/blog',
-  '/contact'
+  '/obchodni-podminky',
+  '/doprava-a-platba'
 ];
 
 test.describe('Layout Overflow Tests', () => {

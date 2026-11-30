@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { TrendingUp, Users, MousePointer2, Target, ArrowUpRight, ArrowDownRight, Activity, Calendar, Zap, Loader2, Smartphone, Monitor, Shield, Globe, ShoppingBag } from "lucide-react";
+import { TrendingUp, Users, MousePointer2, Target, ArrowUpRight, ArrowDownRight, Activity, Calendar, Zap, Loader2, Smartphone, Monitor, Shield, Globe, ShoppingBag, Home, CreditCard, ShoppingCart, BookOpen, FileText, MailX, BarChart3, HelpCircle, User, Mail, Package, Factory, Tag, Pencil, MessageCircle, Lock, type LucideIcon } from "lucide-react";
 import { useInventory } from "@/context/InventoryContext";
 import { useContent } from "@/context/ContentContext";
 import { supabase } from "@/lib/supabase";
@@ -12,30 +12,30 @@ import { format, subDays, parseISO, isSameDay } from "date-fns";
 import { cs } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
 
-const getPageName = (path: string): { name: string; icon: string } => {
-    if (path === '/') return { name: 'Hlavní stránka', icon: '🏠' };
-    if (path === '/checkout') return { name: 'Pokladna', icon: '💳' };
-    if (path === '/cart') return { name: 'Košík', icon: '🛒' };
-    if (path === '/obchod' || path === '/shop') return { name: 'E-shop', icon: '🛍️' };
-    if (path === '/blog') return { name: 'Blog', icon: '📖' };
-    if (path.startsWith('/blog/')) return { name: 'Článek na blogu', icon: '📄' };
-    if (path.startsWith('/unsubscribe')) return { name: 'Odhlášení z newsletteru', icon: '📭' };
+const getPageName = (path: string): { name: string; icon: LucideIcon } => {
+    if (path === '/') return { name: 'Hlavní stránka', icon: Home };
+    if (path === '/checkout') return { name: 'Pokladna', icon: CreditCard };
+    if (path === '/cart') return { name: 'Košík', icon: ShoppingCart };
+    if (path === '/obchod' || path === '/shop') return { name: 'E-shop', icon: ShoppingBag };
+    if (path === '/blog') return { name: 'Blog', icon: BookOpen };
+    if (path.startsWith('/blog/')) return { name: 'Článek na blogu', icon: FileText };
+    if (path.startsWith('/unsubscribe')) return { name: 'Odhlášení z newsletteru', icon: MailX };
     
     // Admin routes
-    if (path.startsWith('/admin/insights')) return { name: 'Statistiky (Insights)', icon: '📊' };
-    if (path.startsWith('/admin/help')) return { name: 'Nápověda', icon: '❓' };
-    if (path.startsWith('/admin/profile')) return { name: 'Profil admina', icon: '👤' };
-    if (path.startsWith('/admin/emails')) return { name: 'E-mailové šablony', icon: '✉️' };
-    if (path.startsWith('/admin/inventory')) return { name: 'Sklad produktů', icon: '📦' };
-    if (path.startsWith('/admin/manufacture')) return { name: 'Sklad výroby', icon: '🏭' };
-    if (path.startsWith('/admin/orders')) return { name: 'Objednávky', icon: '🛒' };
-    if (path.startsWith('/admin/promo-codes')) return { name: 'Slevové kódy', icon: '🏷️' };
-    if (path.startsWith('/admin/users')) return { name: 'Uživatelé a role', icon: '👥' };
-    if (path.startsWith('/admin/blog')) return { name: 'Správa blogu', icon: '✍️' };
-    if (path.startsWith('/admin/messages')) return { name: 'Zprávy od zákazníků', icon: '💬' };
-    if (path.startsWith('/admin')) return { name: 'Administrace', icon: '🔒' };
+    if (path.startsWith('/admin/insights')) return { name: 'Statistiky (Insights)', icon: BarChart3 };
+    if (path.startsWith('/admin/help')) return { name: 'Nápověda', icon: HelpCircle };
+    if (path.startsWith('/admin/profile')) return { name: 'Profil admina', icon: User };
+    if (path.startsWith('/admin/emails')) return { name: 'E-mailové šablony', icon: Mail };
+    if (path.startsWith('/admin/inventory')) return { name: 'Sklad produktů', icon: Package };
+    if (path.startsWith('/admin/manufacture')) return { name: 'Sklad výroby', icon: Factory };
+    if (path.startsWith('/admin/orders')) return { name: 'Objednávky', icon: ShoppingCart };
+    if (path.startsWith('/admin/promo-codes')) return { name: 'Slevové kódy', icon: Tag };
+    if (path.startsWith('/admin/users')) return { name: 'Uživatelé a role', icon: Users };
+    if (path.startsWith('/admin/blog')) return { name: 'Správa blogu', icon: Pencil };
+    if (path.startsWith('/admin/messages')) return { name: 'Zprávy od zákazníků', icon: MessageCircle };
+    if (path.startsWith('/admin')) return { name: 'Administrace', icon: Lock };
     
-    return { name: path, icon: '🌐' };
+    return { name: path, icon: Globe };
 };
 
 const getDeviceInfo = (userAgent: string = ''): { device: 'mobile' | 'desktop'; browser: string; os: string } => {
@@ -186,11 +186,12 @@ const AdminInsights = () => {
             if (o.status === 'cancelled' || o.status === 'pending') return;
 
             // Customer Stats
-            if (o.customerEmail) {
-                const existing = customerMap.get(o.customerEmail) || { email: o.customerEmail, name: o.customerName || 'Neznámý', totalSpent: 0, orderCount: 0 };
+            const customerEmail = o.customer?.email;
+            if (customerEmail) {
+                const existing = customerMap.get(customerEmail) || { email: customerEmail, name: o.customer?.name || 'Neznámý', totalSpent: 0, orderCount: 0 };
                 existing.totalSpent += o.total || 0;
                 existing.orderCount += 1;
-                customerMap.set(o.customerEmail, existing);
+                customerMap.set(customerEmail, existing);
             }
 
             // Product Stats
@@ -493,7 +494,7 @@ const AdminInsights = () => {
                 <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 font-mono scrollbar-thin scrollbar-thumb-olive/20 scrollbar-track-transparent">
                     <AnimatePresence initial={false}>
                         {filteredEvents.map((event) => {
-                            const { name, icon } = getPageName(event.page_path || '');
+                            const { name, icon: PageIcon } = getPageName(event.page_path || '');
                             const { device, browser, os } = getDeviceInfo(event.metadata?.userAgent || '');
                             const referrer = getReferrerName(event.metadata?.referrer || '');
                             const isAdmin = event.page_path?.startsWith('/admin');
@@ -527,7 +528,7 @@ const AdminInsights = () => {
 
                                     {/* Page Info */}
                                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                                        <span className="text-base">{icon}</span>
+                                        <PageIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
                                         <div className="truncate">
                                             <span className="font-black text-olive-dark block sm:inline">
                                                 {name}

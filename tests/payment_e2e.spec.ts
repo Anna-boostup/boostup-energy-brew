@@ -32,13 +32,15 @@ test.describe('Payment Gateway — End-to-End Flow', () => {
     await addToCartBtn.waitFor({ state: 'visible', timeout: 60000 });
     await addToCartBtn.click();
 
-    // 3. Open cart drawer
+    // 3. Open cart drawer if not already auto-opened
+    const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
     await page.waitForTimeout(800);
-    const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
-    await cartBtn.click({ force: true });
+    if (!(await checkoutBtn.isVisible())) {
+      const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
+      await cartBtn.click({ force: true });
+    }
 
     // 4. Proceed to checkout
-    const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
     await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
     await checkoutBtn.click();
     await expect(page).toHaveURL(/.*checkout/, { timeout: 30000 });
@@ -68,6 +70,7 @@ test.describe('Payment Gateway — End-to-End Flow', () => {
     await cardPayment.click();
 
     // 8. Submit the order
+    await page.getByTestId('checkout-terms').click(); // souhlas s VOP (povinné)
     const submitBtn = page.getByTestId('checkout-submit-btn');
     await expect(submitBtn).toBeEnabled({ timeout: 10000 });
     await submitBtn.click();
@@ -96,11 +99,13 @@ test.describe('Payment Gateway — End-to-End Flow', () => {
     await addToCartBtn.waitFor({ state: 'visible', timeout: 60000 });
     await addToCartBtn.click();
 
-    // 3. Open cart drawer and go to checkout
-    await page.waitForTimeout(800);
-    const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
-    await cartBtn.click({ force: true });
+    // 3. Open cart drawer if not already auto-opened and go to checkout
     const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
+    await page.waitForTimeout(800);
+    if (!(await checkoutBtn.isVisible())) {
+      const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
+      await cartBtn.click({ force: true });
+    }
     await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
     await checkoutBtn.click();
     await expect(page).toHaveURL(/.*checkout/, { timeout: 30000 });
@@ -127,6 +132,7 @@ test.describe('Payment Gateway — End-to-End Flow', () => {
     await bankPayment.click();
 
     // 7. Submit
+    await page.getByTestId('checkout-terms').click(); // souhlas s VOP (povinné)
     const submitBtn = page.getByTestId('checkout-submit-btn');
     await expect(submitBtn).toBeEnabled({ timeout: 10000 });
     await submitBtn.click();
@@ -161,11 +167,13 @@ test.describe('Payment Gateway — Logged-in User', () => {
     await addToCartBtn.waitFor({ state: 'visible', timeout: 60000 });
     await addToCartBtn.click();
 
-    await page.waitForTimeout(800);
-    const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
-    await cartBtn.click({ force: true });
-
     const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
+    await page.waitForTimeout(800);
+    if (!(await checkoutBtn.isVisible())) {
+      const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
+      await cartBtn.click({ force: true });
+    }
+
     await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
     await checkoutBtn.click();
     await expect(page).toHaveURL(/.*checkout/, { timeout: 30000 });
@@ -205,6 +213,7 @@ test.describe('Payment Gateway — Logged-in User', () => {
     await cardPayment.waitFor({ state: 'visible', timeout: 10000 });
     await cardPayment.click();
 
+    await page.getByTestId('checkout-terms').click(); // souhlas s VOP (povinné)
     const submitBtn = page.getByTestId('checkout-submit-btn');
     await expect(submitBtn).toBeEnabled({ timeout: 10000 });
     await submitBtn.click();

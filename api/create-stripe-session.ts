@@ -1,5 +1,6 @@
 import { Stripe } from 'stripe';
-import { calculateSecureOrderTotal } from './secure-calculator.js';
+import { calculateSecureOrderTotal } from './_lib/secure-calculator.js';
+import { checkRateLimit } from './_rate-limit.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
     apiVersion: '2023-10-16', // Add a default API version to avoid warnings
@@ -32,9 +33,18 @@ export default async function handler(req: Request) {
         return new Response('Method Not Allowed', { status: 405, headers: corsHeaders });
     }
 
+    // --- RATE LIMITING ---
+    const { success: rateLimitSuccess } = await checkRateLimit(req, 'stripe-create');
+    if (!rateLimitSuccess) {
+        return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), { 
+            status: 429, 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } 
+        });
+    }
+
     try {
         const body = await req.json();
-        const { orderNumber, items, customerEmail, total, origin: bodyOrigin } = body;
+        const { orderNumber, items, customerEmail, total, origin: bodyOrigin, customer: customerDetails } = body;
 
         console.log(`[Stripe Checkout] Creating session for order ${orderNumber}`);
 
@@ -48,10 +58,14 @@ export default async function handler(req: Request) {
         // --- BEZPEČNÝ PŘEPOČET CENY ---
         let finalTotal = total || 0;
         let secureItems = items;
+        let sessionCurrency = 'czk';
+        let allowedCountry = 'CZ';
         try {
             const secureData = await calculateSecureOrderTotal(orderNumber, items);
             finalTotal = secureData.finalTotal;
             secureItems = secureData.secureItems;
+            sessionCurrency = secureData.currency;
+            allowedCountry = secureData.country;
         } catch (err: any) {
              console.error('[Stripe Secure Calc Error]', err);
              return new Response(JSON.stringify({ error: 'Failed to validate order pricing' }), {
@@ -66,19 +80,19 @@ export default async function handler(req: Request) {
             || req.headers.get('referer')?.replace(/\/[^/]*$/, '')
             || 'https://drinkboostup.cz';
 
+        // Obsahuje objednávka předplatné? (potřebujeme to už před test-mode bypassem)
+        const isSubscription = secureItems.some((item: any) => item.subscriptionInterval);
+
         // TEST MODE BYPASS
         if (process.env.IS_TEST_MODE === 'true') {
             console.log(`[Stripe] TEST MODE ACTIVE. Bypassing gateway for order ${orderNumber}`);
             return new Response(JSON.stringify({ 
-                url: `${origin}/payment/success?session_id=TEST_SESSION_${orderNumber}&orderNumber=${orderNumber}&amount=${total}&status=paid_test`
+                url: `${origin}/payment/success?session_id=TEST_SESSION_${orderNumber}&orderNumber=${orderNumber}&amount=${total}&status=paid_test${isSubscription ? '&sub=1' : ''}`
             }), {
                 status: 200,
                 headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             });
         }
-        
-        // Check if there is a subscription item
-        const isSubscription = secureItems.some((item: any) => item.subscriptionInterval);
         
         // Map items to Stripe line_items
         const lineItems = secureItems.map((item: any) => {
@@ -86,7 +100,7 @@ export default async function handler(req: Request) {
             
             return {
                 price_data: {
-                    currency: 'czk',
+                    currency: sessionCurrency,
                     product_data: {
                         name: item.name + (isRecurring ? ` (Předplatné ${item.subscriptionInterval === 'monthly' ? 'měsíční' : 'dvouměsíční'})` : ''),
                         description: item.mixConfiguration ? 'Vlastní mix příchutí' : undefined,
@@ -101,33 +115,74 @@ export default async function handler(req: Request) {
             };
         });
 
-        // Add shipping for one-time payments if needed
-        // Note: For pure subscriptions, Stripe handles shipping differently if it's recurring.
-        // For simplicity, we add it as a one-time line item in the first invoice.
+        // Doprava. U předplatného ji účtujeme OPAKOVANĚ (stejný interval jako
+        // předplatné), aby se počítala ke každé platbě — ne jen k první.
         const itemsTotal = secureItems.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0);
         if (finalTotal > itemsTotal) {
+            const subItem = secureItems.find((i: any) => i.subscriptionInterval);
+            const subIntervalCount = subItem?.subscriptionInterval === 'monthly' ? 1 : 2;
             lineItems.push({
                 price_data: {
-                    currency: 'czk',
+                    currency: sessionCurrency,
                     product_data: {
                         name: 'Doprava',
                     },
                     unit_amount: Math.round((finalTotal - itemsTotal) * 100),
+                    recurring: isSubscription ? {
+                        interval: 'month',
+                        interval_count: subIntervalCount,
+                    } : undefined,
                 },
                 quantity: 1,
             });
+        }
+
+        // Předvyplnění Stripe Checkoutu jménem a adresou z našeho formuláře (přes Customer objekt)
+        let stripeCustomerId: string | undefined;
+        if (customerEmail) {
+            try {
+                const addr = customerDetails?.address ? {
+                    line1: customerDetails.address.line1 || undefined,
+                    city: customerDetails.address.city || undefined,
+                    postal_code: customerDetails.address.postal_code || undefined,
+                    country: customerDetails.address.country || allowedCountry,
+                } : undefined;
+                const custPayload: any = {
+                    email: customerEmail,
+                    name: customerDetails?.name || undefined,
+                    phone: customerDetails?.phone || undefined,
+                    address: addr,
+                    shipping: (customerDetails?.name && addr?.line1) ? {
+                        name: customerDetails.name,
+                        phone: customerDetails?.phone || undefined,
+                        address: addr,
+                    } : undefined,
+                };
+                const existing = await stripe.customers.list({ email: customerEmail, limit: 1 });
+                if (existing.data.length > 0) {
+                    stripeCustomerId = existing.data[0].id;
+                    await stripe.customers.update(stripeCustomerId, custPayload);
+                } else {
+                    const created = await stripe.customers.create(custPayload);
+                    stripeCustomerId = created.id;
+                }
+            } catch (e: any) {
+                console.error('[Stripe] customer prefill failed:', e?.message || e);
+            }
         }
 
         const session = await stripe.checkout.sessions.create({
             // Removed hardcoded card restriction to allow Apple/Google Pay via Dashboard settings
             billing_address_collection: 'required',
             shipping_address_collection: {
-                allowed_countries: ['CZ', 'SK'],
+                allowed_countries: [allowedCountry] as any,
             },
-            customer_email: customerEmail,
+            ...(stripeCustomerId
+                ? { customer: stripeCustomerId, customer_update: { name: 'auto', address: 'auto', shipping: 'auto' } }
+                : { customer_email: customerEmail }),
             line_items: lineItems,
             mode: isSubscription ? 'subscription' : 'payment',
-            success_url: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}&orderNumber=${orderNumber}&amount=${finalTotal}`,
+            success_url: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}&orderNumber=${orderNumber}&amount=${finalTotal}${isSubscription ? '&sub=1' : ''}`,
             cancel_url: `${origin}/checkout`,
             metadata: {
                 orderId: orderNumber,

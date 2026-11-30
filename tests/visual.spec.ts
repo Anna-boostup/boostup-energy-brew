@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 // Které stránky chceme vizuálně hlídat
 const PAGES_TO_TEST = [
   { name: 'homepage', path: '/' },
-  { name: 'obchod', path: '/obchod' },
+  { name: 'login', path: '/login' },
   { name: 'checkout', path: '/checkout' },
   { name: 'legal-obchodni-podminky', path: '/obchodni-podminky' },
 ];

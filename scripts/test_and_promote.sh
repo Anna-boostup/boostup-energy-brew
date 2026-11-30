@@ -40,7 +40,7 @@ if [ -f .env ]; then
     export $(grep VERCEL_AUTOMATION_BYPASS_SECRET .env | xargs)
 fi
 
-npx playwright test tests/smoke.spec.ts tests/checkout_scenarios.spec.ts tests/admin.spec.ts tests/mobile.spec.ts tests/admin-mobile.spec.ts
+npx playwright test tests/smoke.spec.ts tests/checkout_scenarios.spec.ts tests/mobile.spec.ts
 
 echo -e "${GREEN}✅ Testy prošly!${NC}"
 

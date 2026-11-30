@@ -14,14 +14,14 @@ async function prefillCart(page: any) {
   await page.evaluate(() => {
     const testCart = [
       {
-        id: 'test-lemon-12',
-        name: 'BoostUp Lemon 12-pack',
-        price: 990,
+        id: 'ginger-12',
+        name: 'BoostUp 12x Pack (Ginger Twist)',
+        price: 849,
         quantity: 1,
-        flavor: 'Lemon',
+        flavor: 'ginger',
         pack: 12,
         flavorMode: 'single',
-        image: '/bottle-lemon.webp',
+        image: '/boostup/bottle-ginger-v2.webp',
       },
     ];
     localStorage.setItem('boostup_cart', JSON.stringify(testCart));
@@ -32,8 +32,17 @@ test.describe('Validace formuláře – Checkout', () => {
   test.beforeEach(async ({ page }) => {
     await prefillCart(page);
     await page.goto('/checkout');
-    // Počkáme na zobrazení formuláře (nadpis sekce "Doprava a kontakt")
+    // Počkáme na zobrazení formuláře
     await expect(page.locator('h1')).toBeVisible({ timeout: 20_000 });
+    // Souhlas s VOP aktivuje tlačítko odeslání, abychom mohli otestovat validaci polí
+    await page.getByTestId('checkout-terms').click();
+  });
+
+  test('Bez souhlasu s VOP je tlačítko odeslání neaktivní', async ({ page }) => {
+    const submitBtn = page.getByTestId('checkout-submit-btn');
+    await expect(submitBtn).toBeEnabled();
+    await page.getByTestId('checkout-terms').click();
+    await expect(submitBtn).toBeDisabled();
   });
 
   test('Odeslání prázdného formuláře zobrazí chybový toast', async ({ page }) => {
@@ -42,9 +51,8 @@ test.describe('Validace formuláře – Checkout', () => {
     await expect(submitBtn).toBeVisible();
     await submitBtn.click();
 
-    // Toast s chybou musí být zobrazen
-    const toast = page.locator('[role="region"]').filter({ hasText: /Chybějící|chyby/i })
-      .or(page.locator('.toast, [data-state="open"]').filter({ hasText: /Chybějící|chyby/i }));
+    // Toast s chybou musí být zobrazen (cílíme přímo na viditelnou položku toastu, ne na 0px Radix region wrapper)
+    const toast = page.locator('[role="region"] [data-state="open"], [data-sonner-toast], .toast').filter({ hasText: /Chybějící|chyby/i });
 
     await expect(toast.first()).toBeVisible({ timeout: 8_000 });
   });
@@ -155,8 +163,7 @@ test.describe('Validace formuláře – Checkout', () => {
     await submitBtn.click();
 
     // Toast musí stále zobrazit chybu (platba není vybrána)
-    const toast = page.locator('[role="region"]').filter({ hasText: /Chybějící|chyby/i })
-      .or(page.locator('.toast, [data-state="open"]').filter({ hasText: /Chybějící|chyby/i }));
+    const toast = page.locator('[role="region"] [data-state="open"], [data-sonner-toast], .toast').filter({ hasText: /Chybějící|chyby/i });
     await expect(toast.first()).toBeVisible({ timeout: 8_000 });
   });
 });

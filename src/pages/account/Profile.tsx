@@ -120,7 +120,7 @@ const Profile = () => {
             });
         } else {
             toast({
-                title: "Vše uloženo! ⚡",
+                title: "Změny uloženy",
                 description: "Váš profil byl úspěšně aktualizován.",
             });
         }

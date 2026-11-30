@@ -101,7 +101,7 @@ export default function CompanyProfile() {
             });
         } else {
             toast({
-                title: "Vše uloženo! ⚡",
+                title: "Změny uloženy",
                 description: "Váš firemní profil byl aktualizován.",
             });
         }

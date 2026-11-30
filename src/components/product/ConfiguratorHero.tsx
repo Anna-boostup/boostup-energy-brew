@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import fallingBottles from "@/assets/falling-bottles-column.png";
+import fallingBottles from "@/assets/falling-bottles-column.webp";
 
 interface ConfiguratorHeroProps {
   className?: string;
@@ -26,6 +26,8 @@ const ConfiguratorHero = ({ className }: ConfiguratorHeroProps) => {
           <img
             src={fallingBottles}
             alt="BoostUp Premium Falling Bottles"
+            width="800"
+            height="2400"
             className="w-full h-auto select-none pointer-events-none object-contain"
             loading="lazy"
             decoding="async"

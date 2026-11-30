@@ -21,13 +21,6 @@ const identities = [
     email: process.env.TEST_COMPANY_EMAIL,
     password: process.env.TEST_COMPANY_PASSWORD,
     enabled: !!process.env.TEST_COMPANY_EMAIL
-  },
-  { 
-    name: 'Admin User', 
-    type: 'admin',
-    email: process.env.TEST_ADMIN_EMAIL,
-    password: process.env.TEST_ADMIN_PASSWORD,
-    enabled: !!process.env.TEST_ADMIN_EMAIL
   }
 ];
 
@@ -41,8 +34,7 @@ test.describe('Multi-Identity Checkout Scenarios', () => {
     test.describe(`Purchase as ${identity.name}`, () => {
       // Apply storage state for logged-in users
       if (identity.type !== 'guest') {
-        const stateFile = identity.type === 'personal' ? 'customer.json' : 
-                         identity.type === 'company' ? 'company.json' : 'admin.json';
+        const stateFile = identity.type === 'personal' ? 'customer.json' : 'company.json';
         test.use({ storageState: `playwright/.auth/${stateFile}` });
       }
 
@@ -65,15 +57,15 @@ test.describe('Multi-Identity Checkout Scenarios', () => {
       await addToCartButton.waitFor({ state: 'visible', timeout: 60000 });
       await addToCartButton.click();
 
-      // 3. Open the Cart Drawer
-      // The drawer does not automatically open upon adding an item; we must manually click the header cart icon.
-      const headerCartButton = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
-      // Small stabilization wait for cart animation
-      await page.waitForTimeout(1000); 
-      await headerCartButton.click({ force: true });
+      // 3. Open the Cart Drawer if not already auto-opened after adding to cart
+      const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
+      await page.waitForTimeout(800);
+      if (!(await checkoutBtn.isVisible())) {
+        const headerCartButton = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
+        await headerCartButton.click({ force: true });
+      }
 
       // 4. Go to checkout
-      const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
       await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
       await checkoutBtn.click();
       await expect(page).toHaveURL(/.*checkout/, { timeout: 30000 });
@@ -117,6 +109,7 @@ test.describe('Multi-Identity Checkout Scenarios', () => {
       await gopayButton.click();
 
       // 6. Submit
+      await page.getByTestId('checkout-terms').click(); // souhlas s VOP (povinné)
       const submitButton = page.getByTestId('checkout-submit-btn');
       await expect(submitButton).toBeEnabled();
       

@@ -5,9 +5,9 @@ export interface EmailTemplateDefault {
 
 export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
     confirm_signup: {
-        subject: 'Potvrď svůj e-mail | BoostUp ⚡',
+        subject: 'Potvrď svůj e-mail | BoostUp',
         content_html: `
-<h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Vítej v týmu! 🚀 Prověříme se?</h2>
+<h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Vítej v týmu! Prověříme se?</h2>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Děkujeme za registraci na BoostUp Energy. Pro aktivaci tvého účtu prosím klikni na tlačítko níže.</p>
 <div style="margin:32px 0;text-align:center">
     <a href="{{confirmationLink}}" style="background:#3a572c;color:white;padding:16px 32px;border-radius:12px;text-decoration:none;font-weight:bold;display:inline-block;font-size:16px">Potvrdit e-mail</a>
@@ -15,8 +15,22 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
 <p style="margin:32px 0 0 0;font-size:13px;color:#4b5563">Pokud jsi se neregistroval, můžeš tento e-mail bezpečně ignorovat.</p>
         `
     },
+    withdrawal_confirmation_customer: {
+        subject: 'Přijali jsme Vaše odstoupení od smlouvy',
+        content_html: `
+<h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Odstoupení od smlouvy přijato</h2>
+<p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Dobrý den,</p>
+<p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">potvrzujeme, že jsme v pořádku přijali Vaše oznámení o odstoupení od kupní smlouvy pro objednávku č. <strong>{{orderId}}</strong>.</p>
+<p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Zboží prosím pečlivě zabalte a odešlete na naši adresu:</p>
+<div style="background:#f9fafb;padding:16px;border-radius:12px;margin:24px 0;border:1px solid #f3f4f6;">
+    <p style="margin:0;font-size:16px;color:#4b5563"><strong>BOOSTUP SUPPLEMENTS S.R.O.</strong><br/>Chaloupkova 3002/1a<br/>Královo Pole, 612 00 Brno</p>
+</div>
+<p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Jakmile zásilku převezmeme a zkontrolujeme, budeme Vás informovat a peníze Vám zašleme zpět na uvedený účet.</p>
+<p style="margin:0 0 0 0;font-size:16px;color:#4b5563">Děkujeme za spolupráci,<br/>Tým BoostUp</p>
+        `
+    },
     reset_password: {
-        subject: 'Obnova hesla | BoostUp ⚡',
+        subject: 'Obnova hesla | BoostUp',
         content_html: `
 <h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Zapomenuté heslo?</h2>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">To se stane každému. Klikni na tlačítko níže a nastav si nové heslo ke svému účtu.</p>
@@ -27,7 +41,7 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
         `
     },
     magic_link: {
-        subject: 'Přihlášení do BoostUp ⚡',
+        subject: 'Přihlášení do BoostUp',
         content_html: `
 <h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Tvůj odkaz pro přihlášení</h2>
 <p style="margin:0 0 32px 0;font-size:16px;color:#4b5563">Kliknutím na tlačítko níže budeš okamžitě přihlášen ke svému účtu.</p>
@@ -38,7 +52,7 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
         `
     },
     registration: {
-        subject: 'Vítej v týmu BoostUp! 🚀',
+        subject: 'Vítej v týmu BoostUp!',
         content_html: `
 <h1 style="color:#3a572c;margin:0 0 16px 0;font-size:28px;font-weight:bold">Ahoj {{customerName}}!</h1>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Jsme nadšení, že ses přidal k BoostUp. Tvůj účet byl úspěšně vytvořen a teď už ti nic nebrání v cestě za maximálním výkonem.</p>
@@ -49,7 +63,7 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
         `
     },
     order_confirmation: {
-        subject: '✅ Potvrzení objednávky {{orderNumber}} | BoostUp',
+        subject: 'Potvrzení objednávky {{orderNumber}} | BoostUp',
         content_html: `
 <h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Díky za tvoji objednávku!</h2>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Ahoj {{customerName}}, tvoje objednávka <strong>{{orderNumber}}</strong> byla úspěšně přijata. Už na ní začínáme pracovat.</p>
@@ -60,13 +74,16 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
         <td style="padding:20px 0 0 0;text-align:right;font-size:22px;font-weight:bold;color:#3a572c">{{total}} Kč</td>
     </tr>
 </table>
-<p style="margin:0;font-size:14px;color:#4b5563">Hned jak zásilku předáme dopravci, pošleme ti e-mail se sledovacím číslem.</p>
+<p style="margin:0 0 24px 0;font-size:14px;color:#4b5563">Hned jak zásilku předáme dopravci, pošleme ti e-mail se sledovacím číslem.</p>
+<div style="margin:32px 0 0 0;padding-top:24px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;text-align:center;line-height:1.5">
+    Součástí tohoto potvrzení jsou i naše <a href="https://www.drinkboostup.cz/obchodni-podminky" style="color:#3a572c;text-decoration:underline">Obchodní podmínky</a> a <a href="https://www.drinkboostup.cz/odstoupeni-od-smlouvy" style="color:#3a572c;text-decoration:underline">Formulář pro odstoupení od smlouvy</a>.
+</div>
         `
     },
     shipping: {
-        subject: '🚚 Tvoje zásilka {{orderNumber}} je na cestě! | BoostUp',
+        subject: 'Tvoje zásilka {{orderNumber}} je na cestě! | BoostUp',
         content_html: `
-<h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Tvůj BoostUp je na cestě! 🚀</h2>
+<h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Tvůj BoostUp je na cestě!</h2>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Tvůj balíček k objednávce <strong>{{orderNumber}}</strong> jsme právě předali Zásilkovně.</p>
 <div style="background:#f9fafb;padding:32px;border-radius:24px;margin:24px 0;border:1px solid #f3f4f6;text-align:center">
     <p style="margin:0 0 8px 0;font-size:12px;color:#4b5563;text-transform:uppercase;font-weight:bold;letter-spacing:1px">Sledovací číslo</p>
@@ -78,16 +95,16 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
     contact_auto_reply: {
         subject: 'Díky za tvou zprávu! | BoostUp',
         content_html: `
-<h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Zpráva přijata ⚡</h2>
+<h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Zpráva přijata</h2>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Ahoj, tvoje zpráva dorazila k nám do BoostUpu. Ozveme se ti co nejdříve, obvykle to netrvá déle než pár hodin.</p>
 <div style="background:#f9fafb;padding:24px;border-radius:16px;margin:24px 0;border:1px solid #f3f4f6;font-style:italic;color:#4b5563;text-align:left">
     "{{message}}"
 </div>
-<p style="margin:0;font-size:14px;color:#4b5563">Zatím můžeš mrknout na naše novinky na <a href="https://instagram.com/drinkboostup" style="color:#3a572c;font-weight:600;text-decoration:none">Instagramu</a>.</p>
+<p style="margin:0;font-size:14px;color:#4b5563">Zatím můžeš mrknout na naše novinky na <a href="https://www.instagram.com/drink_boost_up/" style="color:#3a572c;font-weight:600;text-decoration:none">Instagramu</a>.</p>
         `
     },
     newsletter_signup: {
-        subject: 'Nový odběratel newsletteru! 📧',
+        subject: 'Nový odběratel newsletteru!',
         content_html: `
 <h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Nový zájemce o BoostUp</h2>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Máme nového odběratele v newsletteru.</p>
@@ -98,9 +115,9 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
         `
     },
     newsletter_welcome: {
-        subject: 'Vítej ve světě BoostUp! ⚡',
+        subject: 'Vítej ve světě BoostUp!',
         content_html: `
-<h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Vítej v komunitě BoostUp! ⚡</h2>
+<h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Vítej v komunitě BoostUp!</h2>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Ahoj,</p>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">děkujeme za přihlášení k odběru našeho newsletteru. Odteď ti neunikne žádná novinka, speciální akce ani tipy pro tvůj maximální výkon a soustředění.</p>
 <p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Jako poděkování pro tebe máme slevu 10 % na tvůj první nákup! V košíku stačí zadat kód:</p>
@@ -111,11 +128,11 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
 <div style="margin:32px 0;text-align:center">
     <a href="{{BASE_URL}}" style="background:#3a572c;color:white;padding:16px 32px;border-radius:12px;text-decoration:none;font-weight:bold;display:inline-block;font-size:16px">Vyzkoušet BoostUp</a>
 </div>
-<p style="margin:0;font-size:14px;color:#4b5563">Sleduj nás také na <a href="https://instagram.com/drinkboostup" style="color:#3a572c;font-weight:600;text-decoration:none">Instagramu</a>, kde sdílíme novinky a střípky ze zákulisí.</p>
+<p style="margin:0;font-size:14px;color:#4b5563">Sleduj nás také na <a href="https://www.instagram.com/drink_boost_up/" style="color:#3a572c;font-weight:600;text-decoration:none">Instagramu</a>, kde sdílíme novinky a střípky ze zákulisí.</p>
         `
     },
     contact_inquiry: {
-        subject: 'Nová zpráva z kontaktního formuláře 📩',
+        subject: 'Nová zpráva z kontaktního formuláře',
         content_html: `
 <h2 style="color:#3a572c;margin:0 0 16px 0;font-size:24px;font-weight:bold">Nová zpráva od zákazníka</h2>
 <div style="background:#f9fafb;padding:24px;border-radius:16px;margin:24px 0;border:1px solid #f3f4f6;text-align:left">

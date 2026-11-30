@@ -44,7 +44,9 @@ export default defineConfig({
   projects: [
     // Setup projects for authentication
     {
-      name: 'setup-admin',
+      // Privilegovaná session slouží pouze k doskladnění testovacích SKU a
+      // backendovému ověření plateb. Admin UI je v samostatném CRM a zde se netestuje.
+      name: 'setup-test-inventory',
       testMatch: 'tests/admin.setup.ts',
     },
     {
@@ -56,28 +58,6 @@ export default defineConfig({
       testMatch: 'tests/company.setup.ts',
     },
     
-    // Admin Desktop
-    {
-      name: 'admin-desktop',
-      testMatch: ['tests/admin.spec.ts', 'tests/capture_admin_screenshots.spec.ts', 'tests/debug-email.spec.ts'],
-      use: { 
-        ...devices['Desktop Chrome'],
-        storageState: 'playwright/.auth/admin.json',
-      },
-      dependencies: ['setup-admin'],
-    },
-
-    // Admin Mobile
-    {
-      name: 'admin-mobile',
-      testMatch: 'tests/admin-mobile.spec.ts',
-      use: { 
-        ...devices['Pixel 5'],
-        storageState: 'playwright/.auth/admin.json',
-      },
-      dependencies: ['setup-admin'],
-    },
-
     // Checkout Scenarios (Guest or Logged in depending on test logic)
     {
       name: 'checkout',
@@ -85,7 +65,7 @@ export default defineConfig({
       use: { 
         ...devices['Desktop Chrome'],
       },
-      dependencies: ['setup-admin', 'setup-customer', 'setup-company'],
+      dependencies: ['setup-test-inventory', 'setup-customer', 'setup-company'],
     },
 
     // Payment E2E — runs on Preview only (IS_TEST_MODE=true bypasses real gateway)
@@ -95,7 +75,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
       },
-      dependencies: ['setup-customer'],
+      dependencies: ['setup-test-inventory', 'setup-customer'],
     },
 
     // Full Stripe E2E — goes through real Stripe hosted checkout page
@@ -108,7 +88,20 @@ export default defineConfig({
         // Allow navigation to stripe.com
         bypassCSP: true,
       },
-      dependencies: ['setup-admin'],
+      dependencies: ['setup-test-inventory'],
+    },
+
+    // Full Subscription E2E — reálný Stripe hosted checkout + webhook + zrušení
+    // Requires: SUBSCRIPTION_FULL_E2E=true, IS_TEST_MODE=false
+    {
+      name: 'subscription-full-e2e',
+      testMatch: 'tests/subscription_full_e2e.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Allow navigation to stripe.com
+        bypassCSP: true,
+      },
+      dependencies: ['setup-test-inventory'],
     },
 
     // Full GoPay E2E — goes through real GoPay Sandbox hosted checkout page
@@ -121,14 +114,34 @@ export default defineConfig({
         // Allow navigation to gopay.com/gopay.cz
         bypassCSP: true,
       },
-      dependencies: ['setup-admin'],
+      dependencies: ['setup-test-inventory'],
+    },
+
+    // Subscription management E2E — mockovaný backend, běží na preview se zákaznickým loginem
+    {
+      name: 'subscription-e2e',
+      testMatch: 'tests/subscription_e2e.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/customer.json',
+      },
+      dependencies: ['setup-customer'],
     },
 
     // Guest / General Smoke Tests
     {
       name: 'smoke-desktop',
-      testMatch: 'tests/smoke.spec.ts',
+      testMatch: ['tests/smoke.spec.ts', 'tests/form_validation.spec.ts', 'tests/withdrawal_form.spec.ts'],
       use: { 
+        ...devices['Desktop Chrome'],
+      },
+    },
+
+    // Multi-viewport Responsive Design (Phones 320..430, Tablets 768..1024, Desktops 1280..1920)
+    {
+      name: 'responsive',
+      testMatch: 'tests/responsive.spec.ts',
+      use: {
         ...devices['Desktop Chrome'],
       },
     },
@@ -164,6 +177,24 @@ export default defineConfig({
       name: 'layout-and-a11y',
       testMatch: ['tests/layout.spec.ts', 'tests/a11y.spec.ts'],
       use: { 
+        ...devices['Desktop Chrome'],
+      },
+    },
+
+    // Vykreslení textů na mobilu (přetečení, oříznutí, špatné písmo / chybějící česká diakritika)
+    {
+      name: 'text-mobile',
+      testMatch: 'tests/mobile-text.spec.ts',
+      use: {
+        ...devices['Pixel 5'],
+      },
+    },
+
+    // Kontrola fotek, grafických podkladů a české diakritiky ve webfontech i DOMu (Preview Quality Gate)
+    {
+      name: 'media-and-diacritics',
+      testMatch: 'tests/media-and-diacritics.spec.ts',
+      use: {
         ...devices['Desktop Chrome'],
       },
     },

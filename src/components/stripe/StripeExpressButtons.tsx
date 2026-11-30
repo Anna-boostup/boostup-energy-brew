@@ -10,12 +10,14 @@ import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Zap } from 'lucide-react';
 import { useContent } from '@/context/ContentContext';
+import { useShippingCountries } from '@/hooks/useShippingCountries';
+import { findCountry, getShippingCost, bottlesInCart, DEFAULT_SHIPPING_COUNTRIES } from '@/config/shipping';
 
 const StripeExpressButtons = () => {
   const stripe = useStripe();
   const elements = useElements();
   const { cart, cartTotal, appliedPromoCode, clearCart } = useCart();
-  const { addOrder, decrementStock } = useInventory();
+  const { addOrder, decrementStock, products } = useInventory();
   const { content } = useContent();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -24,9 +26,12 @@ const StripeExpressButtons = () => {
   const [canMakePayment, setCanMakePayment] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Logic: Free shipping if total >= 1500 or contains 21-pack
-  const isFreeShipping = cartTotal >= 1500 || cart.some(item => item.pack === 21);
-  const shippingCost = isFreeShipping ? 0 : 79;
+  // Sazba kurýra + práh dopravy zdarma se berou z admin konfigurace (země CZ; express je CZK-only)
+  const { countries } = useShippingCountries();
+  const czCountry = findCountry(countries, 'CZ') || findCountry(DEFAULT_SHIPPING_COUNTRIES, 'CZ')!;
+  const freeByRule = cart.some(item => item.pack === 21);
+  const totalBottles = bottlesInCart(cart);
+  const shippingCost = getShippingCost(czCountry, 'courier', totalBottles, cartTotal, freeByRule);
   const finalTotalAmount = cartTotal + shippingCost;
 
   useEffect(() => {
@@ -104,6 +109,8 @@ const StripeExpressButtons = () => {
             deliveryMethod: 'courier',
             paymentMethod: 'stripe_express',
             billingSameAsDelivery: true,
+            country: 'CZ',
+            currency: 'CZK',
           },
           items: cart.map(item => ({
             sku: item.flavorMode === 'mix' ? `mix-${item.pack}` : `${item.flavor}-${item.pack}`,
@@ -118,18 +125,19 @@ const StripeExpressButtons = () => {
         };
 
         // 1. Stock update (synchronized with CheckoutPage)
+        const knownFlavors = ['ginger', 'apple', 'currant', 'berry', 'lemon', 'red', 'silky'];
         for (const item of cart) {
            if (item.flavorMode === 'mix' && item.mixConfiguration) {
-              const { lemon, red, silky } = item.mixConfiguration;
-              if (lemon) await decrementStock('lemon', lemon * item.quantity);
-              if (red) await decrementStock('red', red * item.quantity);
-              if (silky) await decrementStock('silky', silky * item.quantity);
+              for (const [key, count] of Object.entries(item.mixConfiguration)) {
+                 const n = Number(count) || 0;
+                 if (n > 0 && products.some(p => p.sku === key)) {
+                    await decrementStock(key, n * item.quantity);
+                 }
+              }
            } else if (item.flavor && item.pack) {
               const flavorLower = item.flavor.toLowerCase();
-              const flavorBase = flavorLower.includes('lemon') ? 'lemon'
-                : flavorLower.includes('red') ? 'red'
-                : flavorLower.includes('silky') ? 'silky' : null;
-              if (flavorBase) {
+              const flavorBase = knownFlavors.find(k => flavorLower.includes(k)) || null;
+              if (flavorBase && products.some(p => p.sku === flavorBase)) {
                  await decrementStock(flavorBase, item.pack * item.quantity);
               }
            }

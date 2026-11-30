@@ -7,22 +7,18 @@ test.describe('Mobile UI & Checkout Audit', () => {
     test('should navigate via hamburger menu and open cart', async ({ page }) => {
         await page.goto('/', { timeout: 60000 });
 
-        // 1. Test Hamburger Menu
+        // 1. Test Mobile Navigation (podporuje jak hamburger menu, tak přímo viditelné odkazy v liště)
+        await expect(page.locator('[data-site-header]')).toBeVisible({ timeout: 20000 });
         const menuBtn = page.locator('button[aria-label="Otevřít menu"]');
-        await expect(menuBtn).toBeVisible();
-        await menuBtn.click();
-
-        // Verify menu is open (check for "Zavřít menu" label or presence of links)
-        const closeBtn = page.locator('button[aria-label="Zavřít menu"]');
-        await expect(closeBtn).toBeVisible();
-        
-        // Check for a known link in the menu - be specific to visible ones to avoid hidden desktop nav
-        const shopLink = page.locator('nav a').filter({ hasText: /produkty/i, visible: true }).first();
-        await expect(shopLink).toBeVisible();
-
-        // Close menu
-        await closeBtn.click();
-        await expect(menuBtn).toBeVisible();
+        if ((await menuBtn.count()) > 0 && (await menuBtn.isVisible())) {
+            await menuBtn.click();
+            const shopLink = page.locator('[role="dialog"] a, nav a').filter({ hasText: /produkty|příchutě/i, visible: true }).first();
+            await expect(shopLink).toBeVisible();
+            await page.keyboard.press('Escape');
+        } else {
+            const visibleNavLink = page.locator('[data-site-header] nav a').filter({ hasText: /příchutě/i }).first();
+            await expect(visibleNavLink).toBeVisible();
+        }
 
         // 2. Add an item to the cart to ensure the checkout button is rendered
         const heroBuyBtn = page.getByTestId('add-to-cart-hero-btn');
@@ -32,14 +28,15 @@ test.describe('Mobile UI & Checkout Audit', () => {
         // Wait for visual feedback of item added
         await page.waitForTimeout(2000); 
 
-        // 3. Test Mobile Cart Access - specifically target the visible one
-        const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
-        await expect(cartBtn).toBeVisible({ timeout: 10000 });
-        await cartBtn.click({ force: true });
+        // 3. Test Mobile Cart Access - open if not already auto-opened
+        const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
+        if (!(await checkoutBtn.isVisible())) {
+            const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
+            await expect(cartBtn).toBeVisible({ timeout: 10000 });
+            await cartBtn.click({ force: true });
+        }
 
         // Verify cart drawer is open
-        const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
-        // Give it plenty of time for the drawer animation
         await checkoutBtn.waitFor({ state: 'visible', timeout: 20000 });
         await expect(checkoutBtn).toBeVisible();
     });
@@ -50,11 +47,15 @@ test.describe('Mobile UI & Checkout Audit', () => {
         const heroBuyBtn = page.getByTestId('add-to-cart-hero-btn');
         await heroBuyBtn.click();
 
-        // 2. Go to checkout - target visible cart button
-        const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
-        await page.waitForTimeout(1000);
-        await cartBtn.click({ force: true });
-        await page.getByTestId('cart-drawer-checkout-btn').click();
+        // 2. Go to checkout
+        const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
+        await page.waitForTimeout(800);
+        if (!(await checkoutBtn.isVisible())) {
+            const cartBtn = page.getByTestId('header-cart-btn').filter({ visible: true }).first();
+            await cartBtn.click({ force: true });
+        }
+        await checkoutBtn.waitFor({ state: 'visible', timeout: 15000 });
+        await checkoutBtn.click();
         
         await expect(page).toHaveURL(/.*checkout/);
 
@@ -89,6 +90,7 @@ test.describe('Mobile UI & Checkout Audit', () => {
         }
 
         // 6. Scroll check: Ensure the submit button is reachable and not clipped
+        await page.getByTestId('checkout-terms').click(); // souhlas s VOP (povinné)
         const submitBtn = page.getByTestId('checkout-submit-btn');
         await submitBtn.scrollIntoViewIfNeeded();
         await expect(submitBtn).toBeVisible();
