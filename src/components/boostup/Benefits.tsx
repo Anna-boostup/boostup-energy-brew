@@ -2,11 +2,11 @@ import { ArrowUpRight, Leaf } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-const sketch = { url: "/boostup/boostup-nacrt-v2.png" };
-const m1 = { url: "/boostup/boostup-moment-desk.png" };
-const m2 = { url: "/boostup/boostup-moment-pile.png" };
-const m3 = { url: "/boostup/boostup-moment-outdoors.png" };
-const m4 = { url: "/boostup/boostup-moment-flavors.png" };
+const sketch = { url: "/boostup/boostup-nacrt-v2.webp" };
+const m1 = { url: "/boostup/boostup-moment-desk.webp" };
+const m2 = { url: "/boostup/boostup-moment-pile.webp" };
+const m3 = { url: "/boostup/boostup-moment-outdoors.webp" };
+const m4 = { url: "/boostup/boostup-moment-flavors.webp" };
 
 // Illustrative situations. Quotes are placeholders until real interview quotes arrive.
 const MOMENTS = [
@@ -106,7 +106,7 @@ export function Benefits() {
                     }
                   }}
                 >
-                  <img src={m.image} alt={`Ilustrační fotografie: ${m.title}`} loading="lazy" className="moment-photo absolute inset-0 size-full rounded-card border-2 border-forest object-cover" />
+                  <img src={m.image} alt={`Ilustrační fotografie: ${m.title}`} loading="lazy" decoding="async" className="moment-photo absolute inset-0 size-full rounded-card border-2 border-forest object-cover" />
                   <figcaption className="moment-cover relative flex h-full flex-col rounded-card border-2 border-forest bg-bu-cream p-5 text-forest">
                     <h3 className="title-card">{m.title}</h3>
                     <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
@@ -131,7 +131,7 @@ export function Benefits() {
             <LayerCard layer={LAYERS[2]} onOpen={open(LAYERS[2])} />
           </div>
           <div className="order-first relative mx-auto aspect-[1084/1451] w-full max-w-[340px] md:order-none lg:max-w-[400px]">
-            <img src={sketch.url} alt="Lahvička BoostUp — napůl technický náčrt, napůl skutečná lahvička" className="absolute inset-0 size-full object-contain" />
+            <img src={sketch.url} alt="Lahvička BoostUp — napůl technický náčrt, napůl skutečná lahvička" loading="lazy" decoding="async" className="absolute inset-0 size-full object-contain" />
           </div>
           <div className="grid gap-6 md:grid-rows-2 md:gap-4">
             <LayerCard layer={LAYERS[1]} onOpen={open(LAYERS[1])} />

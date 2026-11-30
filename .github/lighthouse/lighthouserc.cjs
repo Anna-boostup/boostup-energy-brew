@@ -1,12 +1,8 @@
 module.exports = {
   ci: {
-    collect: {
-      settings: {
-        extraHeaders: {
-          'x-vercel-protection-bypass': process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
-          'x-vercel-set-bypass-cookie': 'true'
-        }
-      }
-    }
+    // preview.drinkboostup.cz is a public custom domain. Sending the Vercel
+    // bypass header here would also attach it to fonts, Supabase and analytics
+    // requests, forcing unnecessary CORS preflights and distorting the audit.
+    collect: {}
   }
 };

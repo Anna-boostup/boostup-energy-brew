@@ -125,6 +125,8 @@ body :where(.boostup-v2) :is(h1, h2, h3) {
   letter-spacing: 0;
 }
 
+
+
 /* Hand-drawn tag outline (irregular radii + ink border) */
 :where(.boostup-v2) .hand-tag {
   border: 2px solid var(--bu-forest-deep, currentColor);
@@ -132,7 +134,9 @@ body :where(.boostup-v2) :is(h1, h2, h3) {
   box-shadow: 3px 4px 0 0 color-mix(in oklab, var(--bu-forest-deep, black) 70%, transparent);
 }
 
-/* Hand-drawn underline: one marker stroke per wrapped line. */
+/* Hand-drawn underline: one marker stroke per wrapped line.
+   Stroked (not filled) so the thickness stays identical on short and long lines.
+   Needs line-height >= ~1.9em so each stroke lands in the gap below its line. */
 :where(.boostup-v2) .underline-hand {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -143,7 +147,11 @@ body :where(.boostup-v2) :is(h1, h2, h3) {
   background-size: 100% 0.62em;
 }
 
-/* CTA hover: hard offset shadow. */
+/* CTA hover: hard offset shadow. A solid deep-green copy of the pill slides out from
+   under the button (blur 0, no transparency, no gradient) and retracts on unhover.
+   The resting shadow is the border box itself, so it is invisible. Its offsets and
+   the button's slight up-left lift animate together without changing layout or size.
+   Fill, text, icons and the dark border keep their resting colours. */
 .cta-lead {
   position: relative;
   border-radius: 9999px;
@@ -161,7 +169,8 @@ body :where(.boostup-v2) :is(h1, h2, h3) {
   }
 }
 
-/* Covered situation photos: controlled via [data-revealed="true"] so hover, click, touch and keyboard never fight or lock :focus. */
+
+/* Covered situation photos: the second is always open; others respond to pointer or focus. */
 .moment-tile {
   height: 300px;
   margin-block: 36px 88px;
@@ -185,8 +194,22 @@ body :where(.boostup-v2) :is(h1, h2, h3) {
   background-color: var(--bu-lime);
   border-color: var(--bu-lime);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .moment-photo, .moment-cover { transition: none; }
 }
 
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* Mobile (<md): situation tiles stay static — no reveal, no reserved space.
+   The permanently revealed tile keeps its revealed pose and only its own room for it. */
+@media (max-width: 767px) {
+  .moment-tile:not([data-revealed="true"]) { margin-block: 0; }
+  .moment-tile[data-revealed="true"] { margin-block: 36px 96px; }
+  .moment-tile:not([data-revealed="true"]) .moment-photo,
+  .moment-tile:not([data-revealed="true"]) .moment-cover {
+    transform: none;
+    background-color: var(--bu-cream);
+    border-color: var(--bu-forest);
+  }
+}
