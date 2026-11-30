@@ -69,9 +69,9 @@ export function Why() {
 
 // Answers built only from facts on the current site / label. To be extended with the old site's FAQ.
 const FAQ = [
-  { q: "Kolik kofeinu BoostUp obsahuje?", a: "Jeden 60ml shot odpovídá síle přibližně 2,5 espressa. Kofein je kombinovaný s L-theaninem pro plynulejší průběh." },
+  { q: "Kolik kofeinu BoostUp obsahuje?", a: "Jeden 60ml shot obsahuje 180 mg kofeinu, zhruba tolik jako 2,5 espressa. Vedle něj v BoostUpu najdeš NALT, cholin a Lion’s Mane, které jsme do receptury přidali s myšlenkou na práci hlavou." },
   { q: "Jak dlouho účinek vydrží?", a: "Složení je navržené pro soustředění a energii až na 6 hodin." },
-  { q: "Obsahuje umělá sladidla?", a: "Ne. BoostUp neobsahuje umělá sladidla ani konzervanty." },
+  { q: "Obsahuje umělá sladidla?", a: "Ne. BoostUp neobsahuje umělá sladidla. Sladkost u nás tvoří přírodní koncentráty z ovoce." },
   { q: "Čím jsou shoty dochucené?", a: "Máme ojedinělý způsob dochucování – naše shoty dochucujeme ovocnými koncentráty." },
   { q: "Co je NALT, cholin, houby a adaptogeny?", a: "NALT (N-acetyl-L-tyrosin) je forma aminokyseliny tyrosinu. Cholin je živina, kterou tělo přirozeně využívá. Lion’s Mane a Cordyceps BIO jsou funkční houby. Rhodiola je bylina řazená mezi adaptogeny. Přesné množství všech složek najdeš ve složení a nutričních hodnotách u každé příchutě." },
   { q: "Jaká balení nabízíte?", a: "3, 12 nebo 21 shotů. Balení 21 kusů má dopravu zdarma, předplatné je o 10 % levnější." },
