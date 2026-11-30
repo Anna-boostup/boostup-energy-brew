@@ -13,7 +13,7 @@ const MOMENTS = [
   { image: m1.url, title: "Zkouškové", quote: "„Před zkouškou potřebuju vydržet u učení, ne jen přečíst první kapitolu.“", who: "studentka, Brno" },
   { image: m2.url, title: "Stabilní výkon", quote: "„I po několika hodinách u počítače potřebuju přemýšlet stejně kvalitně jako ráno.“", who: "projektová manažerka" },
   { image: m3.url, title: "Den D", quote: "„Pitch před investory. Potřeboval jsem být v klidu a zároveň ve střehu.“", who: "zakladatel startupu" },
-  { image: m4.url, title: "Odpolední fokus", quote: "„Po obědě mě často čekají ty nejnáročnější úkoly. Shot si dávám místo třetího kafe.“", who: "vývojář" },
+  { image: m4.url, title: "Deadline", quote: "„Po obědě mě často čekají ty nejnáročnější úkoly. Shot si dávám místo třetího kafe.“", who: "vývojář" },
 ];
 
 // Ingredient groups from the product labels
