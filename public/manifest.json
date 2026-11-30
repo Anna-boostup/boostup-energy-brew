@@ -3,8 +3,8 @@
     "short_name": "BoostUp",
     "icons": [
         {
-            "src": "/favicon.png",
-            "sizes": "640x640",
+            "src": "/favicon-round.png",
+            "sizes": "64x64",
             "type": "image/png"
         },
         {
