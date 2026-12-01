@@ -39,7 +39,16 @@ import { Label } from "@/components/ui/label";
 import { Button } from '@/components/ui/button';
 import PacketaWidget from '@/components/PacketaWidget';
 import { useToast } from '@/hooks/use-toast';
+import type { GoPayBrowserSDK } from '@gopaycz/gopay-js-sdk-browser';
 import { StripePaymentModal } from '@/components/stripe/StripePaymentModal';
+import { GoPayV4WalletModal } from '@/components/checkout/GoPayV4WalletModal';
+import {
+  isGoPayV4Session,
+  preloadGoPayWalletResources,
+  runDirectGooglePayPayment,
+  type GoPayV4SessionPayload,
+  type GoPayWalletMethod,
+} from '@/lib/gopayV4Wallet';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import StripeExpressButtons from '@/components/stripe/StripeExpressButtons';
@@ -182,6 +191,14 @@ const CheckoutPage = () => {
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
   const [clientSecret] = useState<string | null>(null);
   const [isStripeModalOpen, setIsStripeModalOpen] = useState(false);
+  const [gopayWalletSession, setGopayWalletSession] = useState<GoPayV4SessionPayload | null>(null);
+  const [gopayPreAttachedSdk, setGopayPreAttachedSdk] = useState<GoPayBrowserSDK | null>(null);
+  const [isGopayWalletModalOpen, setIsGopayWalletModalOpen] = useState(false);
+  const reusableOrderRef = useRef<{
+    order: Order;
+    signature: string;
+    v4Session?: GoPayV4SessionPayload;
+  } | null>(null);
   const [, startTransition] = useTransition();
 
   // Billing Address State
@@ -626,95 +643,136 @@ const CheckoutPage = () => {
         }
       }
 
-      const orderNumber = `BUP${Math.floor(Date.now() / 1000)}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
-
       const shippingCost = shippingCostCzk;
-
-      // 3. Create Order Record
-      const newOrder: Order = {
-        id: orderNumber,
-        date: new Date().toISOString(),
-        customer: {
-          name: `${formData.firstName || ''} ${formData.lastName || ''}`.trim() || formData.email,
-          email: formData.email,
-        },
-        delivery_info: {
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          phone: formData.phone,
-          street: formData.street,
-          city: formData.city,
-          zip: formData.zip,
-          houseNumber: formData.houseNumber,
-          billingSameAsDelivery,
-          isCompany: formData.isCompany,
-          companyName: formData.companyName,
-          ico: formData.ico,
-          dic: formData.dic,
-          billingStreet: billingSameAsDelivery ? formData.street : formData.billingStreet,
-          billingHouseNumber: billingSameAsDelivery ? formData.houseNumber : formData.billingHouseNumber,
-          billingCity: billingSameAsDelivery ? formData.city : formData.billingCity,
-          billingZip: billingSameAsDelivery ? formData.zip : formData.billingZip,
-          deliveryMethod: formData.deliveryMethod,
-          paymentMethod: formData.paymentMethod,
-          packetaPointId: formData.packetaPointId,
-          promoCode: appliedPromoCode?.code || null,
-          country: selectedCountry.code,
-          currency: selectedCountry.currency,
-          chargedTotal: orderTotalCurrency,
-        },
-        items: cart.map(item => {
-          const finalPrice = item.subscriptionInterval ? item.price * (1 - subDiscountPct / 100) : item.price;
-          return {
-            sku: item.flavorMode === 'mix' ? `mix-${item.pack}` : `${item.flavor}-${item.pack}`,
-            name: item.name,
-            quantity: item.quantity,
-            price: parseFloat(finalPrice.toFixed(2)),
-            mixConfiguration: item.mixConfiguration,
-            subscriptionInterval: item.subscriptionInterval
-          };
-        }),
+      const orderSignature = JSON.stringify({
+        email: formData.email.trim().toLowerCase(),
+        deliveryMethod: formData.deliveryMethod,
+        packetaPointId: formData.packetaPointId,
+        country: selectedCountry.code,
+        currency: selectedCountry.currency,
+        promoCode: appliedPromoCode?.code || null,
         total: cartTotal + shippingCost,
-        status: 'pending',
-        is_subscription_order: cart.some(item => !!item.subscriptionInterval)
-      };
+        items: cart.map((item) => [
+          item.id,
+          item.quantity,
+          item.pack,
+          item.flavor,
+          item.flavorMode,
+          item.subscriptionInterval || null,
+        ]),
+      });
 
-      const orderSaved = await addOrder(newOrder);
+      let newOrder: Order;
+      const cachedAttempt = reusableOrderRef.current;
 
-      if (!orderSaved) {
-        toast({
-          title: "Chyba",
-          description: "Nepodařilo se uložit objednávku. Zkuste to prosím znovu.",
-          variant: "destructive"
-        });
-        startTransition(() => {
-          setIsProcessing(false);
-        });
-        return;
-      }
-
-      // Do not deduct stock for an order rejected by the database promo limit.
-      for (const [flavor, amount] of Object.entries(requiredStock)) {
-        if (amount > 0 && products.some(p => p.sku === flavor)) {
-          await decrementStock(flavor, amount);
+      if (cachedAttempt && cachedAttempt.signature === orderSignature) {
+        newOrder = {
+          ...cachedAttempt.order,
+          delivery_info: {
+            ...cachedAttempt.order.delivery_info,
+            paymentMethod: formData.paymentMethod,
+          },
+        };
+        if (cachedAttempt.order.delivery_info?.paymentMethod !== formData.paymentMethod) {
+          await supabase
+            .from('orders')
+            .update({ delivery_info: newOrder.delivery_info })
+            .eq('id', newOrder.id);
         }
+        reusableOrderRef.current = { ...cachedAttempt, order: newOrder };
+      } else {
+        const orderNumber = `BUP${Math.floor(Date.now() / 1000)}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
+
+        // 3. Create Order Record
+        newOrder = {
+          id: orderNumber,
+          date: new Date().toISOString(),
+          customer: {
+            name: `${formData.firstName || ''} ${formData.lastName || ''}`.trim() || formData.email,
+            email: formData.email,
+          },
+          delivery_info: {
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            phone: formData.phone,
+            street: formData.street,
+            city: formData.city,
+            zip: formData.zip,
+            houseNumber: formData.houseNumber,
+            billingSameAsDelivery,
+            isCompany: formData.isCompany,
+            companyName: formData.companyName,
+            ico: formData.ico,
+            dic: formData.dic,
+            billingStreet: billingSameAsDelivery ? formData.street : formData.billingStreet,
+            billingHouseNumber: billingSameAsDelivery ? formData.houseNumber : formData.billingHouseNumber,
+            billingCity: billingSameAsDelivery ? formData.city : formData.billingCity,
+            billingZip: billingSameAsDelivery ? formData.zip : formData.billingZip,
+            deliveryMethod: formData.deliveryMethod,
+            paymentMethod: formData.paymentMethod,
+            packetaPointId: formData.packetaPointId,
+            promoCode: appliedPromoCode?.code || null,
+            country: selectedCountry.code,
+            currency: selectedCountry.currency,
+            chargedTotal: orderTotalCurrency,
+          },
+          items: cart.map(item => {
+            const finalPrice = item.subscriptionInterval ? item.price * (1 - subDiscountPct / 100) : item.price;
+            return {
+              sku: item.flavorMode === 'mix' ? `mix-${item.pack}` : `${item.flavor}-${item.pack}`,
+              name: item.name,
+              quantity: item.quantity,
+              price: parseFloat(finalPrice.toFixed(2)),
+              mixConfiguration: item.mixConfiguration,
+              subscriptionInterval: item.subscriptionInterval
+            };
+          }),
+          total: cartTotal + shippingCost,
+          status: 'pending',
+          is_subscription_order: cart.some(item => !!item.subscriptionInterval)
+        };
+
+        const orderSaved = await addOrder(newOrder);
+
+        if (!orderSaved) {
+          toast({
+            title: "Chyba",
+            description: "Nepodařilo se uložit objednávku. Zkuste to prosím znovu.",
+            variant: "destructive"
+          });
+          startTransition(() => {
+            setIsProcessing(false);
+          });
+          return;
+        }
+
+        // Do not deduct stock for an order rejected by the database promo limit.
+        for (const [flavor, amount] of Object.entries(requiredStock)) {
+          if (amount > 0 && products.some(p => p.sku === flavor)) {
+            await decrementStock(flavor, amount);
+          }
+        }
+
+        // Mark abandoned cart as recovered
+        try {
+          await fetch('/api/abandoned-cart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: formData.email, action: 'recover' })
+          });
+        } catch (e) {
+          console.warn('Failed to recover abandoned cart:', e);
+        }
+
+        reusableOrderRef.current = { order: newOrder, signature: orderSignature };
       }
 
-      // Mark abandoned cart as recovered
-      try {
-        await fetch('/api/abandoned-cart', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: formData.email, action: 'recover' })
-        });
-      } catch (e) {
-        console.warn('Failed to recover abandoned cart:', e);
-      }
-
+      const orderNumber = newOrder.id;
       const isSubscription = cart.some(item => item.subscriptionInterval);
 
       // Manual Bank Transfer
       if (formData.paymentMethod === 'transfer_manual') {
+        reusableOrderRef.current = null;
         clearCart();
         const finalTotal = cartTotal + shippingCost;
         void sendOrderConfirmationEmail(
@@ -757,6 +815,7 @@ const CheckoutPage = () => {
 
           const stripeData = await stripeRes.json();
           if (stripeRes.ok && stripeData.url) {
+            reusableOrderRef.current = null;
             clearCart();
             window.location.href = stripeData.url;
             return;
@@ -777,38 +836,127 @@ const CheckoutPage = () => {
         }
       }
 
-      // GoPay (FOR REGULAR CARD/FAST TRANSFER)
+      // GoPay (KARTA / PŘÍMÉ APPLE PAY & GOOGLE PAY V4)
       setPendingOrder(newOrder);
       setIsRedirecting(true);
       try {
-        const gopayRes = await fetch('/api/create-gopay-payment', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderNumber: newOrder.id,
-            items: newOrder.items.map(item => ({
-              ...item,
-              // eslint-disable-next-line no-control-regex
-              name: item.name.replace(/[^\x00-\xFF\u0100-\u017F]/g, '').trim()
-            }))
-          }),
-        });
+        let gopayData: any = reusableOrderRef.current?.v4Session;
+        let gopayOk = Boolean(gopayData);
 
-        const gopayData = await gopayRes.json();
-        if (gopayRes.ok && gopayData.gw_url && gopayData.id) {
-          await supabase.from('orders').update({
-            delivery_info: {
-              ...newOrder.delivery_info,
-              gopayPaymentId: gopayData.id
+        if (!gopayData) {
+          const gopayRes = await fetch('/api/create-gopay-payment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              orderNumber: newOrder.id,
+              items: newOrder.items.map(item => ({
+                ...item,
+                // eslint-disable-next-line no-control-regex
+                name: item.name.replace(/[^\x00-\xFF\u0100-\u017F]/g, '').trim()
+              }))
+            }),
+          });
+          gopayOk = gopayRes.ok;
+          gopayData = await gopayRes.json();
+        }
+
+        if (!gopayOk || !gopayData?.id) {
+          throw new Error(gopayData?.error || 'Nepodařilo se vytvořit GoPay platbu');
+        }
+
+        await supabase.from('orders').update({
+          delivery_info: {
+            ...newOrder.delivery_info,
+            gopayPaymentId: gopayData.id
+          }
+        }).eq('id', newOrder.id);
+
+        const isDirectWalletChoice =
+          formData.paymentMethod === 'google_pay' || formData.paymentMethod === 'apple_pay';
+
+        // GoPay API v4: přímá platba peněženkou na naší stránce bez přesměrování na gopay.com
+        if (isDirectWalletChoice && isGoPayV4Session(gopayData)) {
+          reusableOrderRef.current = {
+            order: newOrder,
+            signature: orderSignature,
+            v4Session: gopayData,
+          };
+
+          if (formData.paymentMethod === 'google_pay') {
+            const directOutcome = await runDirectGooglePayPayment(gopayData, {
+              onBefore3DSRedirect: () => {
+                reusableOrderRef.current = null;
+                clearCart();
+              },
+            });
+
+            if (directOutcome.outcome === 'succeeded') {
+              reusableOrderRef.current = null;
+              clearCart();
+              navigate(
+                `/payment/success?paymentId=${encodeURIComponent(gopayData.id)}&orderNumber=${encodeURIComponent(newOrder.id)}&amount=${newOrder.total}&provider=gopay`
+              );
+              return;
             }
-          }).eq('id', newOrder.id);
 
+            if (directOutcome.outcome === 'canceled') {
+              startTransition(() => {
+                setIsProcessing(false);
+                setIsRedirecting(false);
+              });
+              return;
+            }
+
+            if (directOutcome.outcome === 'needs_button') {
+              setGopayPreAttachedSdk(directOutcome.sdk);
+              setGopayWalletSession(gopayData);
+              setIsGopayWalletModalOpen(true);
+              startTransition(() => {
+                setIsRedirecting(false);
+              });
+              return;
+            }
+
+            if (directOutcome.outcome === 'unavailable') {
+              if (gopayData.gw_url) {
+                reusableOrderRef.current = null;
+                clearCart();
+                window.location.href = gopayData.gw_url;
+                return;
+              }
+              throw new Error('Google Pay není v tomto prohlížeči dostupný.');
+            }
+
+            toast({
+              title: 'Platba nebyla schválena',
+              description: directOutcome.message || 'Zkuste prosím jinou kartu nebo platební metodu.',
+              variant: 'destructive',
+            });
+            startTransition(() => {
+              setIsProcessing(false);
+              setIsRedirecting(false);
+            });
+            return;
+          }
+
+          // Apple Pay (GoPay API v4): otevře nativní <apple-pay-button> přímo nad pokladnou
+          setGopayPreAttachedSdk(null);
+          setGopayWalletSession(gopayData);
+          setIsGopayWalletModalOpen(true);
+          startTransition(() => {
+            setIsRedirecting(false);
+          });
+          return;
+        }
+
+        if (gopayData.gw_url) {
+          reusableOrderRef.current = null;
           clearCart();
           window.location.href = gopayData.gw_url;
           return;
-        } else {
-          throw new Error(gopayData.error || 'Nepodařilo se vytvořit GoPay platbu');
         }
+
+        throw new Error(gopayData.error || 'Nepodařilo se vytvořit GoPay platbu');
       } catch (gopayError: any) {
         toast({
           title: "Chyba platby",
@@ -897,16 +1045,28 @@ const CheckoutPage = () => {
       selectedCountry.methods[m.id as DeliveryMethodId] !== null
   );
 
+  useEffect(() => {
+    if (formData.paymentMethod === 'apple_pay' || formData.paymentMethod === 'google_pay') {
+      preloadGoPayWalletResources(formData.paymentMethod);
+    }
+  }, [formData.paymentMethod]);
+
   const applePaySession = (window as Window & {
     ApplePaySession?: { canMakePayments(): boolean };
   }).ApplePaySession;
+  const isSafariOnly =
+    /Safari\//i.test(navigator.userAgent) &&
+    !/(Chrome|Chromium|CriOS|Edg|OPR)\//i.test(navigator.userAgent);
   const canOfferApplePay = !hasSubscription && window.isSecureContext && !!applePaySession?.canMakePayments();
-  const canOfferGooglePay = !hasSubscription && window.isSecureContext && /Android.*Chrome\//i.test(navigator.userAgent)
-    && typeof window.PaymentRequest === 'function';
+  const canOfferGooglePay =
+    !hasSubscription &&
+    window.isSecureContext &&
+    !isSafariOnly &&
+    typeof window.PaymentRequest === 'function';
 
   const paymentOptions = [
-    ...(canOfferApplePay ? [{ id: 'apple_pay', icon: CreditCard, title: 'Apple Pay', note: 'Platba přes GoPay' }] : []),
-    ...(canOfferGooglePay ? [{ id: 'google_pay', icon: CreditCard, title: 'Google Pay', note: 'Platba přes GoPay' }] : []),
+    ...(canOfferApplePay ? [{ id: 'apple_pay', icon: CreditCard, title: 'Apple Pay', note: 'Okamžitá platba v prohlížeči' }] : []),
+    ...(canOfferGooglePay ? [{ id: 'google_pay', icon: CreditCard, title: 'Google Pay', note: 'Okamžitá platba v prohlížeči' }] : []),
     {
       id: 'card',
       icon: CreditCard,
@@ -1648,6 +1808,44 @@ const CheckoutPage = () => {
           }}
           orderNumber={pendingOrder?.id || ''}
           amount={pendingOrder?.total || 0}
+        />
+
+        <GoPayV4WalletModal
+          isOpen={isGopayWalletModalOpen}
+          walletMethod={
+            (formData.paymentMethod === 'apple_pay' ? 'apple_pay' : 'google_pay') as GoPayWalletMethod
+          }
+          session={gopayWalletSession}
+          preAttachedSdk={gopayPreAttachedSdk}
+          orderNumber={pendingOrder?.id || ''}
+          formattedAmount={formatMoney(orderTotalCurrency, selectedCountry)}
+          onSuccess={() => {
+            const paidOrder = pendingOrder;
+            const paidSession = gopayWalletSession;
+            reusableOrderRef.current = null;
+            setIsGopayWalletModalOpen(false);
+            setGopayPreAttachedSdk(null);
+            clearCart();
+            navigate(
+              `/payment/success?paymentId=${encodeURIComponent(paidSession?.id || '')}&orderNumber=${encodeURIComponent(paidOrder?.id || '')}&amount=${paidOrder?.total || 0}&provider=gopay`
+            );
+          }}
+          onBefore3DSRedirect={() => {
+            reusableOrderRef.current = null;
+            clearCart();
+          }}
+          onFallbackRedirect={(gwUrl) => {
+            reusableOrderRef.current = null;
+            setIsGopayWalletModalOpen(false);
+            setGopayPreAttachedSdk(null);
+            clearCart();
+            window.location.href = gwUrl;
+          }}
+          onClose={() => {
+            setIsGopayWalletModalOpen(false);
+            setGopayPreAttachedSdk(null);
+            setIsProcessing(false);
+          }}
         />
       </main>
     </div>

@@ -1,4 +1,10 @@
 import { calculateSecureOrderTotal } from './_lib/secure-calculator.js';
+import {
+    createGoPayV4PaymentSession,
+    GoPayHTTPError,
+    isGoPayV4Configured,
+    isSupportedGoPayV4Currency,
+} from './_lib/gopay-v4.js';
 import { checkRateLimit } from './_rate-limit.js';
 
 const corsHeaders = {
@@ -51,7 +57,7 @@ export default async function handler(req: Request) {
 
     try {
         const body = await req.json();
-        const { orderNumber, items } = body;
+        const { orderNumber, items, preferV4 } = body;
         
         const origin = req.headers.get('origin') || 'https://drinkboostup.cz';
 
@@ -72,6 +78,7 @@ export default async function handler(req: Request) {
         if (process.env.IS_TEST_MODE === 'true') {
             console.log(`[GoPay] TEST MODE ACTIVE. Bypassing gateway for order ${orderNumber}`);
             return new Response(JSON.stringify({ 
+                mode: 'test',
                 gw_url: `${origin}/payment/success?orderNumber=${orderNumber}&amount=${finalTotal}&provider=gopay&status=paid_test`,
                 id: `TEST_${orderNumber}`,
                 paymentId: `TEST_${orderNumber}` 
@@ -89,6 +96,45 @@ export default async function handler(req: Request) {
             });
         }
         const paymentMethod = order.delivery_info?.paymentMethod;
+
+        // --- GoPay Payments API v4 (přímé Apple Pay / Google Pay v pokladně bez přesměrování) ---
+        if (preferV4 !== false && isGoPayV4Configured() && isSupportedGoPayV4Currency(currencyCode)) {
+            console.log(`[GoPay v4] Creating payment for order ${orderNumber} (${paymentMethod || 'card'})`);
+            try {
+                const v4Session = await createGoPayV4PaymentSession({
+                    orderNumber,
+                    finalTotal,
+                    currencyCode,
+                    email,
+                    origin,
+                    deliveryInfo: order.delivery_info,
+                });
+                return new Response(JSON.stringify(v4Session), {
+                    status: 200,
+                    headers: {
+                        ...corsHeaders,
+                        'Content-Type': 'application/json',
+                        'Cache-Control': 'no-store',
+                    },
+                });
+            } catch (v4Err: any) {
+                if (v4Err instanceof GoPayHTTPError) {
+                    console.error('[GoPay v4] Payment creation rejected', {
+                        status: (v4Err as { status?: number }).status,
+                        orderNumber,
+                    });
+                    return new Response(JSON.stringify({
+                        error: 'GoPay platbu nepřijal. Zkuste to znovu nebo zvolte jiný způsob platby.',
+                    }), {
+                        status: 400,
+                        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                    });
+                }
+                throw v4Err;
+            }
+        }
+
+        // --- Fallback: GoPay REST API v3 (přesměrování na gw_url) ---
         const instrument = paymentMethod === 'apple_pay' ? 'APPLE_PAY'
             : paymentMethod === 'google_pay' ? 'GPAY' : 'PAYMENT_CARD';
 
@@ -162,6 +208,7 @@ export default async function handler(req: Request) {
         }
 
         return new Response(JSON.stringify({ 
+            mode: 'v3',
             gw_url: data.gw_url,
             id: data.id,
             paymentId: data.id 
