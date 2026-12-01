@@ -1,20 +1,87 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import handler from '../../api/create-gopay-payment';
-import { calculateSecureOrderTotal } from '../../api/_lib/secure-calculator.js';
+
+const mockSdkInstance = {
+  authenticate: vi.fn(),
+  createPayment: vi.fn(),
+  getBrowserKeys: vi.fn(),
+  verifyWebhook: vi.fn(),
+  getPaymentStatus: vi.fn(),
+};
+
+vi.mock('@gopaycz/gopay-js-sdk', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@gopaycz/gopay-js-sdk')>();
+  return {
+    ...actual,
+    createGoPaySDK: vi.fn(() => mockSdkInstance),
+  };
+});
+
+const supabaseMockState = {
+  orderStatus: 'pending',
+  updatedPayload: null as Record<string, unknown> | null,
+};
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: vi.fn(() => ({
+    from: vi.fn((table: string) => {
+      if (table === 'orders') {
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              single: vi.fn(async () => ({
+                data: {
+                  id: 'ORDER-1',
+                  status: supabaseMockState.orderStatus,
+                  customer_email: 'saved@example.test',
+                  total: 308,
+                  delivery_info: { deliveryMethod: 'courier' },
+                },
+                error: null,
+              })),
+            })),
+          })),
+          update: vi.fn((payload: Record<string, unknown>) => {
+            supabaseMockState.updatedPayload = payload;
+            return {
+              eq: vi.fn(async () => ({ error: null })),
+            };
+          }),
+        };
+      }
+      return {
+        insert: vi.fn(async () => ({ error: null })),
+      };
+    }),
+  })),
+}));
 
 vi.mock('../../api/_lib/secure-calculator.js', () => ({ calculateSecureOrderTotal: vi.fn() }));
 vi.mock('../../api/_rate-limit.js', () => ({ checkRateLimit: async () => ({ success: true }) }));
+vi.mock('../../api/_packeta-helper.js', () => ({ createPacketaPacket: vi.fn() }));
+
+import handler from '../../api/create-gopay-payment';
+import webhookHandler from '../../api/gopay-webhook';
+import { calculateSecureOrderTotal } from '../../api/_lib/secure-calculator.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-  vi.resetAllMocks();
+  vi.clearAllMocks();
+  supabaseMockState.orderStatus = 'pending';
+  supabaseMockState.updatedPayload = null;
 });
 
-const createRequest = () => new Request('https://drinkboostup.cz/api/create-gopay-payment', {
-  method: 'POST',
-  body: JSON.stringify({ orderNumber: 'ORDER-1', customerEmail: 'request@example.test', total: 1 }),
-});
+const createRequest = (extra: Record<string, unknown> = {}) =>
+  new Request('https://drinkboostup.cz/api/create-gopay-payment', {
+    method: 'POST',
+    headers: { origin: 'https://test.drinkboostup.cz' },
+    body: JSON.stringify({
+      orderNumber: 'ORDER-1',
+      customerEmail: 'request@example.test',
+      total: 1,
+      ...extra,
+    }),
+  });
 
 function mockOrder(paymentMethod: string, email: string) {
   vi.mocked(calculateSecureOrderTotal).mockResolvedValue({
@@ -25,7 +92,20 @@ function mockOrder(paymentMethod: string, email: string) {
     currency: 'czk',
     currencyCode: 'CZK',
     country: 'CZ',
-    order: { customer_email: email, delivery_info: { paymentMethod } },
+    order: {
+      customer_email: email,
+      delivery_info: {
+        paymentMethod,
+        firstName: 'Jan',
+        lastName: 'Novák',
+        phone: '+420777111222',
+        street: 'Zemědělská',
+        houseNumber: '1',
+        city: 'Brno',
+        zip: '61300',
+        country: 'CZ',
+      },
+    },
   });
 }
 
@@ -33,21 +113,94 @@ it.each([
   ['apple_pay', 'APPLE_PAY'],
   ['google_pay', 'GPAY'],
   ['card', 'PAYMENT_CARD'],
-])('passes the saved order email and preselects %s at GoPay', async (method, instrument) => {
-  vi.stubEnv('IS_TEST_MODE', 'false');
-  mockOrder(method, ' saved@example.test ');
-  const fetch = vi.fn()
-    .mockResolvedValueOnce(Response.json({ access_token: 'test-token' }))
-    .mockResolvedValueOnce(Response.json({ id: 42, gw_url: 'https://checkout.gopay.com/' }));
-  vi.stubGlobal('fetch', fetch);
+])(
+  'falls back to GoPay v3 when GOPAY_SHAREABLE_KEY is unset and preselects %s',
+  async (method, instrument) => {
+    vi.stubEnv('IS_TEST_MODE', 'false');
+    vi.stubEnv('GOPAY_SHAREABLE_KEY', '');
+    mockOrder(method, ' saved@example.test ');
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ access_token: 'test-token' }))
+      .mockResolvedValueOnce(Response.json({ id: 42, gw_url: 'https://checkout.gopay.com/' }));
+    vi.stubGlobal('fetch', fetch);
 
-  expect((await handler(createRequest())).status).toBe(200);
-  const payload = JSON.parse(fetch.mock.calls[1][1].body);
-  expect(payload).toMatchObject({
+    const res = await handler(createRequest());
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.mode).toBe('v3');
+    const payload = JSON.parse(fetch.mock.calls[1][1].body);
+    expect(payload).toMatchObject({
+      amount: 30800,
+      payer: { contact: { email: 'saved@example.test' }, default_payment_instrument: instrument },
+    });
+    expect(payload.payer.allowed_payment_instruments).toEqual([
+      'PAYMENT_CARD',
+      'BANK_ACCOUNT',
+      'APPLE_PAY',
+      'GPAY',
+    ]);
+  }
+);
+
+it('creates a GoPay API v4 session for direct in-page Apple/Google Pay when GOPAY_SHAREABLE_KEY is configured', async () => {
+  vi.stubEnv('IS_TEST_MODE', 'false');
+  vi.stubEnv('GOPAY_GO_ID', '8765432100');
+  vi.stubEnv('GOPAY_CLIENT_ID', '1234567890');
+  vi.stubEnv('GOPAY_CLIENT_SECRET', 'secret-xyz');
+  vi.stubEnv('GOPAY_SHAREABLE_KEY', 'sb_test_shareable_key');
+  vi.stubEnv('GOPAY_V4_ENV', 'sandbox');
+  mockOrder('google_pay', ' saved@example.test ');
+
+  mockSdkInstance.authenticate.mockResolvedValueOnce(undefined);
+  mockSdkInstance.createPayment.mockResolvedValueOnce({
+    id: '300000999',
+    order_number: 'ORDER-1',
+    state: 'CREATED',
     amount: 30800,
-    payer: { contact: { email: 'saved@example.test' }, default_payment_instrument: instrument },
+    currency: 'CZK',
+    customer: { email: 'saved@example.test' },
+    gw_url: 'https://gw.sandbox.gopay.com/gw/300000999',
+    payment_secret: 'ps_secret_token_999',
   });
-  expect(payload.payer.allowed_payment_instruments).toEqual(['PAYMENT_CARD', 'BANK_ACCOUNT', 'APPLE_PAY', 'GPAY']);
+  mockSdkInstance.getBrowserKeys.mockReturnValueOnce({
+    shareable_key: 'sb_test_shareable_key',
+    client_id: '1234567890',
+  });
+
+  const res = await handler(createRequest());
+  expect(res.status).toBe(200);
+  expect(res.headers.get('cache-control')).toBe('no-store');
+
+  const json = await res.json();
+  expect(json).toEqual({
+    mode: 'v4',
+    id: '300000999',
+    paymentId: '300000999',
+    paymentSecret: 'ps_secret_token_999',
+    shareableKey: 'sb_test_shareable_key',
+    clientId: '1234567890',
+    environment: 'sandbox',
+    gw_url: 'https://gw.sandbox.gopay.com/gw/300000999',
+  });
+
+  expect(mockSdkInstance.createPayment).toHaveBeenCalledWith(
+    '8765432100',
+    expect.objectContaining({
+      amount: 30800,
+      currency: 'CZK',
+      order_number: 'ORDER-1',
+      customer: expect.objectContaining({
+        email: 'saved@example.test',
+        first_name: 'Jan',
+        last_name: 'Novák',
+        street: 'Zemědělská 1',
+        city: 'Brno',
+        postal_code: '61300',
+        country_code: 'CZE',
+      }),
+    })
+  );
 });
 
 it('rejects an order without a saved email before calling GoPay', async () => {
@@ -58,4 +211,62 @@ it('rejects an order without a saved email before calling GoPay', async () => {
 
   expect((await handler(createRequest())).status).toBe(400);
   expect(fetch).not.toHaveBeenCalled();
+  expect(mockSdkInstance.createPayment).not.toHaveBeenCalled();
+});
+
+it('verifies GoPay API v4 signed webhook and marks pending order as paid', async () => {
+  vi.stubEnv('GOPAY_CLIENT_ID', '1234567890');
+  vi.stubEnv('GOPAY_CLIENT_SECRET', 'secret-xyz');
+  vi.stubEnv('GOPAY_V4_ENV', 'sandbox');
+
+  mockSdkInstance.authenticate.mockResolvedValueOnce(undefined);
+  mockSdkInstance.verifyWebhook.mockResolvedValueOnce({
+    id: 'evt_123',
+    type: 'payments.paid',
+    occurred_at: '2026-12-01T12:00:00Z',
+    data: { payment_id: '300000999' },
+  });
+  mockSdkInstance.getPaymentStatus.mockResolvedValueOnce({
+    id: '300000999',
+    order_number: 'ORDER-1',
+    state: 'PAID',
+    amount: 30800,
+    currency: 'CZK',
+    customer: { email: 'saved@example.test' },
+    gw_url: 'https://gw.sandbox.gopay.com/gw/300000999',
+    payment_secret: 'ps_secret_token_999',
+  });
+
+  const webhookReq = new Request('https://drinkboostup.cz/api/gopay-webhook', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-gopay-signature': 't=1700000000,v1=valid_sig',
+    },
+    body: JSON.stringify({
+      id: 'evt_123',
+      type: 'payments.paid',
+      occurred_at: '2026-12-01T12:00:00Z',
+      data: { payment_id: '300000999' },
+    }),
+  });
+
+  const res = await webhookHandler(webhookReq);
+  expect(res.status).toBe(200);
+  expect(supabaseMockState.updatedPayload).toEqual({ status: 'paid' });
+});
+
+it('rejects GoPay API v4 POST webhook when X-GoPay-Signature header is missing', async () => {
+  vi.stubEnv('GOPAY_CLIENT_ID', '1234567890');
+  vi.stubEnv('GOPAY_CLIENT_SECRET', 'secret-xyz');
+
+  const webhookReq = new Request('https://drinkboostup.cz/api/gopay-webhook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id: 'evt_spoof', type: 'payments.paid', data: { payment_id: '1' } }),
+  });
+
+  const res = await webhookHandler(webhookReq);
+  expect(res.status).toBe(400);
+  expect(supabaseMockState.updatedPayload).toBeNull();
 });
