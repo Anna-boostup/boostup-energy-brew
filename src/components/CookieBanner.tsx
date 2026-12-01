@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useCookieConsent } from "@/context/CookieContext";
 import { Cookie, Settings2 } from "lucide-react";
 import { CookiePreferencesDialog } from "./cookies/CookiePreferencesDialog";
+import "@/styles/boostup-home.css";
 
 export function CookieBanner() {
     const { hasResponded, acceptAll, rejectAll, savePreferences, consent } = useCookieConsent();
@@ -66,52 +67,54 @@ export function CookieBanner() {
 
     return (
         <>
-            <div className="fixed bottom-0 left-0 right-0 z-[9999] p-4 md:p-6 sm:px-12 pb-12 sm:pb-8 flex justify-center pointer-events-none">
-                <div className="bg-background/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl p-6 md:p-8 max-w-4xl w-full pointer-events-auto flex flex-col md:flex-row gap-6 md:items-center animate-in slide-in-from-bottom-10 fade-in duration-500">
-                    <div className="flex-1 space-y-3 relative">
-                        <div className="flex items-center gap-3">
-                            <div className="bg-primary/20 p-2 rounded-full">
-                                <Cookie className="w-6 h-6 text-primary" />
-                            </div>
-                            <h3 className="font-display font-black text-xl md:text-2xl uppercase tracking-wider text-foreground">
-                                Ochrana soukromí a cookies
-                            </h3>
-                        </div>
-                        <p className="text-muted-foreground text-sm md:text-base leading-relaxed">
-                            Na našem webu používáme soubory cookies a podobné technologie. 
-                            Některé z nich jsou nezbytné pro správné fungování košíku a e-shopu. 
-                            Jiné nám pomáhají web vylepšovat (analytické cookies) nebo Vám zobrazovat 
-                            relevantnější nabídky (marketingové cookies). Souhlasíte s jejich použitím?
-                        </p>
+            <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[9999] flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6">
+                <section
+                    aria-label="Ochrana soukromí a cookies"
+                    className="boostup-v2 pointer-events-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl overflow-y-auto rounded-card border-2 border-forest bg-bu-cream p-5 text-forest-deep sm:p-6"
+                >
+                    <div className="flex items-center gap-3">
+                        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-bu-lime text-forest">
+                            <Cookie aria-hidden="true" className="size-6" />
+                        </span>
+                        <h3 className="!leading-tight text-lg text-forest sm:text-xl">
+                            Ochrana soukromí a cookies
+                        </h3>
                     </div>
+                    <p className="mt-3 text-sm leading-relaxed text-forest-deep sm:text-base">
+                        Na našem webu používáme soubory cookies a podobné technologie.
+                        Některé z nich jsou nezbytné pro správné fungování košíku a e-shopu.
+                        Jiné nám pomáhají web vylepšovat (analytické cookies) nebo Vám zobrazovat
+                        relevantnější nabídky (marketingové cookies). Souhlasíte s jejich použitím?
+                    </p>
 
-                    <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row gap-3 min-w-[280px]">
+                    <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
                         <Button
-                            variant="default"
-                            className="w-full font-bold h-11 border-b-4 border-primary/40 active:border-b-0 hover:translate-y-[-2px] active:translate-y-[2px] transition-all bg-primary hover:bg-primary/90 text-primary-foreground"
+                            type="button"
+                            variant="ghost"
+                            className="h-auto min-h-11 w-full !rounded-full border-2 border-forest-deep bg-bu-lime px-4 py-2.5 font-semibold text-forest-deep shadow-none hover:bg-forest hover:text-bu-cream focus-visible:ring-forest focus-visible:ring-offset-bu-cream"
                             onClick={handleAcceptAll}
                         >
                             Přijmout vše
                         </Button>
-                        <div className="flex gap-3 w-full">
-                            <Button
-                                variant="outline"
-                                className="w-full flex-1 font-bold h-11 text-foreground"
-                                onClick={() => setShowDetails(true)}
-                            >
-                                <Settings2 className="w-4 h-4 mr-2" />
-                                Nastavení
-                            </Button>
-                            <Button
-                                variant="ghost"
-                                className="w-full flex-1 font-bold h-11 text-muted-foreground hover:text-foreground hover:bg-foreground/5"
-                                onClick={handleRejectAll}
-                            >
-                                Pouze nezbytné
-                            </Button>
-                        </div>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-auto min-h-11 w-full !rounded-full border-2 border-forest-deep bg-bu-lime px-4 py-2.5 font-semibold text-forest-deep shadow-none hover:bg-forest hover:text-bu-cream focus-visible:ring-forest focus-visible:ring-offset-bu-cream"
+                            onClick={handleRejectAll}
+                        >
+                            Pouze nezbytné
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-auto min-h-11 w-full !rounded-full border-2 border-forest bg-bu-cream px-4 py-2.5 font-semibold text-forest-deep shadow-none hover:bg-forest hover:text-bu-cream focus-visible:ring-forest focus-visible:ring-offset-bu-cream"
+                            onClick={() => setShowDetails(true)}
+                        >
+                            <Settings2 aria-hidden="true" className="size-4" />
+                            Nastavení
+                        </Button>
                     </div>
-                </div>
+                </section>
             </div>
 
             <CookiePreferencesDialog
