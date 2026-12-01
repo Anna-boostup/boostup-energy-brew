@@ -18,10 +18,10 @@ const MOMENTS = [
 
 // Ingredient groups from the product labels
 const LAYERS = [
-  { title: "Stimulanty", note: "Kofein · L-theanin · Taurin · N-acetyl-L-tyrosin", details: "Podle etikety obsahuje jeden 60ml shot 180 mg kofeinu, 100 mg L-theaninu, 500 mg taurinu a 500 mg N-acetyl-L-tyrosinu.", ingredients: ["Kofein (bezvodý) · 180 mg", "L-theanin · 100 mg", "Taurin · 500 mg", "N-acetyl-L-tyrosin · 500 mg"] },
-  { title: "Adaptogeny", note: "Rhodiola · Cordyceps · Lion’s Mane", details: "Rostlinné a houbové složky podle aktuální receptury. Jeden 60ml shot obsahuje:", ingredients: ["Rhodiola rosea extrakt 10:1 · 20 mg", "Cordyceps BIO · 100 mg", "Lion’s Mane · 250 mg"] },
-  { title: "Vitamíny", note: "Vitamíny B vč. niacinu · vitamín C · cholin · koenzym Q10", details: "Vitamín C přispívá k normální funkci imunitního systému. Vitamíny B2, B3, B5, B6, B9, B12 a C přispívají ke snížení míry únavy a vyčerpání. Doplňují je cholin a koenzym Q10. Množství v jednom 60ml shotu:", ingredients: ["Vitamin B1 · 1,4 mg", "Vitamin B2 · 1,3 mg", "Niacin (B3) · 4,7 mg NE", "Kyselina pantothenová (B5) · 2,1 mg", "Vitamin B6 · 1,5 mg", "Kyselina listová (B9) · 67,6 µg", "Vitamin B12 · 2,3 µg", "Vitamin C · 300 mg", "Cholin L-bitartrát · 200 mg", "Koenzym Q10 · 40 mg"] },
-  { title: "Minerály", note: "Hořčík", details: "Minerální vrstvu tvoří hořčík ve formě magnesium bisglycinátu (11 % referenční hodnoty příjmu v jednom 60ml shotu).", ingredients: ["Hořčík · 40 mg"] },
+  { title: "POVZBUZENÍ", note: "Kofein · taurin", details: "Podle etikety obsahuje jeden 60ml shot 180 mg kofeinu a 500 mg taurinu.", ingredients: ["Kofein (bezvodý) · 180 mg", "Taurin · 500 mg"] },
+  { title: "SOUSTŘEDĚNÍ", note: "N-acetyl-L-tyrosin (NALT) · cholin · Lion’s Mane", details: "Podle etikety obsahuje jeden 60ml shot 500 mg N-acetyl-L-tyrosinu, 200 mg cholinu a 250 mg Lion’s Mane.", ingredients: ["N-acetyl-L-tyrosin · 500 mg", "Cholin L-bitartrát · 200 mg", "Lion’s Mane · 250 mg"] },
+  { title: "ROVNOVÁHA", note: "Rhodiola · cordyceps", details: "Podle etikety obsahuje jeden 60ml shot 20 mg extraktu z rhodioly rosea 10:1 a 100 mg cordycepsu BIO.", ingredients: ["Rhodiola rosea extrakt 10:1 · 20 mg", "Cordyceps BIO · 100 mg"] },
+  { title: "VÝŽIVA", note: "Koenzym Q10 · vitaminy B1, B2, B3, B5, B6, B9, B12 a C · hořčík", details: "Vitamín C přispívá k normální funkci imunitního systému. Vitamíny B2, B3, B5, B6, B9, B12 a C přispívají ke snížení míry únavy a vyčerpání. Doplňuje je koenzym Q10 a hořčík. Množství v jednom 60ml shotu:", ingredients: ["Vitamin B1 · 1,4 mg", "Vitamin B2 · 1,3 mg", "Niacin (B3) · 4,7 mg NE", "Kyselina pantothenová (B5) · 2,1 mg", "Vitamin B6 · 1,5 mg", "Kyselina listová (B9) · 67,6 µg", "Vitamin B12 · 2,3 µg", "Vitamin C · 300 mg", "Koenzym Q10 · 40 mg", "Hořčík · 40 mg"] },
  ] as const;
 
 function LayerCard({ layer, onOpen }: { layer: (typeof LAYERS)[number]; onOpen: (el: HTMLButtonElement) => void }) {
@@ -56,8 +56,8 @@ export function Benefits() {
             <svg aria-hidden viewBox="0 0 400 20" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.25em] left-[20%] h-[0.2em] w-[85%] text-bu-lime" fill="none"><path d="M3 12C90 6 220 4 397 9" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /></svg>
           </span>
         </h2>
-        <p className="mt-7 max-w-md text-lg text-forest-deep/80">Vedle kofeinu hrají v receptuře roli i další složky: NALT (forma tyrosinu), cholin potřebný k tvorbě acetylcholinu a Lion’s Mane zkoumaný v souvislosti s kognicí. Recepturu jsme proto postavili na povzbuzení i potřebách mentálně náročných činností.</p>
-        <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <p className="mt-7 max-w-md md:max-w-3xl text-lg text-forest-deep/80">Vedle kofeinu hrají v receptuře roli i další složky: NALT (forma tyrosinu), cholin potřebný k tvorbě acetylcholinu a Lion’s Mane zkoumaný v souvislosti s kognicí. Recepturu jsme proto postavili na povzbuzení i potřebách mentálně náročných činností.</p>
+        <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
           {MOMENTS.map((m, k) => {
             const isRevealed = revealedMoment === k;
             return (
@@ -108,9 +108,10 @@ export function Benefits() {
                 >
                   <img src={m.image} alt={`Ilustrační fotografie: ${m.title}`} loading="lazy" decoding="async" className="moment-photo absolute inset-0 size-full rounded-card border-2 border-forest object-cover" />
                   <figcaption className="moment-cover relative flex h-full flex-col rounded-card border-2 border-forest bg-bu-cream p-5 text-forest">
-                    <h3 className="title-card">{m.title}</h3>
+                    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] opacity-70"><span>0{k + 1}</span><span>Tvůj shot pro:</span></p>
+                    <h3 className="mt-1 title-card">{m.title}</h3>
                     <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
-                    <p className="mt-3 text-sm text-forest-deep/85">— {m.who}</p>
+                    <p className="mt-3 text-sm text-forest-deep/70">— {m.who}</p>
                   </figcaption>
                 </figure>
               </li>
@@ -121,8 +122,10 @@ export function Benefits() {
 
       {/* Čtyři vrstvy — složení v kostce */}
       <div id="slozeni" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-20 pt-6 lg:px-8">
-        <h2 className="display-md text-forest">Čtyři vrstvy.<br />Síla v synergii.</h2>
-        <p className="mt-6 max-w-2xl text-base font-semibold leading-snug text-forest">Čtyři pilíře jedné komplexní receptury, ve které má složení stejnou váhu jako výsledný účinek.</p>
+        <h2 className="display-md text-forest">Čtyři vrstvy.<br />Síla v <span className="relative inline-block">synergii.
+            <svg aria-hidden viewBox="0 0 400 20" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.25em] left-[20%] h-[0.2em] w-[85%] text-bu-lime" fill="none"><path d="M3 12C90 6 220 4 397 9" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /></svg>
+          </span></h2>
+        <p className="mt-6 max-w-2xl text-lg text-forest-deep/80">Čtyři pilíře jedné komplexní receptury, ve které má složení stejnou váhu jako výsledný účinek.</p>
         <div className="mt-10 grid items-center gap-6 md:grid-cols-[1fr_1.1fr_1fr] lg:gap-8">
           {/* Na mobilu (jedno sloupcové skládání nad sebou) mají všechny mezery 24 px,
               aby rozestupy karet působily jednotně; od md výš zůstává původních 16 px. */}

@@ -40,7 +40,7 @@ export function Why() {
                 Začalo to jako studentský projekt, dnes z BoostUpu budujeme značku pro lidi, kterým záleží nejen na účinku, ale i na složení.
               </p>
             </blockquote>
-            <p className="mt-6 font-semibold">Vojta Hlavička, CEO</p>
+            <p className="mt-6 font-semibold">Vojta Hlavačka, CEO</p>
             <Button asChild variant="bu-lime" size="lg" className="mt-8">
               <a href="#koupit">Ochutnej BoostUp <ArrowRight /></a>
             </Button>
@@ -49,7 +49,7 @@ export function Why() {
             <div aria-hidden className="absolute inset-0 translate-x-[6px] translate-y-[6px] rounded-card bg-bu-lime" />
             <img
               src={vojta.url}
-              alt="Vojta Hlavička, zakladatel BoostUp"
+              alt="Vojta Hlavačka, zakladatel BoostUp"
               loading="lazy"
               className="relative aspect-[8/9] w-full rounded-card border-2 border-forest-deep object-cover object-[center_75%]"
             />
@@ -115,15 +115,15 @@ export function LimeStrip() {
 export function FinalCta() {
   return (
     <section id="firmy" className="relative overflow-hidden bg-bu-lime text-forest-deep">
-      <div className="mx-auto grid max-w-7xl items-end gap-8 px-5 pt-14 lg:grid-cols-12 lg:px-8">
+      <div className="mx-auto grid max-w-7xl items-end gap-8 px-5 pt-14 lg:grid-cols-12 lg:px-8 lg:pt-14">
         <div className="pb-2 lg:col-span-5 lg:self-center lg:pb-14">
           <span className="tag bg-forest text-bu-lime">Pro firmy</span>
-          <h2 className="mt-5 display-md">Vaše vlastní<br />firemní lahvička.</h2>
+          <h2 className="relative z-10 mt-5 display-md lg:whitespace-nowrap">Vaše vlastní<br />firemní lahvička.</h2>
           <p className="mt-6 max-w-md text-base leading-relaxed">
             Připravíme BoostUp s personalizovanou etiketou pro vaši firmu — na konference, firemní akce, teambuildingy
             nebo jako dárek pro partnery a klienty.
           </p>
-          <ul className="mt-6 grid gap-3 text-sm font-semibold leading-snug sm:grid-cols-2">
+          <ul className="mt-6 grid gap-3 text-sm font-semibold leading-snug">
             <li>— Etiketa s vaším logem a barvami</li>
             <li>— Na akce, eventy i jako firemní dárek</li>
             <li>— Domluvíme množství i termín na míru</li>
@@ -184,8 +184,10 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-12 pt-16 pb-16 lg:grid-cols-12 lg:gap-12">
           <div className="min-w-0 lg:col-span-5">
-            <h2 className="display-md">Odebírej. Ochutnávej. Buď v obraze.</h2>
-            <div className="mt-4 flex gap-5 text-sm">
+            <h2 className="display-md">Odebírej. Ochutnávej. <span className="relative inline-block">Buď v obraze.
+              <svg aria-hidden viewBox="0 0 400 20" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.25em] left-0 h-[0.2em] w-full text-bu-lime" fill="none"><path d="M3 12C90 6 220 4 397 9" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /></svg>
+            </span></h2>
+            <div className="mt-8 flex gap-5 text-sm">
               {SOCIAL.map(([n, h]) => (
                 <a key={n} className="hover:text-bu-lime" href={h} target="_blank" rel="noreferrer">{n}</a>
               ))}
