@@ -13,7 +13,7 @@ import {
   DEFAULT_SHIPPING_COUNTRIES,
   type DeliveryMethodId,
 } from '@/config/shipping';
-import { useInventory, Order } from '@/context/InventoryContext';
+import { useInventory, Order, PromoCodeUnavailableError } from '@/context/InventoryContext';
 import {
   ArrowLeft,
   ArrowRight,
@@ -628,13 +628,6 @@ const CheckoutPage = () => {
 
       const orderNumber = `BUP${Math.floor(Date.now() / 1000)}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
 
-      // 2. Decrement Stock
-      for (const [flavor, amount] of Object.entries(requiredStock)) {
-        if (amount > 0 && products.some(p => p.sku === flavor)) {
-          await decrementStock(flavor, amount);
-        }
-      }
-
       const shippingCost = shippingCostCzk;
 
       // 3. Create Order Record
@@ -698,6 +691,13 @@ const CheckoutPage = () => {
           setIsProcessing(false);
         });
         return;
+      }
+
+      // Do not deduct stock for an order rejected by the database promo limit.
+      for (const [flavor, amount] of Object.entries(requiredStock)) {
+        if (amount > 0 && products.some(p => p.sku === flavor)) {
+          await decrementStock(flavor, amount);
+        }
       }
 
       // Mark abandoned cart as recovered
@@ -786,9 +786,6 @@ const CheckoutPage = () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             orderNumber: newOrder.id,
-            customerEmail: formData.email,
-            customerName: `${formData.firstName} ${formData.lastName}`.trim(),
-            total: newOrder.total,
             items: newOrder.items.map(item => ({
               ...item,
               // eslint-disable-next-line no-control-regex
@@ -824,6 +821,12 @@ const CheckoutPage = () => {
         });
       }
     } catch (error) {
+      if (error instanceof PromoCodeUnavailableError) {
+        removePromoCode();
+        toast({ title: "Slevový kód nelze použít", description: error.message, variant: "destructive" });
+        setIsProcessing(false);
+        return;
+      }
       console.error('Checkout error:', error);
       toast({
         title: "Technická chyba",
@@ -894,7 +897,16 @@ const CheckoutPage = () => {
       selectedCountry.methods[m.id as DeliveryMethodId] !== null
   );
 
+  const applePaySession = (window as Window & {
+    ApplePaySession?: { canMakePayments(): boolean };
+  }).ApplePaySession;
+  const canOfferApplePay = !hasSubscription && window.isSecureContext && !!applePaySession?.canMakePayments();
+  const canOfferGooglePay = !hasSubscription && window.isSecureContext && /Android.*Chrome\//i.test(navigator.userAgent)
+    && typeof window.PaymentRequest === 'function';
+
   const paymentOptions = [
+    ...(canOfferApplePay ? [{ id: 'apple_pay', icon: CreditCard, title: 'Apple Pay', note: 'Platba přes GoPay' }] : []),
+    ...(canOfferGooglePay ? [{ id: 'google_pay', icon: CreditCard, title: 'Google Pay', note: 'Platba přes GoPay' }] : []),
     {
       id: 'card',
       icon: CreditCard,

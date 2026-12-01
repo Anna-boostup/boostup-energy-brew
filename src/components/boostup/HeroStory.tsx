@@ -19,13 +19,8 @@ export function HeroStory() {
     <section ref={root} id="top" className="relative overflow-x-clip bg-bu-cream pb-20 pt-28 min-[480px]:pt-32 md:pt-40">
       <div className="mx-auto max-w-6xl px-5 text-center lg:px-8">
         <h1 className="display-xl !text-[clamp(2.4rem,7.2vw,6.5rem)] !leading-[1.2] text-forest" data-hero-in>
-          <span className="relative inline-block">
-            PIJ V
-            <svg aria-hidden viewBox="0 0 320 130" preserveAspectRatio="none" className="pointer-events-none absolute -left-[16%] -top-[20%] h-[140%] w-[132%] text-wine" fill="none">
-              <path d="M196 14C140 4 60 10 26 40 2 62 14 98 70 112c60 15 170 12 222-14 30-16 26-50-6-70C252 8 190 4 132 10" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>{" "}
-          MALÝM.
+          PIJ{" "}
+          <span className="font-[Mansalva] font-normal [letter-spacing:-0.16em] text-[#C8CB4F] text-[1.15em]">V MALÝM.</span>
           <br />
           MYSLI VE{" "}
           <span className="relative inline-block">
@@ -35,8 +30,8 @@ export function HeroStory() {
             </svg>
           </span>
         </h1>
-        <p className="mx-auto mt-10 max-w-xl text-lg text-forest md:text-xl" data-hero-in>
-          Funkční 60ml shot pro mentální výkon. Stimulanty, adaptogeny, vitamíny a minerály.
+        <p className="mx-auto mt-10 max-w-xl md:max-w-3xl text-lg text-forest md:text-xl" data-hero-in>
+          Funkční 60ml shot navržený pro soustředění a mentální výkon při práci, studiu i dalších mentálně náročných činnostech. S promyšleným složením, ve kterém povzbuzení funguje v harmonii s klidem.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3" data-hero-in>
           <Button asChild variant="bu-lime" size="xl">

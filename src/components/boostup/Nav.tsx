@@ -12,9 +12,9 @@ const ACTION_ICON_CLASS = "pointer-events-none size-5 shrink-0 sm:size-6";
 
 const LINKS = [
   { href: "#prichute", label: "Příchutě" },
-  { href: "#kdy", label: "Kdy" },
+  { href: "#kdy", label: "Jak funguje" },
   { href: "#slozeni", label: "Složení" },
-  { href: "#proc", label: "Proč BoostUp" },
+  { href: "#proc", label: "Naše vize" },
   { href: "#faq", label: "FAQ" },
   { href: "#firmy", label: "Pro firmy" },
 ];
@@ -93,7 +93,7 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
               <Menu className="size-6" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="top" className="boostup-v2 boostup-v2 bg-bu-cream text-forest-deep lg:hidden [&>button]:text-forest-deep" aria-describedby={undefined}>
+          <SheetContent side="top" className="boostup-v2 bg-bu-cream text-forest-deep lg:hidden [&>button]:text-forest-deep" aria-describedby={undefined}>
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <ul className="mt-10 flex flex-col gap-6 pb-6">
               {LINKS.map((l) => (
@@ -135,10 +135,6 @@ export function Nav({ onOpenCart }: { onOpenCart: () => void }) {
         <a href="#top" className="shrink-0 text-forest" aria-label="BoostUp – domů">
           <Logo className="h-4 min-[360px]:h-5 md:h-5 lg:h-6 xl:h-9" />
         </a>
-        {/*
-          The central links use only the remaining width; the two decorative lines
-          shrink before the controls can overlap. The flex gap guarantees breathing room.
-        */}
         <div data-nav-links className="flex min-w-0 flex-1 items-center justify-center gap-2 xl:gap-4 2xl:gap-6">
           <span aria-hidden className="pointer-events-none h-[2px] min-w-0 max-w-[56px] flex-1 bg-forest xl:max-w-[112px]" />
           <ul className="flex shrink-0 items-center gap-0 xl:gap-1 2xl:gap-2">

@@ -205,12 +205,17 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             const { data, error } = await supabase
                 .from('promo_codes')
                 .select('*')
-                .eq('code', code.toUpperCase())
+                .eq('code', code.trim().toUpperCase())
                 .eq('is_active', true)
                 .single();
 
             if (error || !data) {
                 if (!silent) toast.error('Neplatný nebo neaktivní slevový kód');
+                return false;
+            }
+
+            if (data.max_uses != null && data.uses_count >= data.max_uses) {
+                if (!silent) toast.error('Limit použití tohoto slevového kódu byl vyčerpán');
                 return false;
             }
 
