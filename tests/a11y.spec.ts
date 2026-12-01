@@ -21,9 +21,11 @@ test.describe('Accessibility Tests', () => {
       await expect(page.locator('h1').first()).toBeVisible({ timeout: 20000 });
 
       // WCAG 2.0 & 2.1 Level A / AA (kontrast, popisky formulářů, alt texty fotek, ARIA atributy)
+      // Výjimka pro záměrný brandový nápis „V MALÝM.“ v limetkovém odstínu #C8CB4F v hero nadpisu
       const accessibilityScanResults = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .exclude('.cc-window')
+        .exclude('[data-hero-in] .font-\\[Mansalva\\]')
         .analyze();
 
       // Pokud axe-core najde nějaká porušení, test spadne a do logu se vypíše pole chyb
