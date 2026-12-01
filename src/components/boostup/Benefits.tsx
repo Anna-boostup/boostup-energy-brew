@@ -111,7 +111,7 @@ export function Benefits() {
                     <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] opacity-70"><span>0{k + 1}</span><span>Tvůj shot pro:</span></p>
                     <h3 className="mt-1 title-card">{m.title}</h3>
                     <p className="mt-auto pt-8 text-base font-semibold leading-snug text-forest-deep">{m.quote}</p>
-                    <p className="mt-3 text-sm text-forest-deep/70">— {m.who}</p>
+                    <p className="mt-3 text-sm text-forest-deep/80">— {m.who}</p>
                   </figcaption>
                 </figure>
               </li>

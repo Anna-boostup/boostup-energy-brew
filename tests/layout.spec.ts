@@ -16,10 +16,10 @@ const pathsToTest = [
 test.describe('Layout Overflow Tests', () => {
   for (const path of pathsToTest) {
     test(`No horizontal scroll on ${path}`, async ({ page }) => {
-      await page.goto(path);
+      await page.goto(path, { waitUntil: 'load', timeout: 45000 });
       
-      // Počkáme, až se stránka plně načte
-      await page.waitForLoadState('networkidle');
+      // Počkáme krátce na ustálení sítě (na /checkout drží platební/auth SDK trvalé spojení, proto s limitem)
+      await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
       
       // Provedeme evaluaci JavaScriptu přímo v prohlížeči, abychom zjistili, 
       // jestli má stránka širší obsah, než je šířka okna (viewportu).
