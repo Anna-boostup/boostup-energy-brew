@@ -19,6 +19,17 @@ test.describe('Accessibility Tests', () => {
     test(`Accessibility validation on ${path}`, async ({ page }) => {
       await page.goto(path, { waitUntil: 'load', timeout: 45000 });
       await expect(page.locator('h1').first()).toBeVisible({ timeout: 20000 });
+      // Počkat na dotažení vstupní fade-in animace (např. Framer Motion na /payment/success), aby axe neměřil poloprůhledný stav
+      await expect.poll(async () => {
+        return page.evaluate(() => {
+          let el: HTMLElement | null = document.querySelector('h1');
+          while (el) {
+            if (parseFloat(getComputedStyle(el).opacity) < 0.99) return false;
+            el = el.parentElement;
+          }
+          return true;
+        });
+      }, { timeout: 5000 }).toBe(true);
 
       // WCAG 2.0 & 2.1 Level A / AA (kontrast, popisky formulářů, alt texty fotek, ARIA atributy)
       // Výjimka pro záměrný brandový nápis „V MALÝM.“ v limetkovém odstínu #C8CB4F v hero nadpisu
