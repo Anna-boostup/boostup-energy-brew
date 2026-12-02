@@ -555,12 +555,19 @@ test.describe('Mobilní vykreslení textů', () => {
         await expect(page.locator('[role="dialog"]').first()).toBeVisible();
         expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v mobilním modálu složení').toEqual([]);
         await page.keyboard.press('Escape');
+        await expect(page.locator('[role="dialog"]')).toBeHidden();
 
         // Přidat položku do košíku a zkontrolovat otevřený mobilní CartDrawer
         const addBtn = page.getByTestId('add-to-cart-hero-btn');
         await addBtn.scrollIntoViewIfNeeded();
         await addBtn.click();
-        await expect(page.getByTestId('cart-drawer-checkout-btn')).toBeVisible();
+        const checkoutBtn = page.getByTestId('cart-drawer-checkout-btn');
+        await expect(checkoutBtn).toBeVisible();
+        // Počkat na dokončení vyjížděcí animace šuplíku košíku zprava do 360px viewportu
+        await expect.poll(async () => {
+            const box = await checkoutBtn.boundingBox();
+            return box !== null && box.x >= 0 && box.x + box.width <= 360;
+        }, { timeout: 5000 }).toBe(true);
         expect(await page.evaluate(auditTextRendering), 'Chyby písma/diakritiky v mobilním košíku').toEqual([]);
     });
 });
