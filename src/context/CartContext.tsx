@@ -2,6 +2,7 @@ import React, { createContext, useContext, useReducer, useEffect, ReactNode, use
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { track } from '@vercel/analytics';
+import { captureAndGetUtm, getOrCreateSessionId, isLocalAnalyticsHost } from '@/lib/utm';
 import { useCookieConsent } from './CookieContext';
 import { useAuth } from './AuthContext';
 
@@ -157,6 +158,33 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             pack: item.pack || 1,
             price: item.price
         });
+
+        // Tracking: Native CRM Funnel (Supabase analytics_events)
+        if (typeof window !== 'undefined' && supabase && !isLocalAnalyticsHost(window.location.hostname)) {
+            const sessionId = getOrCreateSessionId();
+            const utm = captureAndGetUtm(window.location.search);
+            void supabase
+                .from('analytics_events')
+                .insert({
+                    event_type: 'add_to_cart',
+                    page_path: window.location.pathname || '/',
+                    session_id: sessionId,
+                    metadata: {
+                        itemId: item.id,
+                        itemName: item.name,
+                        flavor: item.flavor || 'mix',
+                        pack: item.pack || 1,
+                        price: item.price,
+                        userAgent: navigator.userAgent,
+                        referrer: document.referrer,
+                        ...(utm ? { utm } : {}),
+                        timestamp: new Date().toISOString(),
+                    },
+                })
+                .then(({ error }) => {
+                    if (error) console.warn('Cart analytics error:', error.message);
+                });
+        }
 
         // Tracking: Google Analytics 4
         if (typeof window !== 'undefined' && (window as any).gtag) {
