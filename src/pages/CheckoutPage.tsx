@@ -222,7 +222,8 @@ const CheckoutPage = () => {
     billingHouseNumber: '',
     billingCity: '',
     billingZip: '',
-    deliveryMethod: 'personal',
+    // Žádná výchozí doprava: zákazník ji musí vybrat sám.
+    deliveryMethod: '',
     packetaPointId: '',
     paymentMethod: '',
     subMethod: '',
@@ -363,8 +364,9 @@ const CheckoutPage = () => {
     const avail = (['personal', 'zasilkovna', 'courier'] as DeliveryMethodId[]).filter(
       m => selectedCountry.methods[m] !== undefined && selectedCountry.methods[m] !== null
     );
-    if (avail.length > 0 && !avail.includes(formData.deliveryMethod as DeliveryMethodId)) {
-      setFormData(prev => ({ ...prev, deliveryMethod: avail[0], packetaPointId: '' }));
+    // Po změně země zrušit nedostupnou volbu, ale nikdy nevybírat dopravu za zákazníka.
+    if (formData.deliveryMethod && !avail.includes(formData.deliveryMethod as DeliveryMethodId)) {
+      setFormData(prev => ({ ...prev, deliveryMethod: '', packetaPointId: '' }));
     }
   }, [deliveryCountry, formData.deliveryMethod, selectedCountry.methods]);
 
@@ -495,6 +497,7 @@ const CheckoutPage = () => {
       city: 'Město',
       zip: 'PSČ',
       street: 'Ulice',
+      deliveryMethod: 'Způsob dopravy',
       paymentMethod: 'Způsob platby'
     };
 
@@ -542,6 +545,14 @@ const CheckoutPage = () => {
       }
     }
 
+    if (!formData.deliveryMethod) {
+      newErrors.deliveryMethod = 'Prosím vyberte způsob dopravy';
+      missingFields.push(fieldLabels.deliveryMethod);
+    } else if (formData.deliveryMethod === 'zasilkovna' && !formData.packetaPointId) {
+      newErrors.deliveryMethod = 'Prosím vyberte výdejní místo Zásilkovny';
+      missingFields.push('Výdejní místo Zásilkovny');
+    }
+
     if (!formData.paymentMethod) {
       newErrors.paymentMethod = 'Prosím vyberte způsob platby';
       missingFields.push(fieldLabels.paymentMethod);
@@ -555,9 +566,13 @@ const CheckoutPage = () => {
         description: `Prosím vyplňte: ${missingFields.join(', ')}`,
         variant: "destructive"
       });
-      const firstInvalidField = Object.keys(newErrors).find(key => key !== 'paymentMethod');
+      const firstInvalidField = Object.keys(newErrors).find(
+        key => key !== 'paymentMethod' && key !== 'deliveryMethod'
+      );
       if (firstInvalidField) {
         document.querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)?.focus();
+      } else if (newErrors.deliveryMethod) {
+        document.getElementById('checkout-delivery')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       return;
     }
@@ -1011,6 +1026,15 @@ const CheckoutPage = () => {
         ? "border-destructive bg-destructive/5"
         : "border-forest/20 focus:border-forest"
     );
+
+  const clearDeliveryError = () => {
+    if (!errors.deliveryMethod) return;
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.deliveryMethod;
+      return next;
+    });
+  };
 
   const renderFieldError = (fieldKey: string) =>
     errors[fieldKey] ? (
@@ -1547,19 +1571,24 @@ const CheckoutPage = () => {
                     ) : undefined
                   }
                 >
-                  <div className={cn("grid gap-3", deliveryOptions.length >= 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
+                  <div id="checkout-delivery" className={cn("grid scroll-mt-24 gap-3", deliveryOptions.length >= 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
                     {deliveryOptions.map((d) => (
                       <Choice
                         key={d.id}
                         testId={`checkout-shipping-${d.id}`}
                         active={formData.deliveryMethod === d.id}
-                        onClick={() => setFormData(prev => ({ ...prev, deliveryMethod: d.id }))}
+                        onClick={() => {
+                          clearDeliveryError();
+                          setFormData(prev => ({ ...prev, deliveryMethod: d.id }));
+                        }}
                         icon={d.icon}
                         title={d.title}
                         note={d.note}
                       />
                     ))}
                   </div>
+
+                  {renderFieldError('deliveryMethod')}
 
                   {formData.deliveryMethod === 'zasilkovna' && (
                     <div className="mt-4">
@@ -1568,6 +1597,7 @@ const CheckoutPage = () => {
                           country={selectedCountry.packetaCode}
                           onPointSelected={(point: any) => {
                             setSelectedPoint(point);
+                            clearDeliveryError();
                             setFormData(prev => ({ ...prev, packetaPointId: point.id }));
                           }}
                         />
@@ -1718,8 +1748,10 @@ const CheckoutPage = () => {
                     )}
                     <div className="flex justify-between gap-2">
                       <dt>Doprava</dt>
-                      <dd className={cn("font-bold", shippingCostCurrency === 0 && "text-bu-lime")}>
-                        {shippingCostCurrency === 0
+                      <dd className={cn("font-bold", formData.deliveryMethod && shippingCostCurrency === 0 && "text-bu-lime")}>
+                        {!formData.deliveryMethod
+                          ? 'Vyberte dopravu'
+                          : shippingCostCurrency === 0
                           ? 'Zdarma'
                           : formatMoney(shippingCostCurrency, selectedCountry)}
                       </dd>

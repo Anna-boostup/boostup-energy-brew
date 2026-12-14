@@ -86,7 +86,7 @@ test.describe('Full Subscription E2E — nákup + zrušení', () => {
     await page.fill('input[name="zip"]', '110 00');
 
     // ─── 4. Doprava ──────────────────────────────────────────────────────────
-    const homeDelivery = page.getByTestId('checkout-shipping-home_delivery');
+    const homeDelivery = page.getByTestId('checkout-shipping-courier');
     const zasilkovna = page.getByTestId('checkout-shipping-zasilkovna');
     if (await homeDelivery.isVisible({ timeout: 3000 }).catch(() => false)) {
       await homeDelivery.click();

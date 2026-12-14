@@ -57,6 +57,52 @@ test.describe('Validace formuláře – Checkout', () => {
     await expect(toast.first()).toBeVisible({ timeout: 8_000 });
   });
 
+  test('Bez výběru dopravy nejde objednávku odeslat', async ({ page }) => {
+    // Žádná doprava nesmí být předvybraná
+    for (const id of ['personal', 'zasilkovna', 'courier']) {
+      const option = page.getByTestId(`checkout-shipping-${id}`);
+      if (await option.count()) await expect(option).toHaveAttribute('aria-pressed', 'false');
+    }
+    await expect(page.getByText('Vyberte dopravu')).toBeVisible();
+
+    await page.fill('input[name="firstName"]', 'Jan');
+    await page.fill('input[name="lastName"]', 'Tester');
+    await page.fill('input[name="email"]', 'doprava@example.test');
+    await page.fill('input[name="phone"]', '+420 777 000 111');
+    await page.fill('input[name="street"]', 'Testovací');
+    await page.fill('input[name="houseNumber"]', '1');
+    await page.fill('input[name="city"]', 'Brno');
+    await page.fill('input[name="zip"]', '602 00');
+    await page.getByTestId('checkout-payment-card').click();
+
+    await page.locator('button', { hasText: /Závazně objednat/i }).click();
+
+    await expect(page.getByText('Prosím vyberte způsob dopravy')).toBeVisible({ timeout: 8_000 });
+    await expect(page).toHaveURL(/\/checkout/);
+
+    // Po výběru dopravy chyba zmizí
+    await page.getByTestId('checkout-shipping-courier').click();
+    await expect(page.getByText('Prosím vyberte způsob dopravy')).toHaveCount(0);
+  });
+
+  test('Zásilkovna bez výdejního místa nejde odeslat', async ({ page }) => {
+    await page.fill('input[name="firstName"]', 'Jan');
+    await page.fill('input[name="lastName"]', 'Tester');
+    await page.fill('input[name="email"]', 'zasilkovna@example.test');
+    await page.fill('input[name="phone"]', '+420 777 000 112');
+    await page.fill('input[name="street"]', 'Testovací');
+    await page.fill('input[name="houseNumber"]', '1');
+    await page.fill('input[name="city"]', 'Brno');
+    await page.fill('input[name="zip"]', '602 00');
+    await page.getByTestId('checkout-shipping-zasilkovna').click();
+    await page.getByTestId('checkout-payment-card').click();
+
+    await page.locator('button', { hasText: /Závazně objednat/i }).click();
+
+    await expect(page.getByText('Prosím vyberte výdejní místo Zásilkovny')).toBeVisible({ timeout: 8_000 });
+    await expect(page).toHaveURL(/\/checkout/);
+  });
+
   test('Pole Jméno je povinné – červený rámeček při prázdném odeslání', async ({ page }) => {
     const submitBtn = page.locator('button', { hasText: /Závazně objednat/i });
     await submitBtn.click();
@@ -186,12 +232,12 @@ test.describe('Přepínání způsobu doručení', () => {
     await expect(zasilkovnaBtn).toHaveClass(/border-primary/, { timeout: 5_000 });
   });
 
-  test('Osobní vyzvednutí je výchozí volba', async ({ page }) => {
+  test('Žádná doprava není předvybraná', async ({ page }) => {
     const personalBtn = page.locator('button', { hasText: /Osobní vyzvednutí/i }).first();
     await expect(personalBtn).toBeVisible();
-    // Výchozí stav by měl mít active třídu
-    const classList = await personalBtn.getAttribute('class');
-    expect(classList).toMatch(/border-primary/);
+    // Zákazník musí dopravu vybrat sám, nic nesmí být aktivní předem
+    await expect(personalBtn).not.toHaveClass(/border-primary/);
+    await expect(page.locator('[data-testid^="checkout-shipping-"][aria-pressed="true"]')).toHaveCount(0);
   });
 });
 
