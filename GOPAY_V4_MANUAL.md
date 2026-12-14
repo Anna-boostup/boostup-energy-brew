@@ -17,8 +17,8 @@ Cílem je odstranit mezikrok přesměrování na externí bránu `gopay.com` u z
 - **Vytvoření platby (`api/create-gopay-payment.ts`)**:
   - Cenu vždy přepočítává serverově přes `calculateSecureOrderTotal`.
   - **Automatické přepínání v4 / v3**:
-    - Pokud je ve Vercelu vyplněná proměnná `GOPAY_SHAREABLE_KEY` (a `GOPAY_V4_ENABLED` není `'false'`), vytvoří relaci **GoPay API v4 (`mode: 'v4'`)**.
-    - Dokud `GOPAY_SHAREABLE_KEY` vyplněná není, automaticky běží stávající **GoPay API v3 (`mode: 'v3'`)** s přesměrováním na `gw_url`. Nic se tedy nerozbije před nasazením klíčů.
+    - Přímé Apple Pay a Google Pay používají **GoPay API v4 (`mode: 'v4'`)** jen se zadanými klíči a při výslovném nastavení `GOPAY_V4_ENABLED=true`.
+    - Běžná platba kartou i všechny platby při vypnuté v4 zůstávají na hostované **GoPay API v3 (`mode: 'v3'`)**.
     - V režimu `IS_TEST_MODE=true` zůstává aktivní testovací bypass pro Playwright E2E testy.
 - **Duální webhook (`api/gopay-webhook.ts`)**:
   - Zpracovává jak nový **GoPay API v4 webhook** (`POST` JSON s hlavičkou `X-GoPay-Signature`, událost `payments.paid`), tak původní **GoPay API v3 notifikaci** (`GET /api/gopay-webhook?id=...`).
@@ -49,7 +49,7 @@ V projektu `boostup-energy-brew` na Vercelu (**Settings → Environment Variable
 | `GOPAY_V4_GO_ID` | Volitelné | Vyplňte jen pokud se GoID pro v4 liší od stávajícího `GOPAY_GO_ID`. |
 | `GOPAY_V4_CLIENT_ID` | Volitelné | Vyplňte jen pokud se Client ID pro v4 liší od stávajícího `GOPAY_CLIENT_ID`. |
 | `GOPAY_V4_CLIENT_SECRET` | Volitelné | Vyplňte jen pokud se Client Secret pro v4 liší od stávajícího `GOPAY_CLIENT_SECRET`. |
-| `GOPAY_V4_ENABLED` | Volitelné | Výchozí `true`. Nastavením na `false` lze v4 okamžitě vypnout zpět na v3 i při vyplněném `GOPAY_SHAREABLE_KEY`. |
+| `GOPAY_V4_ENABLED` | Pro aktivaci v4 | Výchozí stav je vypnuto. `true` zapíná v4 jen pro přímé peněženky. Návrat na v3: `false` a nové nasazení; webhook dále přijímá v4 notifikace pro již založené platby. |
 
 > Po uložení proměnných na Vercelu spusťte **Redeploy** daného prostředí, aby Edge funkce načetly nové env proměnné.
 
@@ -78,3 +78,10 @@ Endpoint automaticky ověří kryptografický podpis v hlavičce `X-GoPay-Signat
 2. Vyplňte doručovací údaje, zvolte **Google Pay**, zaškrtněte VOP a klikněte na **„Závazně objednat“** → okamžitě vyskočí nativní okno Google Pay s výběrem karty.
 3. Na **iPhonu / Macu v Safari** zvolte **Apple Pay** a klikněte na **„Závazně objednat“** → přímo nad pokladnou se zobrazí nativní tlačítko Apple Pay s potvrzením přes Face ID / Touch ID.
 4. V CRM (`crm-test.drinkboostup.cz`) zkontrolujte, že objednávka přešla po zaplacení ze stavu `pending` na `paid`.
+
+## 4. První kontrola v produkci – bez zaplacení
+
+1. Nasaďte s v4 vypnutou. Nechte stávající produkční údaje v3 ve Vercelu beze změny. Produkční API secret nepřebírejte ze sdílených snímků; jeho výměnu koordinujte s provozovatelem, aby se nepřerušily platby ani oznámení.
+2. Na `www.drinkboostup.cz` vytvořte jednu označenou interní objednávku v CZK, zvolte běžnou platbu kartou a ověřte, že se otevře hostovaná GoPay brána se správnou částkou a referencí. Pokud je k dispozici osobní odběr, použijte ho místo dopravce.
+3. Na bráně nic neplaťte ani nezadávejte kartu. Po zavření okna ověřte v CRM, že objednávka není zaplacená, a standardním postupem ji ukliďte. Zahájení může i bez zaplacení vytvořit objednávku, rezervaci nebo zápis v CRM.
+4. Tento postup potvrzuje pouze vytvoření platby v3. Produkční v4 zapněte odděleně až po ověření GoPay konfigurace pro přímé peněženky, registrace Apple Pay a kompatibility se Stripe Express. Po zapnutí ověřte také podepsané oznámení; otevření brány bez zaplacení jej neověří.

@@ -47,7 +47,7 @@ async function fulfillPaidOrder({
     // 0. Zjistit aktuální stav objednávky
     const { data: currentOrder, error: fetchError } = await supabaseAdmin
         .from('orders')
-        .select('status')
+        .select('status, delivery_info')
         .eq('id', orderNumber)
         .single();
 
@@ -64,7 +64,11 @@ async function fulfillPaidOrder({
     // 1. Update status in DB
     const { error: updateError } = await supabaseAdmin
         .from('orders')
-        .update({ status: 'paid' })
+        // Uložit i ověřené ID platby, aby CRM mohlo platbu dohledat a vrátit.
+        .update({
+            status: 'paid',
+            delivery_info: { ...(currentOrder.delivery_info || {}), gopayPaymentId: paymentId },
+        })
         .eq('id', orderNumber);
 
     if (updateError) {
@@ -199,6 +203,7 @@ export default async function handler(req: Request) {
             body: 'grant_type=client_credentials&scope=payment-all'
         });
 
+        if (!tokenRes.ok) throw new Error('GoPay authentication failed');
         const tokenData = await tokenRes.json();
         const accessToken = tokenData.access_token;
 
@@ -210,10 +215,12 @@ export default async function handler(req: Request) {
             }
         });
 
+        if (!statusRes.ok) throw new Error('GoPay payment status unavailable');
         const paymentData = await statusRes.json();
         console.log('[GoPay Webhook] Payment status:', paymentData.state, '| Order:', paymentData.order_number);
 
         if (paymentData.state === 'PAID') {
+            if (String(paymentData.id) !== paymentId) throw new Error('GoPay payment ID mismatch');
             await fulfillPaidOrder({
                 orderNumber: paymentData.order_number,
                 paymentId: String(paymentId),

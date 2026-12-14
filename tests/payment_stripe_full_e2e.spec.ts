@@ -99,7 +99,7 @@ test.describe('Full Stripe E2E — Real Gateway + Webhook', () => {
     await page.fill('input[name="zip"]', '110 00');
 
     // 4. Vybrat dopravu
-    const homeDelivery = page.getByTestId('checkout-shipping-home_delivery');
+    const homeDelivery = page.getByTestId('checkout-shipping-courier');
     const zasilkovna = page.getByTestId('checkout-shipping-zasilkovna');
     if (await homeDelivery.isVisible({ timeout: 3000 }).catch(() => false)) {
       await homeDelivery.click();
@@ -257,7 +257,7 @@ test.describe('Full Stripe E2E — Real Gateway + Webhook', () => {
     await page.fill('input[name="zip"]', '110 00');
 
     // Vybrat dopravu (stejně jako v Test 1)
-    const homeDelivery2 = page.getByTestId('checkout-shipping-home_delivery');
+    const homeDelivery2 = page.getByTestId('checkout-shipping-courier');
     const zasilkovna2 = page.getByTestId('checkout-shipping-zasilkovna');
     if (await homeDelivery2.isVisible({ timeout: 3000 }).catch(() => false)) {
       await homeDelivery2.click();

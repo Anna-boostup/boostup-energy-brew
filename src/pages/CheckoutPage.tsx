@@ -188,6 +188,17 @@ const CheckoutPage = () => {
 
   // Payment States
   const [, setIsRedirecting] = useState(false);
+  // Odchod na platební bránu: místo prázdného košíku ukázat „Přesměrováváme…“
+  const [isLeavingToGateway, setIsLeavingToGateway] = useState(false);
+
+  useEffect(() => {
+    // Návrat tlačítkem Zpět z brány (bfcache) nesmí nechat stránku viset na přesměrování
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsLeavingToGateway(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
   const [clientSecret] = useState<string | null>(null);
   const [isStripeModalOpen, setIsStripeModalOpen] = useState(false);
@@ -222,7 +233,8 @@ const CheckoutPage = () => {
     billingHouseNumber: '',
     billingCity: '',
     billingZip: '',
-    deliveryMethod: 'personal',
+    // Žádná výchozí doprava: zákazník ji musí vybrat sám.
+    deliveryMethod: '',
     packetaPointId: '',
     paymentMethod: '',
     subMethod: '',
@@ -363,8 +375,9 @@ const CheckoutPage = () => {
     const avail = (['personal', 'zasilkovna', 'courier'] as DeliveryMethodId[]).filter(
       m => selectedCountry.methods[m] !== undefined && selectedCountry.methods[m] !== null
     );
-    if (avail.length > 0 && !avail.includes(formData.deliveryMethod as DeliveryMethodId)) {
-      setFormData(prev => ({ ...prev, deliveryMethod: avail[0], packetaPointId: '' }));
+    // Po změně země zrušit nedostupnou volbu, ale nikdy nevybírat dopravu za zákazníka.
+    if (formData.deliveryMethod && !avail.includes(formData.deliveryMethod as DeliveryMethodId)) {
+      setFormData(prev => ({ ...prev, deliveryMethod: '', packetaPointId: '' }));
     }
   }, [deliveryCountry, formData.deliveryMethod, selectedCountry.methods]);
 
@@ -479,6 +492,13 @@ const CheckoutPage = () => {
     }
   };
 
+  const leaveCheckoutTo = (url: string) => {
+    // Stejná dávka renderu: košík se vyprázdní, ale zobrazí se přesměrování
+    setIsLeavingToGateway(true);
+    clearCart();
+    window.location.href = url;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -495,6 +515,7 @@ const CheckoutPage = () => {
       city: 'Město',
       zip: 'PSČ',
       street: 'Ulice',
+      deliveryMethod: 'Způsob dopravy',
       paymentMethod: 'Způsob platby'
     };
 
@@ -542,6 +563,14 @@ const CheckoutPage = () => {
       }
     }
 
+    if (!formData.deliveryMethod) {
+      newErrors.deliveryMethod = 'Prosím vyberte způsob dopravy';
+      missingFields.push(fieldLabels.deliveryMethod);
+    } else if (formData.deliveryMethod === 'zasilkovna' && !formData.packetaPointId) {
+      newErrors.deliveryMethod = 'Prosím vyberte výdejní místo Zásilkovny';
+      missingFields.push('Výdejní místo Zásilkovny');
+    }
+
     if (!formData.paymentMethod) {
       newErrors.paymentMethod = 'Prosím vyberte způsob platby';
       missingFields.push(fieldLabels.paymentMethod);
@@ -555,9 +584,13 @@ const CheckoutPage = () => {
         description: `Prosím vyplňte: ${missingFields.join(', ')}`,
         variant: "destructive"
       });
-      const firstInvalidField = Object.keys(newErrors).find(key => key !== 'paymentMethod');
+      const firstInvalidField = Object.keys(newErrors).find(
+        key => key !== 'paymentMethod' && key !== 'deliveryMethod'
+      );
       if (firstInvalidField) {
         document.querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)?.focus();
+      } else if (newErrors.deliveryMethod) {
+        document.getElementById('checkout-delivery')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       return;
     }
@@ -816,8 +849,7 @@ const CheckoutPage = () => {
           const stripeData = await stripeRes.json();
           if (stripeRes.ok && stripeData.url) {
             reusableOrderRef.current = null;
-            clearCart();
-            window.location.href = stripeData.url;
+            leaveCheckoutTo(stripeData.url);
             return;
           } else {
             throw new Error(stripeData.error || 'Nepodařilo se vytvořit Stripe relaci');
@@ -886,6 +918,7 @@ const CheckoutPage = () => {
             const directOutcome = await runDirectGooglePayPayment(gopayData, {
               onBefore3DSRedirect: () => {
                 reusableOrderRef.current = null;
+                setIsLeavingToGateway(true);
                 clearCart();
               },
             });
@@ -920,8 +953,7 @@ const CheckoutPage = () => {
             if (directOutcome.outcome === 'unavailable') {
               if (gopayData.gw_url) {
                 reusableOrderRef.current = null;
-                clearCart();
-                window.location.href = gopayData.gw_url;
+                leaveCheckoutTo(gopayData.gw_url);
                 return;
               }
               throw new Error('Google Pay není v tomto prohlížeči dostupný.');
@@ -951,8 +983,7 @@ const CheckoutPage = () => {
 
         if (gopayData.gw_url) {
           reusableOrderRef.current = null;
-          clearCart();
-          window.location.href = gopayData.gw_url;
+          leaveCheckoutTo(gopayData.gw_url);
           return;
         }
 
@@ -1011,6 +1042,15 @@ const CheckoutPage = () => {
         ? "border-destructive bg-destructive/5"
         : "border-forest/20 focus:border-forest"
     );
+
+  const clearDeliveryError = () => {
+    if (!errors.deliveryMethod) return;
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.deliveryMethod;
+      return next;
+    });
+  };
 
   const renderFieldError = (fieldKey: string) =>
     errors[fieldKey] ? (
@@ -1102,7 +1142,17 @@ const CheckoutPage = () => {
       <main className="mx-auto max-w-6xl px-5 py-10 lg:px-8 lg:py-14">
         <h1 className="display-md text-forest">Dokončení nákupu</h1>
 
-        {cart.length === 0 ? (
+        {isLeavingToGateway ? (
+          <div
+            data-testid="checkout-redirecting"
+            role="status"
+            className="mt-8 flex flex-col items-center gap-3 rounded-card border-2 border-forest/20 p-10 text-center"
+          >
+            <Loader2 className="size-8 animate-spin text-forest" aria-hidden="true" />
+            <p className="title-card text-forest">Přesměrováváme na platební bránu…</p>
+            <p className="text-base text-forest-deep/75">Prosím nezavírejte okno.</p>
+          </div>
+        ) : cart.length === 0 ? (
           <div className="mt-8 rounded-card border-2 border-dashed border-forest/40 p-10 text-center">
             <p className="title-card text-forest">Košík je prázdný</p>
             <p className="mt-2 text-base text-forest-deep/75">
@@ -1547,19 +1597,24 @@ const CheckoutPage = () => {
                     ) : undefined
                   }
                 >
-                  <div className={cn("grid gap-3", deliveryOptions.length >= 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
+                  <div id="checkout-delivery" className={cn("grid scroll-mt-24 gap-3", deliveryOptions.length >= 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
                     {deliveryOptions.map((d) => (
                       <Choice
                         key={d.id}
                         testId={`checkout-shipping-${d.id}`}
                         active={formData.deliveryMethod === d.id}
-                        onClick={() => setFormData(prev => ({ ...prev, deliveryMethod: d.id }))}
+                        onClick={() => {
+                          clearDeliveryError();
+                          setFormData(prev => ({ ...prev, deliveryMethod: d.id }));
+                        }}
                         icon={d.icon}
                         title={d.title}
                         note={d.note}
                       />
                     ))}
                   </div>
+
+                  {renderFieldError('deliveryMethod')}
 
                   {formData.deliveryMethod === 'zasilkovna' && (
                     <div className="mt-4">
@@ -1568,6 +1623,7 @@ const CheckoutPage = () => {
                           country={selectedCountry.packetaCode}
                           onPointSelected={(point: any) => {
                             setSelectedPoint(point);
+                            clearDeliveryError();
                             setFormData(prev => ({ ...prev, packetaPointId: point.id }));
                           }}
                         />
@@ -1718,8 +1774,10 @@ const CheckoutPage = () => {
                     )}
                     <div className="flex justify-between gap-2">
                       <dt>Doprava</dt>
-                      <dd className={cn("font-bold", shippingCostCurrency === 0 && "text-bu-lime")}>
-                        {shippingCostCurrency === 0
+                      <dd className={cn("font-bold", formData.deliveryMethod && shippingCostCurrency === 0 && "text-bu-lime")}>
+                        {!formData.deliveryMethod
+                          ? 'Vyberte dopravu'
+                          : shippingCostCurrency === 0
                           ? 'Zdarma'
                           : formatMoney(shippingCostCurrency, selectedCountry)}
                       </dd>
@@ -1832,14 +1890,14 @@ const CheckoutPage = () => {
           }}
           onBefore3DSRedirect={() => {
             reusableOrderRef.current = null;
+            setIsLeavingToGateway(true);
             clearCart();
           }}
           onFallbackRedirect={(gwUrl) => {
             reusableOrderRef.current = null;
             setIsGopayWalletModalOpen(false);
             setGopayPreAttachedSdk(null);
-            clearCart();
-            window.location.href = gwUrl;
+            leaveCheckoutTo(gwUrl);
           }}
           onClose={() => {
             setIsGopayWalletModalOpen(false);
