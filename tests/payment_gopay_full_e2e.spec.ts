@@ -174,7 +174,7 @@ test.describe('Full GoPay E2E — Real Gateway', () => {
     await page.fill('input[name="zip"]', '110 00');
 
     // 4. Vybrat dopravu
-    const homeDelivery = page.getByTestId('checkout-shipping-home_delivery');
+    const homeDelivery = page.getByTestId('checkout-shipping-courier');
     const zasilkovna = page.getByTestId('checkout-shipping-zasilkovna');
     if (await homeDelivery.isVisible({ timeout: 3000 }).catch(() => false)) {
       await homeDelivery.click();

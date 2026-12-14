@@ -39,7 +39,16 @@ import { Label } from "@/components/ui/label";
 import { Button } from '@/components/ui/button';
 import PacketaWidget from '@/components/PacketaWidget';
 import { useToast } from '@/hooks/use-toast';
+import type { GoPayBrowserSDK } from '@gopaycz/gopay-js-sdk-browser';
 import { StripePaymentModal } from '@/components/stripe/StripePaymentModal';
+import { GoPayV4WalletModal } from '@/components/checkout/GoPayV4WalletModal';
+import {
+  isGoPayV4Session,
+  preloadGoPayWalletResources,
+  runDirectGooglePayPayment,
+  type GoPayV4SessionPayload,
+  type GoPayWalletMethod,
+} from '@/lib/gopayV4Wallet';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import StripeExpressButtons from '@/components/stripe/StripeExpressButtons';
@@ -179,9 +188,28 @@ const CheckoutPage = () => {
 
   // Payment States
   const [, setIsRedirecting] = useState(false);
+  // Odchod na platební bránu: místo prázdného košíku ukázat „Přesměrováváme…“
+  const [isLeavingToGateway, setIsLeavingToGateway] = useState(false);
+
+  useEffect(() => {
+    // Návrat tlačítkem Zpět z brány (bfcache) nesmí nechat stránku viset na přesměrování
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsLeavingToGateway(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
   const [clientSecret] = useState<string | null>(null);
   const [isStripeModalOpen, setIsStripeModalOpen] = useState(false);
+  const [gopayWalletSession, setGopayWalletSession] = useState<GoPayV4SessionPayload | null>(null);
+  const [gopayPreAttachedSdk, setGopayPreAttachedSdk] = useState<GoPayBrowserSDK | null>(null);
+  const [isGopayWalletModalOpen, setIsGopayWalletModalOpen] = useState(false);
+  const reusableOrderRef = useRef<{
+    order: Order;
+    signature: string;
+    v4Session?: GoPayV4SessionPayload;
+  } | null>(null);
   const [, startTransition] = useTransition();
 
   // Billing Address State
@@ -205,7 +233,8 @@ const CheckoutPage = () => {
     billingHouseNumber: '',
     billingCity: '',
     billingZip: '',
-    deliveryMethod: 'personal',
+    // Žádná výchozí doprava: zákazník ji musí vybrat sám.
+    deliveryMethod: '',
     packetaPointId: '',
     paymentMethod: '',
     subMethod: '',
@@ -346,8 +375,9 @@ const CheckoutPage = () => {
     const avail = (['personal', 'zasilkovna', 'courier'] as DeliveryMethodId[]).filter(
       m => selectedCountry.methods[m] !== undefined && selectedCountry.methods[m] !== null
     );
-    if (avail.length > 0 && !avail.includes(formData.deliveryMethod as DeliveryMethodId)) {
-      setFormData(prev => ({ ...prev, deliveryMethod: avail[0], packetaPointId: '' }));
+    // Po změně země zrušit nedostupnou volbu, ale nikdy nevybírat dopravu za zákazníka.
+    if (formData.deliveryMethod && !avail.includes(formData.deliveryMethod as DeliveryMethodId)) {
+      setFormData(prev => ({ ...prev, deliveryMethod: '', packetaPointId: '' }));
     }
   }, [deliveryCountry, formData.deliveryMethod, selectedCountry.methods]);
 
@@ -462,6 +492,13 @@ const CheckoutPage = () => {
     }
   };
 
+  const leaveCheckoutTo = (url: string) => {
+    // Stejná dávka renderu: košík se vyprázdní, ale zobrazí se přesměrování
+    setIsLeavingToGateway(true);
+    clearCart();
+    window.location.href = url;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -478,6 +515,7 @@ const CheckoutPage = () => {
       city: 'Město',
       zip: 'PSČ',
       street: 'Ulice',
+      deliveryMethod: 'Způsob dopravy',
       paymentMethod: 'Způsob platby'
     };
 
@@ -525,6 +563,14 @@ const CheckoutPage = () => {
       }
     }
 
+    if (!formData.deliveryMethod) {
+      newErrors.deliveryMethod = 'Prosím vyberte způsob dopravy';
+      missingFields.push(fieldLabels.deliveryMethod);
+    } else if (formData.deliveryMethod === 'zasilkovna' && !formData.packetaPointId) {
+      newErrors.deliveryMethod = 'Prosím vyberte výdejní místo Zásilkovny';
+      missingFields.push('Výdejní místo Zásilkovny');
+    }
+
     if (!formData.paymentMethod) {
       newErrors.paymentMethod = 'Prosím vyberte způsob platby';
       missingFields.push(fieldLabels.paymentMethod);
@@ -538,9 +584,13 @@ const CheckoutPage = () => {
         description: `Prosím vyplňte: ${missingFields.join(', ')}`,
         variant: "destructive"
       });
-      const firstInvalidField = Object.keys(newErrors).find(key => key !== 'paymentMethod');
+      const firstInvalidField = Object.keys(newErrors).find(
+        key => key !== 'paymentMethod' && key !== 'deliveryMethod'
+      );
       if (firstInvalidField) {
         document.querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)?.focus();
+      } else if (newErrors.deliveryMethod) {
+        document.getElementById('checkout-delivery')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       return;
     }
@@ -626,95 +676,136 @@ const CheckoutPage = () => {
         }
       }
 
-      const orderNumber = `BUP${Math.floor(Date.now() / 1000)}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
-
       const shippingCost = shippingCostCzk;
-
-      // 3. Create Order Record
-      const newOrder: Order = {
-        id: orderNumber,
-        date: new Date().toISOString(),
-        customer: {
-          name: `${formData.firstName || ''} ${formData.lastName || ''}`.trim() || formData.email,
-          email: formData.email,
-        },
-        delivery_info: {
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          phone: formData.phone,
-          street: formData.street,
-          city: formData.city,
-          zip: formData.zip,
-          houseNumber: formData.houseNumber,
-          billingSameAsDelivery,
-          isCompany: formData.isCompany,
-          companyName: formData.companyName,
-          ico: formData.ico,
-          dic: formData.dic,
-          billingStreet: billingSameAsDelivery ? formData.street : formData.billingStreet,
-          billingHouseNumber: billingSameAsDelivery ? formData.houseNumber : formData.billingHouseNumber,
-          billingCity: billingSameAsDelivery ? formData.city : formData.billingCity,
-          billingZip: billingSameAsDelivery ? formData.zip : formData.billingZip,
-          deliveryMethod: formData.deliveryMethod,
-          paymentMethod: formData.paymentMethod,
-          packetaPointId: formData.packetaPointId,
-          promoCode: appliedPromoCode?.code || null,
-          country: selectedCountry.code,
-          currency: selectedCountry.currency,
-          chargedTotal: orderTotalCurrency,
-        },
-        items: cart.map(item => {
-          const finalPrice = item.subscriptionInterval ? item.price * (1 - subDiscountPct / 100) : item.price;
-          return {
-            sku: item.flavorMode === 'mix' ? `mix-${item.pack}` : `${item.flavor}-${item.pack}`,
-            name: item.name,
-            quantity: item.quantity,
-            price: parseFloat(finalPrice.toFixed(2)),
-            mixConfiguration: item.mixConfiguration,
-            subscriptionInterval: item.subscriptionInterval
-          };
-        }),
+      const orderSignature = JSON.stringify({
+        email: formData.email.trim().toLowerCase(),
+        deliveryMethod: formData.deliveryMethod,
+        packetaPointId: formData.packetaPointId,
+        country: selectedCountry.code,
+        currency: selectedCountry.currency,
+        promoCode: appliedPromoCode?.code || null,
         total: cartTotal + shippingCost,
-        status: 'pending',
-        is_subscription_order: cart.some(item => !!item.subscriptionInterval)
-      };
+        items: cart.map((item) => [
+          item.id,
+          item.quantity,
+          item.pack,
+          item.flavor,
+          item.flavorMode,
+          item.subscriptionInterval || null,
+        ]),
+      });
 
-      const orderSaved = await addOrder(newOrder);
+      let newOrder: Order;
+      const cachedAttempt = reusableOrderRef.current;
 
-      if (!orderSaved) {
-        toast({
-          title: "Chyba",
-          description: "Nepodařilo se uložit objednávku. Zkuste to prosím znovu.",
-          variant: "destructive"
-        });
-        startTransition(() => {
-          setIsProcessing(false);
-        });
-        return;
-      }
-
-      // Do not deduct stock for an order rejected by the database promo limit.
-      for (const [flavor, amount] of Object.entries(requiredStock)) {
-        if (amount > 0 && products.some(p => p.sku === flavor)) {
-          await decrementStock(flavor, amount);
+      if (cachedAttempt && cachedAttempt.signature === orderSignature) {
+        newOrder = {
+          ...cachedAttempt.order,
+          delivery_info: {
+            ...cachedAttempt.order.delivery_info,
+            paymentMethod: formData.paymentMethod,
+          },
+        };
+        if (cachedAttempt.order.delivery_info?.paymentMethod !== formData.paymentMethod) {
+          await supabase
+            .from('orders')
+            .update({ delivery_info: newOrder.delivery_info })
+            .eq('id', newOrder.id);
         }
+        reusableOrderRef.current = { ...cachedAttempt, order: newOrder };
+      } else {
+        const orderNumber = `BUP${Math.floor(Date.now() / 1000)}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`;
+
+        // 3. Create Order Record
+        newOrder = {
+          id: orderNumber,
+          date: new Date().toISOString(),
+          customer: {
+            name: `${formData.firstName || ''} ${formData.lastName || ''}`.trim() || formData.email,
+            email: formData.email,
+          },
+          delivery_info: {
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            phone: formData.phone,
+            street: formData.street,
+            city: formData.city,
+            zip: formData.zip,
+            houseNumber: formData.houseNumber,
+            billingSameAsDelivery,
+            isCompany: formData.isCompany,
+            companyName: formData.companyName,
+            ico: formData.ico,
+            dic: formData.dic,
+            billingStreet: billingSameAsDelivery ? formData.street : formData.billingStreet,
+            billingHouseNumber: billingSameAsDelivery ? formData.houseNumber : formData.billingHouseNumber,
+            billingCity: billingSameAsDelivery ? formData.city : formData.billingCity,
+            billingZip: billingSameAsDelivery ? formData.zip : formData.billingZip,
+            deliveryMethod: formData.deliveryMethod,
+            paymentMethod: formData.paymentMethod,
+            packetaPointId: formData.packetaPointId,
+            promoCode: appliedPromoCode?.code || null,
+            country: selectedCountry.code,
+            currency: selectedCountry.currency,
+            chargedTotal: orderTotalCurrency,
+          },
+          items: cart.map(item => {
+            const finalPrice = item.subscriptionInterval ? item.price * (1 - subDiscountPct / 100) : item.price;
+            return {
+              sku: item.flavorMode === 'mix' ? `mix-${item.pack}` : `${item.flavor}-${item.pack}`,
+              name: item.name,
+              quantity: item.quantity,
+              price: parseFloat(finalPrice.toFixed(2)),
+              mixConfiguration: item.mixConfiguration,
+              subscriptionInterval: item.subscriptionInterval
+            };
+          }),
+          total: cartTotal + shippingCost,
+          status: 'pending',
+          is_subscription_order: cart.some(item => !!item.subscriptionInterval)
+        };
+
+        const orderSaved = await addOrder(newOrder);
+
+        if (!orderSaved) {
+          toast({
+            title: "Chyba",
+            description: "Nepodařilo se uložit objednávku. Zkuste to prosím znovu.",
+            variant: "destructive"
+          });
+          startTransition(() => {
+            setIsProcessing(false);
+          });
+          return;
+        }
+
+        // Do not deduct stock for an order rejected by the database promo limit.
+        for (const [flavor, amount] of Object.entries(requiredStock)) {
+          if (amount > 0 && products.some(p => p.sku === flavor)) {
+            await decrementStock(flavor, amount);
+          }
+        }
+
+        // Mark abandoned cart as recovered
+        try {
+          await fetch('/api/abandoned-cart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: formData.email, action: 'recover' })
+          });
+        } catch (e) {
+          console.warn('Failed to recover abandoned cart:', e);
+        }
+
+        reusableOrderRef.current = { order: newOrder, signature: orderSignature };
       }
 
-      // Mark abandoned cart as recovered
-      try {
-        await fetch('/api/abandoned-cart', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: formData.email, action: 'recover' })
-        });
-      } catch (e) {
-        console.warn('Failed to recover abandoned cart:', e);
-      }
-
+      const orderNumber = newOrder.id;
       const isSubscription = cart.some(item => item.subscriptionInterval);
 
       // Manual Bank Transfer
       if (formData.paymentMethod === 'transfer_manual') {
+        reusableOrderRef.current = null;
         clearCart();
         const finalTotal = cartTotal + shippingCost;
         void sendOrderConfirmationEmail(
@@ -757,8 +848,8 @@ const CheckoutPage = () => {
 
           const stripeData = await stripeRes.json();
           if (stripeRes.ok && stripeData.url) {
-            clearCart();
-            window.location.href = stripeData.url;
+            reusableOrderRef.current = null;
+            leaveCheckoutTo(stripeData.url);
             return;
           } else {
             throw new Error(stripeData.error || 'Nepodařilo se vytvořit Stripe relaci');
@@ -777,41 +868,126 @@ const CheckoutPage = () => {
         }
       }
 
-      // GoPay (FOR REGULAR CARD/FAST TRANSFER)
+      // GoPay (KARTA / PŘÍMÉ APPLE PAY & GOOGLE PAY V4)
       setPendingOrder(newOrder);
       setIsRedirecting(true);
       try {
-        const gopayRes = await fetch('/api/create-gopay-payment', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderNumber: newOrder.id,
-            customerEmail: formData.email,
-            customerName: `${formData.firstName} ${formData.lastName}`.trim(),
-            total: newOrder.total,
-            items: newOrder.items.map(item => ({
-              ...item,
-              // eslint-disable-next-line no-control-regex
-              name: item.name.replace(/[^\x00-\xFF\u0100-\u017F]/g, '').trim()
-            }))
-          }),
-        });
+        let gopayData: any = reusableOrderRef.current?.v4Session;
+        let gopayOk = Boolean(gopayData);
 
-        const gopayData = await gopayRes.json();
-        if (gopayRes.ok && gopayData.gw_url && gopayData.id) {
-          await supabase.from('orders').update({
-            delivery_info: {
-              ...newOrder.delivery_info,
-              gopayPaymentId: gopayData.id
-            }
-          }).eq('id', newOrder.id);
-
-          clearCart();
-          window.location.href = gopayData.gw_url;
-          return;
-        } else {
-          throw new Error(gopayData.error || 'Nepodařilo se vytvořit GoPay platbu');
+        if (!gopayData) {
+          const gopayRes = await fetch('/api/create-gopay-payment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              orderNumber: newOrder.id,
+              items: newOrder.items.map(item => ({
+                ...item,
+                // eslint-disable-next-line no-control-regex
+                name: item.name.replace(/[^\x00-\xFF\u0100-\u017F]/g, '').trim()
+              }))
+            }),
+          });
+          gopayOk = gopayRes.ok;
+          gopayData = await gopayRes.json();
         }
+
+        if (!gopayOk || !gopayData?.id) {
+          throw new Error(gopayData?.error || 'Nepodařilo se vytvořit GoPay platbu');
+        }
+
+        await supabase.from('orders').update({
+          delivery_info: {
+            ...newOrder.delivery_info,
+            gopayPaymentId: gopayData.id
+          }
+        }).eq('id', newOrder.id);
+
+        const isDirectWalletChoice =
+          formData.paymentMethod === 'google_pay' || formData.paymentMethod === 'apple_pay';
+
+        // GoPay API v4: přímá platba peněženkou na naší stránce bez přesměrování na gopay.com
+        if (isDirectWalletChoice && isGoPayV4Session(gopayData)) {
+          reusableOrderRef.current = {
+            order: newOrder,
+            signature: orderSignature,
+            v4Session: gopayData,
+          };
+
+          if (formData.paymentMethod === 'google_pay') {
+            const directOutcome = await runDirectGooglePayPayment(gopayData, {
+              onBefore3DSRedirect: () => {
+                reusableOrderRef.current = null;
+                setIsLeavingToGateway(true);
+                clearCart();
+              },
+            });
+
+            if (directOutcome.outcome === 'succeeded') {
+              reusableOrderRef.current = null;
+              clearCart();
+              navigate(
+                `/payment/success?paymentId=${encodeURIComponent(gopayData.id)}&orderNumber=${encodeURIComponent(newOrder.id)}&amount=${newOrder.total}&provider=gopay`
+              );
+              return;
+            }
+
+            if (directOutcome.outcome === 'canceled') {
+              startTransition(() => {
+                setIsProcessing(false);
+                setIsRedirecting(false);
+              });
+              return;
+            }
+
+            if (directOutcome.outcome === 'needs_button') {
+              setGopayPreAttachedSdk(directOutcome.sdk);
+              setGopayWalletSession(gopayData);
+              setIsGopayWalletModalOpen(true);
+              startTransition(() => {
+                setIsRedirecting(false);
+              });
+              return;
+            }
+
+            if (directOutcome.outcome === 'unavailable') {
+              if (gopayData.gw_url) {
+                reusableOrderRef.current = null;
+                leaveCheckoutTo(gopayData.gw_url);
+                return;
+              }
+              throw new Error('Google Pay není v tomto prohlížeči dostupný.');
+            }
+
+            toast({
+              title: 'Platba nebyla schválena',
+              description: directOutcome.message || 'Zkuste prosím jinou kartu nebo platební metodu.',
+              variant: 'destructive',
+            });
+            startTransition(() => {
+              setIsProcessing(false);
+              setIsRedirecting(false);
+            });
+            return;
+          }
+
+          // Apple Pay (GoPay API v4): otevře nativní <apple-pay-button> přímo nad pokladnou
+          setGopayPreAttachedSdk(null);
+          setGopayWalletSession(gopayData);
+          setIsGopayWalletModalOpen(true);
+          startTransition(() => {
+            setIsRedirecting(false);
+          });
+          return;
+        }
+
+        if (gopayData.gw_url) {
+          reusableOrderRef.current = null;
+          leaveCheckoutTo(gopayData.gw_url);
+          return;
+        }
+
+        throw new Error(gopayData.error || 'Nepodařilo se vytvořit GoPay platbu');
       } catch (gopayError: any) {
         toast({
           title: "Chyba platby",
@@ -867,6 +1043,15 @@ const CheckoutPage = () => {
         : "border-forest/20 focus:border-forest"
     );
 
+  const clearDeliveryError = () => {
+    if (!errors.deliveryMethod) return;
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.deliveryMethod;
+      return next;
+    });
+  };
+
   const renderFieldError = (fieldKey: string) =>
     errors[fieldKey] ? (
       <p id={`${fieldKey}-error`} className="mt-1 flex items-center gap-1 text-xs font-semibold text-destructive">
@@ -900,7 +1085,28 @@ const CheckoutPage = () => {
       selectedCountry.methods[m.id as DeliveryMethodId] !== null
   );
 
+  useEffect(() => {
+    if (formData.paymentMethod === 'apple_pay' || formData.paymentMethod === 'google_pay') {
+      preloadGoPayWalletResources(formData.paymentMethod);
+    }
+  }, [formData.paymentMethod]);
+
+  const applePaySession = (window as Window & {
+    ApplePaySession?: { canMakePayments(): boolean };
+  }).ApplePaySession;
+  const isSafariOnly =
+    /Safari\//i.test(navigator.userAgent) &&
+    !/(Chrome|Chromium|CriOS|Edg|OPR)\//i.test(navigator.userAgent);
+  const canOfferApplePay = !hasSubscription && window.isSecureContext && !!applePaySession?.canMakePayments();
+  const canOfferGooglePay =
+    !hasSubscription &&
+    window.isSecureContext &&
+    !isSafariOnly &&
+    typeof window.PaymentRequest === 'function';
+
   const paymentOptions = [
+    ...(canOfferApplePay ? [{ id: 'apple_pay', icon: CreditCard, title: 'Apple Pay', note: 'Okamžitá platba v prohlížeči' }] : []),
+    ...(canOfferGooglePay ? [{ id: 'google_pay', icon: CreditCard, title: 'Google Pay', note: 'Okamžitá platba v prohlížeči' }] : []),
     {
       id: 'card',
       icon: CreditCard,
@@ -936,7 +1142,17 @@ const CheckoutPage = () => {
       <main className="mx-auto max-w-6xl px-5 py-10 lg:px-8 lg:py-14">
         <h1 className="display-md text-forest">Dokončení nákupu</h1>
 
-        {cart.length === 0 ? (
+        {isLeavingToGateway ? (
+          <div
+            data-testid="checkout-redirecting"
+            role="status"
+            className="mt-8 flex flex-col items-center gap-3 rounded-card border-2 border-forest/20 p-10 text-center"
+          >
+            <Loader2 className="size-8 animate-spin text-forest" aria-hidden="true" />
+            <p className="title-card text-forest">Přesměrováváme na platební bránu…</p>
+            <p className="text-base text-forest-deep/75">Prosím nezavírejte okno.</p>
+          </div>
+        ) : cart.length === 0 ? (
           <div className="mt-8 rounded-card border-2 border-dashed border-forest/40 p-10 text-center">
             <p className="title-card text-forest">Košík je prázdný</p>
             <p className="mt-2 text-base text-forest-deep/75">
@@ -1381,19 +1597,24 @@ const CheckoutPage = () => {
                     ) : undefined
                   }
                 >
-                  <div className={cn("grid gap-3", deliveryOptions.length >= 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
+                  <div id="checkout-delivery" className={cn("grid scroll-mt-24 gap-3", deliveryOptions.length >= 3 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
                     {deliveryOptions.map((d) => (
                       <Choice
                         key={d.id}
                         testId={`checkout-shipping-${d.id}`}
                         active={formData.deliveryMethod === d.id}
-                        onClick={() => setFormData(prev => ({ ...prev, deliveryMethod: d.id }))}
+                        onClick={() => {
+                          clearDeliveryError();
+                          setFormData(prev => ({ ...prev, deliveryMethod: d.id }));
+                        }}
                         icon={d.icon}
                         title={d.title}
                         note={d.note}
                       />
                     ))}
                   </div>
+
+                  {renderFieldError('deliveryMethod')}
 
                   {formData.deliveryMethod === 'zasilkovna' && (
                     <div className="mt-4">
@@ -1402,6 +1623,7 @@ const CheckoutPage = () => {
                           country={selectedCountry.packetaCode}
                           onPointSelected={(point: any) => {
                             setSelectedPoint(point);
+                            clearDeliveryError();
                             setFormData(prev => ({ ...prev, packetaPointId: point.id }));
                           }}
                         />
@@ -1552,8 +1774,10 @@ const CheckoutPage = () => {
                     )}
                     <div className="flex justify-between gap-2">
                       <dt>Doprava</dt>
-                      <dd className={cn("font-bold", shippingCostCurrency === 0 && "text-bu-lime")}>
-                        {shippingCostCurrency === 0
+                      <dd className={cn("font-bold", formData.deliveryMethod && shippingCostCurrency === 0 && "text-bu-lime")}>
+                        {!formData.deliveryMethod
+                          ? 'Vyberte dopravu'
+                          : shippingCostCurrency === 0
                           ? 'Zdarma'
                           : formatMoney(shippingCostCurrency, selectedCountry)}
                       </dd>
@@ -1642,6 +1866,44 @@ const CheckoutPage = () => {
           }}
           orderNumber={pendingOrder?.id || ''}
           amount={pendingOrder?.total || 0}
+        />
+
+        <GoPayV4WalletModal
+          isOpen={isGopayWalletModalOpen}
+          walletMethod={
+            (formData.paymentMethod === 'apple_pay' ? 'apple_pay' : 'google_pay') as GoPayWalletMethod
+          }
+          session={gopayWalletSession}
+          preAttachedSdk={gopayPreAttachedSdk}
+          orderNumber={pendingOrder?.id || ''}
+          formattedAmount={formatMoney(orderTotalCurrency, selectedCountry)}
+          onSuccess={() => {
+            const paidOrder = pendingOrder;
+            const paidSession = gopayWalletSession;
+            reusableOrderRef.current = null;
+            setIsGopayWalletModalOpen(false);
+            setGopayPreAttachedSdk(null);
+            clearCart();
+            navigate(
+              `/payment/success?paymentId=${encodeURIComponent(paidSession?.id || '')}&orderNumber=${encodeURIComponent(paidOrder?.id || '')}&amount=${paidOrder?.total || 0}&provider=gopay`
+            );
+          }}
+          onBefore3DSRedirect={() => {
+            reusableOrderRef.current = null;
+            setIsLeavingToGateway(true);
+            clearCart();
+          }}
+          onFallbackRedirect={(gwUrl) => {
+            reusableOrderRef.current = null;
+            setIsGopayWalletModalOpen(false);
+            setGopayPreAttachedSdk(null);
+            leaveCheckoutTo(gwUrl);
+          }}
+          onClose={() => {
+            setIsGopayWalletModalOpen(false);
+            setGopayPreAttachedSdk(null);
+            setIsProcessing(false);
+          }}
         />
       </main>
     </div>

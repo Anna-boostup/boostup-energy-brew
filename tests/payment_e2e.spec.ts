@@ -57,7 +57,7 @@ test.describe('Payment Gateway — End-to-End Flow', () => {
 
     // 6. Select shipping method (first available)
     const shippingZasilkovna = page.getByTestId('checkout-shipping-zasilkovna');
-    const shippingCzPost = page.getByTestId('checkout-shipping-home_delivery');
+    const shippingCzPost = page.getByTestId('checkout-shipping-courier');
     if (await shippingCzPost.isVisible()) {
       await shippingCzPost.click();
     } else {
@@ -121,7 +121,7 @@ test.describe('Payment Gateway — End-to-End Flow', () => {
     await page.fill('input[name="zip"]', '602 00');
 
     // 5. Select shipping
-    const shippingCzPost = page.getByTestId('checkout-shipping-home_delivery');
+    const shippingCzPost = page.getByTestId('checkout-shipping-courier');
     if (await shippingCzPost.isVisible()) {
       await shippingCzPost.click();
     }
