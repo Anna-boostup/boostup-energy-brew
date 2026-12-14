@@ -188,6 +188,17 @@ const CheckoutPage = () => {
 
   // Payment States
   const [, setIsRedirecting] = useState(false);
+  // Odchod na platební bránu: místo prázdného košíku ukázat „Přesměrováváme…“
+  const [isLeavingToGateway, setIsLeavingToGateway] = useState(false);
+
+  useEffect(() => {
+    // Návrat tlačítkem Zpět z brány (bfcache) nesmí nechat stránku viset na přesměrování
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsLeavingToGateway(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
   const [clientSecret] = useState<string | null>(null);
   const [isStripeModalOpen, setIsStripeModalOpen] = useState(false);
@@ -479,6 +490,13 @@ const CheckoutPage = () => {
     } finally {
       setIsApplyingPromo(false);
     }
+  };
+
+  const leaveCheckoutTo = (url: string) => {
+    // Stejná dávka renderu: košík se vyprázdní, ale zobrazí se přesměrování
+    setIsLeavingToGateway(true);
+    clearCart();
+    window.location.href = url;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -831,8 +849,7 @@ const CheckoutPage = () => {
           const stripeData = await stripeRes.json();
           if (stripeRes.ok && stripeData.url) {
             reusableOrderRef.current = null;
-            clearCart();
-            window.location.href = stripeData.url;
+            leaveCheckoutTo(stripeData.url);
             return;
           } else {
             throw new Error(stripeData.error || 'Nepodařilo se vytvořit Stripe relaci');
@@ -901,6 +918,7 @@ const CheckoutPage = () => {
             const directOutcome = await runDirectGooglePayPayment(gopayData, {
               onBefore3DSRedirect: () => {
                 reusableOrderRef.current = null;
+                setIsLeavingToGateway(true);
                 clearCart();
               },
             });
@@ -935,8 +953,7 @@ const CheckoutPage = () => {
             if (directOutcome.outcome === 'unavailable') {
               if (gopayData.gw_url) {
                 reusableOrderRef.current = null;
-                clearCart();
-                window.location.href = gopayData.gw_url;
+                leaveCheckoutTo(gopayData.gw_url);
                 return;
               }
               throw new Error('Google Pay není v tomto prohlížeči dostupný.');
@@ -966,8 +983,7 @@ const CheckoutPage = () => {
 
         if (gopayData.gw_url) {
           reusableOrderRef.current = null;
-          clearCart();
-          window.location.href = gopayData.gw_url;
+          leaveCheckoutTo(gopayData.gw_url);
           return;
         }
 
@@ -1126,7 +1142,17 @@ const CheckoutPage = () => {
       <main className="mx-auto max-w-6xl px-5 py-10 lg:px-8 lg:py-14">
         <h1 className="display-md text-forest">Dokončení nákupu</h1>
 
-        {cart.length === 0 ? (
+        {isLeavingToGateway ? (
+          <div
+            data-testid="checkout-redirecting"
+            role="status"
+            className="mt-8 flex flex-col items-center gap-3 rounded-card border-2 border-forest/20 p-10 text-center"
+          >
+            <Loader2 className="size-8 animate-spin text-forest" aria-hidden="true" />
+            <p className="title-card text-forest">Přesměrováváme na platební bránu…</p>
+            <p className="text-base text-forest-deep/75">Prosím nezavírejte okno.</p>
+          </div>
+        ) : cart.length === 0 ? (
           <div className="mt-8 rounded-card border-2 border-dashed border-forest/40 p-10 text-center">
             <p className="title-card text-forest">Košík je prázdný</p>
             <p className="mt-2 text-base text-forest-deep/75">
@@ -1864,14 +1890,14 @@ const CheckoutPage = () => {
           }}
           onBefore3DSRedirect={() => {
             reusableOrderRef.current = null;
+            setIsLeavingToGateway(true);
             clearCart();
           }}
           onFallbackRedirect={(gwUrl) => {
             reusableOrderRef.current = null;
             setIsGopayWalletModalOpen(false);
             setGopayPreAttachedSdk(null);
-            clearCart();
-            window.location.href = gwUrl;
+            leaveCheckoutTo(gwUrl);
           }}
           onClose={() => {
             setIsGopayWalletModalOpen(false);
