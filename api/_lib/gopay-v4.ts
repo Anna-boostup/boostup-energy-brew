@@ -72,7 +72,7 @@ export function getGoPayV4Credentials() {
 }
 
 export function isGoPayV4Configured(): boolean {
-    if ((process.env.GOPAY_V4_ENABLED || '').trim().toLowerCase() === 'false') {
+    if ((process.env.GOPAY_V4_ENABLED || '').trim().toLowerCase() !== 'true') {
         return false;
     }
     const { goId, clientId, clientSecret, shareableKey } = getGoPayV4Credentials();

@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import { calculateSecureOrderTotal } from './_lib/secure-calculator.js';
 import {
     createGoPayV4PaymentSession,
@@ -15,6 +16,37 @@ const corsHeaders = {
 export const config = {
     runtime: 'edge',
 };
+
+const supabaseAdmin = createClient(
+    process.env.VITE_SUPABASE_URL || '',
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '',
+    { auth: { autoRefreshToken: false, persistSession: false } }
+);
+
+/**
+ * Uloží ID platby GoPay k objednávce na serveru. Zákazník v prohlížeči nemá
+ * oprávnění objednávku upravit (RLS), takže zápis z pokladny tiše neproběhne
+ * a CRM pak nemá podle čeho platbu dohledat, stornovat ani vrátit.
+ * Chyba zápisu nesmí zablokovat platbu; webhook ID doplní při zaplacení.
+ */
+async function rememberGoPayPaymentId(orderNumber: string, paymentId: string) {
+    try {
+        const { data: current, error } = await supabaseAdmin
+            .from('orders')
+            .select('status, delivery_info')
+            .eq('id', orderNumber)
+            .single();
+        if (error || !current || current.status !== 'pending') return;
+        const { error: updateError } = await supabaseAdmin
+            .from('orders')
+            .update({ delivery_info: { ...(current.delivery_info || {}), gopayPaymentId: paymentId } })
+            .eq('id', orderNumber)
+            .eq('status', 'pending');
+        if (updateError) console.error('[GoPay] Failed to store payment ID', { orderNumber });
+    } catch {
+        console.error('[GoPay] Failed to store payment ID', { orderNumber });
+    }
+}
 
 async function getAccessToken(clientId: string, clientSecret: string, baseUrl: string) {
     const auth = btoa(`${clientId}:${clientSecret}`);
@@ -98,7 +130,8 @@ export default async function handler(req: Request) {
         const paymentMethod = order.delivery_info?.paymentMethod;
 
         // --- GoPay Payments API v4 (přímé Apple Pay / Google Pay v pokladně bez přesměrování) ---
-        if (preferV4 !== false && isGoPayV4Configured() && isSupportedGoPayV4Currency(currencyCode)) {
+        const isWalletPayment = paymentMethod === 'apple_pay' || paymentMethod === 'google_pay';
+        if (isWalletPayment && preferV4 !== false && isGoPayV4Configured() && isSupportedGoPayV4Currency(currencyCode)) {
             console.log(`[GoPay v4] Creating payment for order ${orderNumber} (${paymentMethod || 'card'})`);
             try {
                 const v4Session = await createGoPayV4PaymentSession({
@@ -109,6 +142,7 @@ export default async function handler(req: Request) {
                     origin,
                     deliveryInfo: order.delivery_info,
                 });
+                await rememberGoPayPaymentId(orderNumber, String(v4Session.id));
                 return new Response(JSON.stringify(v4Session), {
                     status: 200,
                     headers: {
@@ -206,6 +240,8 @@ export default async function handler(req: Request) {
                 headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             });
         }
+
+        await rememberGoPayPaymentId(orderNumber, String(data.id));
 
         return new Response(JSON.stringify({ 
             mode: 'v3',
