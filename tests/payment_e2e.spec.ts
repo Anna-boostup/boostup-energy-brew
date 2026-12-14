@@ -209,6 +209,9 @@ test.describe('Payment Gateway — Logged-in User', () => {
       }
     }
 
+    // Doprava není předvybraná, zákazník ji musí zvolit sám
+    await page.getByTestId('checkout-shipping-courier').click();
+
     const cardPayment = page.getByTestId('checkout-payment-card');
     await cardPayment.waitFor({ state: 'visible', timeout: 10000 });
     await cardPayment.click();
