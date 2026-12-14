@@ -1,10 +1,11 @@
-import { v4 as uuidv4 } from 'uuid';
 import { calculateSecureOrderTotal } from './_lib/secure-calculator.js';
+import {
+    createGoPayV4PaymentSession,
+    GoPayHTTPError,
+    isGoPayV4Configured,
+    isSupportedGoPayV4Currency,
+} from './_lib/gopay-v4.js';
 import { checkRateLimit } from './_rate-limit.js';
-
-// GoPay API URLs
-const GOPAY_URL_SANDBOX = 'https://gw.sandbox.gopay.com/api';
-const GOPAY_URL_PROD = 'https://gate.gopay.cz/api';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -56,19 +57,14 @@ export default async function handler(req: Request) {
 
     try {
         const body = await req.json();
-        const { orderNumber, total, customerEmail, customerName, items } = body;
+        const { orderNumber, items, preferV4 } = body;
         
         const origin = req.headers.get('origin') || 'https://drinkboostup.cz';
 
         // --- BEZPEČNÝ PŘEPOČET CENY ---
-        let finalTotal = total || 0;
-        let secureItems = items;
-        let currencyCode = 'CZK';
+        let secureData: Awaited<ReturnType<typeof calculateSecureOrderTotal>>;
         try {
-            const secureData = await calculateSecureOrderTotal(orderNumber, items);
-            finalTotal = secureData.finalTotal;
-            secureItems = secureData.secureItems;
-            currencyCode = secureData.currencyCode;
+            secureData = await calculateSecureOrderTotal(orderNumber, items);
         } catch (err: any) {
              console.error('[GoPay Secure Calc Error]', err);
              return new Response(JSON.stringify({ error: 'Failed to validate order pricing' }), {
@@ -76,11 +72,13 @@ export default async function handler(req: Request) {
                  headers: { ...corsHeaders, 'Content-Type': 'application/json' },
              });
         }
+        const { finalTotal, secureItems, currencyCode, order } = secureData;
 
         // TEST MODE BYPASS
         if (process.env.IS_TEST_MODE === 'true') {
             console.log(`[GoPay] TEST MODE ACTIVE. Bypassing gateway for order ${orderNumber}`);
             return new Response(JSON.stringify({ 
+                mode: 'test',
                 gw_url: `${origin}/payment/success?orderNumber=${orderNumber}&amount=${finalTotal}&provider=gopay&status=paid_test`,
                 id: `TEST_${orderNumber}`,
                 paymentId: `TEST_${orderNumber}` 
@@ -90,8 +88,56 @@ export default async function handler(req: Request) {
             });
         }
 
-        console.log('[ENV Check]', { goId: process.env.GOPAY_GO_ID });
-        console.log('[GoPay Debug]', { customerName, customerEmail });
+        const email = typeof order.customer_email === 'string' ? order.customer_email.trim() : '';
+        if (!email) {
+            return new Response(JSON.stringify({ error: 'V objednávce chybí e-mail pro platbu.' }), {
+                status: 400,
+                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+        }
+        const paymentMethod = order.delivery_info?.paymentMethod;
+
+        // --- GoPay Payments API v4 (přímé Apple Pay / Google Pay v pokladně bez přesměrování) ---
+        const isWalletPayment = paymentMethod === 'apple_pay' || paymentMethod === 'google_pay';
+        if (isWalletPayment && preferV4 !== false && isGoPayV4Configured() && isSupportedGoPayV4Currency(currencyCode)) {
+            console.log(`[GoPay v4] Creating payment for order ${orderNumber} (${paymentMethod || 'card'})`);
+            try {
+                const v4Session = await createGoPayV4PaymentSession({
+                    orderNumber,
+                    finalTotal,
+                    currencyCode,
+                    email,
+                    origin,
+                    deliveryInfo: order.delivery_info,
+                });
+                return new Response(JSON.stringify(v4Session), {
+                    status: 200,
+                    headers: {
+                        ...corsHeaders,
+                        'Content-Type': 'application/json',
+                        'Cache-Control': 'no-store',
+                    },
+                });
+            } catch (v4Err: any) {
+                if (v4Err instanceof GoPayHTTPError) {
+                    console.error('[GoPay v4] Payment creation rejected', {
+                        status: (v4Err as { status?: number }).status,
+                        orderNumber,
+                    });
+                    return new Response(JSON.stringify({
+                        error: 'GoPay platbu nepřijal. Zkuste to znovu nebo zvolte jiný způsob platby.',
+                    }), {
+                        status: 400,
+                        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                    });
+                }
+                throw v4Err;
+            }
+        }
+
+        // --- Fallback: GoPay REST API v3 (přesměrování na gw_url) ---
+        const instrument = paymentMethod === 'apple_pay' ? 'APPLE_PAY'
+            : paymentMethod === 'google_pay' ? 'GPAY' : 'PAYMENT_CARD';
 
         // Use GOPAY_API_URL from env if set, fall back to production gateway
         const baseUrl = (process.env.GOPAY_API_URL || 'https://gate.gopay.cz/api').replace(/\/$/, '');
@@ -103,18 +149,16 @@ export default async function handler(req: Request) {
         console.log(`[GoPay] Creating payment for order ${orderNumber}, baseUrl: ${baseUrl}`);
 
         const tokenData = await getAccessToken(clientId!, clientSecret!, baseUrl);
-        console.log('[GoPay Token Response]', JSON.stringify(tokenData));
         const accessToken = tokenData.access_token;
 
-        // NOTE: target omitted — the one payment that reached GoPay (ID 3297672027) had no target.
-        // With target, sandbox consistently returns go_id: INVALID despite correct GoID.
         const paymentData: any = {
             target: {
                 type: 'ACCOUNT',
                 goid: Number(goId)  // GoPay npm SDK uses 'goid' (no underscore)
             },
             payer: {
-                default_payment_instrument: 'PAYMENT_CARD',
+                contact: { email },
+                default_payment_instrument: instrument,
                 allowed_payment_instruments: ['PAYMENT_CARD', 'BANK_ACCOUNT', 'APPLE_PAY', 'GPAY']
             },
             amount: Math.round(finalTotal * 100),
@@ -143,8 +187,6 @@ export default async function handler(req: Request) {
 
         console.log(`[GoPay Data Check] Total Amount: ${paymentData.amount}`);
 
-        console.log(`[GoPay Full Request Payload]:`, JSON.stringify(paymentData, null, 2));
-
         const response = await fetch(`${baseUrl}/payments/payment`, {
             method: 'POST',
             headers: {
@@ -156,13 +198,10 @@ export default async function handler(req: Request) {
         });
 
         const data = await response.json();
-        console.log(`[GoPay Full Response]:`, JSON.stringify(data, null, 2));
-
         if (!response.ok) {
-            console.error('[GoPay Error Response]', data);
-            // Return full error details to frontend for debugging
+            console.error('[GoPay] Payment creation rejected', { status: response.status, orderNumber });
             return new Response(JSON.stringify({ 
-                error: `GoPay Error: ${JSON.stringify(data)}` 
+                error: 'GoPay platbu nepřijal. Zkuste to znovu nebo zvolte jiný způsob platby.'
             }), {
                 status: 400,
                 headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -170,6 +209,7 @@ export default async function handler(req: Request) {
         }
 
         return new Response(JSON.stringify({ 
+            mode: 'v3',
             gw_url: data.gw_url,
             id: data.id,
             paymentId: data.id 

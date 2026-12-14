@@ -28,6 +28,8 @@
   "dependencies": {
     "@emnapi/core": "^1.11.1",
     "@emnapi/runtime": "^1.11.1",
+    "@gopaycz/gopay-js-sdk": "^1.27.2",
+    "@gopaycz/gopay-js-sdk-browser": "^1.14.1",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-accordion": "^1.2.11",
     "@radix-ui/react-alert-dialog": "^1.1.14",

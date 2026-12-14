@@ -35,4 +35,6 @@ V sekci **Settings** -> **Payment Methods** se ujistěte, že jsou Apple Pay a G
 3. Klikněte na tlačítko a ověřte, že se vysuvná karta se shrnutím objednávky zobrazuje správně (včetně dopravy).
 
 ---
+> **Související dokumentace**: Pro přímé vyvolání Apple Pay & Google Pay ve spodní části pokladny (jednorázové objednávky přes **GoPay Payments API v4** bez přesměrování na bránu) viz [GOPAY_V4_MANUAL.md](./GOPAY_V4_MANUAL.md).
+
 *Dokument připravil: Podpora Antigravity AI*
