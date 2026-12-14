@@ -199,6 +199,7 @@ export default async function handler(req: Request) {
             body: 'grant_type=client_credentials&scope=payment-all'
         });
 
+        if (!tokenRes.ok) throw new Error('GoPay authentication failed');
         const tokenData = await tokenRes.json();
         const accessToken = tokenData.access_token;
 
@@ -210,10 +211,12 @@ export default async function handler(req: Request) {
             }
         });
 
+        if (!statusRes.ok) throw new Error('GoPay payment status unavailable');
         const paymentData = await statusRes.json();
         console.log('[GoPay Webhook] Payment status:', paymentData.state, '| Order:', paymentData.order_number);
 
         if (paymentData.state === 'PAID') {
+            if (String(paymentData.id) !== paymentId) throw new Error('GoPay payment ID mismatch');
             await fulfillPaidOrder({
                 orderNumber: paymentData.order_number,
                 paymentId: String(paymentId),

@@ -296,3 +296,47 @@ it('rejects GoPay API v4 POST webhook when X-GoPay-Signature header is missing',
   expect(res.status).toBe(400);
   expect(supabaseMockState.updatedPayload).toBeNull();
 });
+
+const v3NotificationRequest = (id: string) =>
+  new Request(`https://drinkboostup.cz/api/gopay-webhook?id=${id}`, { method: 'GET' });
+
+function stubV3GoPay(statusResponse: Response) {
+  vi.stubEnv('GOPAY_CLIENT_ID', '1234567890');
+  vi.stubEnv('GOPAY_CLIENT_SECRET', 'secret-xyz');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      String(url).endsWith('/oauth2/token')
+        ? new Response(JSON.stringify({ access_token: 'token' }), { status: 200 })
+        : statusResponse
+    )
+  );
+}
+
+it('marks the order paid from a GoPay v3 notification', async () => {
+  stubV3GoPay(new Response(JSON.stringify({
+    id: 3001, order_number: 'ORDER-1', state: 'PAID', amount: 30800, currency: 'CZK',
+  }), { status: 200 }));
+
+  const res = await webhookHandler(v3NotificationRequest('3001'));
+  expect(res.status).toBe(200);
+  expect(supabaseMockState.updatedPayload).toEqual({ status: 'paid' });
+});
+
+it('returns 500 so GoPay retries when the v3 payment status is unavailable', async () => {
+  stubV3GoPay(new Response('upstream error', { status: 502 }));
+
+  const res = await webhookHandler(v3NotificationRequest('3001'));
+  expect(res.status).toBe(500);
+  expect(supabaseMockState.updatedPayload).toBeNull();
+});
+
+it('does not mark the order paid when GoPay returns a different v3 payment ID', async () => {
+  stubV3GoPay(new Response(JSON.stringify({
+    id: 9999, order_number: 'ORDER-1', state: 'PAID', amount: 30800, currency: 'CZK',
+  }), { status: 200 }));
+
+  const res = await webhookHandler(v3NotificationRequest('3001'));
+  expect(res.status).toBe(500);
+  expect(supabaseMockState.updatedPayload).toBeNull();
+});
