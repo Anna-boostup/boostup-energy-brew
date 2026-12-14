@@ -21,6 +21,7 @@ vi.mock('@gopaycz/gopay-js-sdk', async (importOriginal) => {
 const supabaseMockState = {
   orderStatus: 'pending',
   updatedPayload: null as Record<string, unknown> | null,
+  updates: [] as Array<{ payload: Record<string, unknown>; filters: Array<[string, unknown]> }>,
 };
 
 vi.mock('@supabase/supabase-js', () => ({
@@ -44,9 +45,17 @@ vi.mock('@supabase/supabase-js', () => ({
           })),
           update: vi.fn((payload: Record<string, unknown>) => {
             supabaseMockState.updatedPayload = payload;
-            return {
-              eq: vi.fn(async () => ({ error: null })),
+            const filters: Array<[string, unknown]> = [];
+            supabaseMockState.updates.push({ payload, filters });
+            // Řetězitelné .eq(...).eq(...), které jde zároveň awaitovat
+            const chain: any = {
+              eq: vi.fn((column: string, value: unknown) => {
+                filters.push([column, value]);
+                return chain;
+              }),
+              then: (resolve: (v: { error: null }) => unknown) => Promise.resolve({ error: null }).then(resolve),
             };
+            return chain;
           }),
         };
       }
@@ -71,6 +80,7 @@ afterEach(() => {
   vi.clearAllMocks();
   supabaseMockState.orderStatus = 'pending';
   supabaseMockState.updatedPayload = null;
+  supabaseMockState.updates = [];
 });
 
 const createRequest = (extra: Record<string, unknown> = {}) =>
@@ -142,8 +152,33 @@ it.each([
       'APPLE_PAY',
       'GPAY',
     ]);
+    // ID platby ukládá server (zákazník objednávku upravit nesmí)
+    expect(supabaseMockState.updates).toEqual([
+      {
+        payload: { delivery_info: { deliveryMethod: 'courier', gopayPaymentId: '42' } },
+        filters: [['id', 'ORDER-1'], ['status', 'pending']],
+      },
+    ]);
   }
 );
+
+it('does not store the GoPay payment ID on an order that is no longer pending', async () => {
+  vi.stubEnv('IS_TEST_MODE', 'false');
+  vi.stubEnv('GOPAY_SHAREABLE_KEY', '');
+  supabaseMockState.orderStatus = 'cancelled';
+  mockOrder('card', 'saved@example.test');
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ access_token: 'test-token' }))
+      .mockResolvedValueOnce(Response.json({ id: 43, gw_url: 'https://checkout.gopay.com/' }))
+  );
+
+  const res = await handler(createRequest());
+  expect(res.status).toBe(200);
+  expect(supabaseMockState.updates).toEqual([]);
+});
 
 it('creates a GoPay API v4 wallet session only after explicitly opting in', async () => {
   vi.stubEnv('IS_TEST_MODE', 'false');
@@ -176,6 +211,9 @@ it('creates a GoPay API v4 wallet session only after explicitly opting in', asyn
   expect(res.headers.get('cache-control')).toBe('no-store');
 
   const json = await res.json();
+  expect(supabaseMockState.updates.map((u) => u.payload)).toEqual([
+    { delivery_info: { deliveryMethod: 'courier', gopayPaymentId: '300000999' } },
+  ]);
   expect(json).toEqual({
     mode: 'v4',
     id: '300000999',
@@ -279,7 +317,10 @@ it('verifies GoPay API v4 signed webhook and marks pending order as paid', async
 
   const res = await webhookHandler(webhookReq);
   expect(res.status).toBe(200);
-  expect(supabaseMockState.updatedPayload).toEqual({ status: 'paid' });
+  expect(supabaseMockState.updatedPayload).toEqual({
+    status: 'paid',
+    delivery_info: { deliveryMethod: 'courier', gopayPaymentId: '300000999' },
+  });
 });
 
 it('rejects GoPay API v4 POST webhook when X-GoPay-Signature header is missing', async () => {
@@ -320,7 +361,10 @@ it('marks the order paid from a GoPay v3 notification', async () => {
 
   const res = await webhookHandler(v3NotificationRequest('3001'));
   expect(res.status).toBe(200);
-  expect(supabaseMockState.updatedPayload).toEqual({ status: 'paid' });
+  expect(supabaseMockState.updatedPayload).toEqual({
+    status: 'paid',
+    delivery_info: { deliveryMethod: 'courier', gopayPaymentId: '3001' },
+  });
 });
 
 it('returns 500 so GoPay retries when the v3 payment status is unavailable', async () => {

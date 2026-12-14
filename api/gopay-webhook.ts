@@ -47,7 +47,7 @@ async function fulfillPaidOrder({
     // 0. Zjistit aktuální stav objednávky
     const { data: currentOrder, error: fetchError } = await supabaseAdmin
         .from('orders')
-        .select('status')
+        .select('status, delivery_info')
         .eq('id', orderNumber)
         .single();
 
@@ -64,7 +64,11 @@ async function fulfillPaidOrder({
     // 1. Update status in DB
     const { error: updateError } = await supabaseAdmin
         .from('orders')
-        .update({ status: 'paid' })
+        // Uložit i ověřené ID platby, aby CRM mohlo platbu dohledat a vrátit.
+        .update({
+            status: 'paid',
+            delivery_info: { ...(currentOrder.delivery_info || {}), gopayPaymentId: paymentId },
+        })
         .eq('id', orderNumber);
 
     if (updateError) {
