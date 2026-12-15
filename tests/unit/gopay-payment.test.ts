@@ -29,20 +29,19 @@ vi.mock('@supabase/supabase-js', () => ({
     from: vi.fn((table: string) => {
       if (table === 'orders') {
         return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              single: vi.fn(async () => ({
-                data: {
-                  id: 'ORDER-1',
-                  status: supabaseMockState.orderStatus,
-                  customer_email: 'saved@example.test',
-                  total: 308,
-                  delivery_info: { deliveryMethod: 'courier' },
-                },
-                error: null,
-              })),
-            })),
-          })),
+          select: vi.fn(() => {
+            const row = async () => ({
+              data: {
+                id: 'ORDER-1',
+                status: supabaseMockState.orderStatus,
+                customer_email: 'saved@example.test',
+                total: 308,
+                delivery_info: { deliveryMethod: 'courier' },
+              },
+              error: null,
+            });
+            return { eq: vi.fn(() => ({ single: vi.fn(row), maybeSingle: vi.fn(row) })) };
+          }),
           update: vi.fn((payload: Record<string, unknown>) => {
             supabaseMockState.updatedPayload = payload;
             const filters: Array<[string, unknown]> = [];

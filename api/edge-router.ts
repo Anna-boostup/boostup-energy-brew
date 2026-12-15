@@ -3,6 +3,7 @@ import subscriptionAdminHandler from './_handlers/subscription-admin.js';
 import subscriptionCancelPublicHandler from './_handlers/subscription-cancel-public.js';
 import subscriptionManageHandler from './_handlers/subscription-manage.js';
 import syncPaymentsHandler from './_handlers/sync-payments.js';
+import goPayPaymentStatusHandler from './_handlers/gopay-payment-status.js';
 import githubToSlackHandler from './_handlers/github-to-slack.js';
 import vercelToSlackHandler from './_handlers/vercel-to-slack.js';
 
@@ -16,6 +17,7 @@ const ROUTES: Record<string, (req: Request) => Promise<Response> | Response> = {
     'subscription-cancel-public': subscriptionCancelPublicHandler,
     'subscription-manage': subscriptionManageHandler,
     'sync-payments': syncPaymentsHandler,
+    'gopay-payment-status': goPayPaymentStatusHandler,
     'github-to-slack': githubToSlackHandler,
     'vercel-to-slack': vercelToSlackHandler,
 };

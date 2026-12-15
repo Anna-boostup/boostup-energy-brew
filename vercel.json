@@ -52,6 +52,10 @@
       "destination": "/api/edge-router?__route=subscription-manage"
     },
     {
+      "source": "/api/gopay-payment-status",
+      "destination": "/api/edge-router?__route=gopay-payment-status"
+    },
+    {
       "source": "/api/sync-payments",
       "destination": "/api/edge-router?__route=sync-payments"
     },

@@ -45,7 +45,8 @@ type CartAction =
     | { type: 'ADD_TO_CART'; payload: CartItem }
     | { type: 'REMOVE_FROM_CART'; payload: string }
     | { type: 'UPDATE_QUANTITY'; payload: { id: string; quantity: number } }
-    | { type: 'CLEAR_CART' };
+    | { type: 'CLEAR_CART' }
+    | { type: 'RESTORE_CART'; payload: CartItem[] };
 
 interface CartContextType {
     cart: CartItem[];
@@ -53,6 +54,8 @@ interface CartContextType {
     removeFromCart: (id: string) => void;
     updateQuantity: (id: string, quantity: number) => void;
     clearCart: () => void;
+    /** Nahradí obsah košíku (obnova po nedokončené platbě). */
+    restoreCart: (items: CartItem[]) => void;
     cartTotal: number;
     cartCount: number;
     discountAmount: number;
@@ -94,6 +97,12 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
 
         case 'CLEAR_CART':
             return { ...state, items: [] };
+
+        case 'RESTORE_CART':
+            return {
+                ...state,
+                items: action.payload.map(item => ({ ...item, cartItemId: item.cartItemId || getCartItemId(item) })),
+            };
 
         default:
             return state;
@@ -195,6 +204,10 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         dispatch({ type: 'CLEAR_CART' });
     }, []);
 
+    const restoreCart = useCallback((items: CartItem[]) => {
+        dispatch({ type: 'RESTORE_CART', payload: items });
+    }, []);
+
     const applyPromoCode = async (code: string, silent = false) => {
         try {
             if (!supabase) {
@@ -271,13 +284,14 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         removeFromCart,
         updateQuantity,
         clearCart,
+        restoreCart,
         cartTotal,
         cartCount,
         discountAmount,
         appliedPromoCode,
         applyPromoCode,
         removePromoCode
-    }), [state.items, addToCart, removeFromCart, updateQuantity, clearCart, cartTotal, cartCount, discountAmount, appliedPromoCode]);
+    }), [state.items, addToCart, removeFromCart, updateQuantity, clearCart, restoreCart, cartTotal, cartCount, discountAmount, appliedPromoCode]);
 
     return (
         <CartContext.Provider value={value}>
