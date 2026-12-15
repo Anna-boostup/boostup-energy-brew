@@ -12,11 +12,18 @@ import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/boostup/Logo';
+import GoPayReturnState from '@/components/payment/GoPayReturnState';
+import {
+    clearGatewayCheckout,
+    fetchGoPayReturnStatus,
+    loadGatewayCheckout,
+    type GoPayReturnResult,
+} from '@/lib/gatewayCheckout';
 import '@/styles/boostup-home.css';
 
 const PaymentSuccess = () => {
     const navigate = useNavigate();
-    const { clearCart } = useCart();
+    const { clearCart, restoreCart } = useCart();
     const { consent } = useCookieConsent();
     const [searchParams] = useSearchParams();
     const stripeStatus = searchParams.get('redirect_status');
@@ -30,6 +37,39 @@ const PaymentSuccess = () => {
     const { pct: subDiscountPct } = useSubscriptionDiscount();
     const { profile } = useAuth();
 
+    // Návrat z GoPay brány (GoPay přidá ?id=<ID platby>): nejdřív ověřit, jestli se opravdu zaplatilo.
+    // Zákazník mohl bránu opustit bez zaplacení a pak nesmí vidět poděkování ani přijít o košík.
+    const goPayReturnId = searchParams.get('provider') === 'gopay' && urlStatus !== 'paid_test'
+        ? searchParams.get('id')
+        : null;
+    const realOrderNumber = searchParams.get('orderNumber') || '';
+    const [goPayCheck, setGoPayCheck] = useState<{ result: GoPayReturnResult | 'checking'; gwUrl?: string }>(
+        goPayReturnId ? { result: 'checking' } : { result: 'paid' },
+    );
+    const isConfirmed = goPayCheck.result === 'paid';
+
+    useEffect(() => {
+        if (!goPayReturnId || !realOrderNumber) {
+            if (goPayReturnId) setGoPayCheck({ result: 'unknown' });
+            return;
+        }
+        let active = true;
+        void fetchGoPayReturnStatus(realOrderNumber, goPayReturnId).then(({ result, gwUrl }) => {
+            if (!active) return;
+            const snapshot = loadGatewayCheckout();
+            const sameOrder = snapshot?.orderNumber === realOrderNumber;
+            if (result === 'unpaid' || result === 'cancelled') {
+                // Košík vrátit, ať může zákazník objednávku dokončit nebo upravit
+                if (sameOrder && snapshot) restoreCart(snapshot.items);
+                if (result === 'cancelled') clearGatewayCheckout();
+            } else if (result === 'paid' || result === 'processing') {
+                if (sameOrder) clearGatewayCheckout();
+            }
+            setGoPayCheck({ result, gwUrl });
+        });
+        return () => { active = false; };
+    }, [goPayReturnId, realOrderNumber, restoreCart]);
+
     // Cíl tlačítka „Moje předplatné" podle role / typu účtu.
     // Host bez účtu (null) žádnou správu předplatného nemá → tlačítko skryjeme.
     const subscriptionsPath = !profile
@@ -40,7 +80,7 @@ const PaymentSuccess = () => {
 
     // U dokončeného předplatného NEODPOČÍTÁVÁME ani nepřesměrováváme — uživatel si má
     // v klidu přečíst další kroky. Odpočet běží jen u běžných objednávek a čekajících plateb.
-    const autoRedirect = !isSubscription;
+    const autoRedirect = !isSubscription && isConfirmed;
     const [countdown, setCountdown] = useState(isPending ? 120 : 30);
     const [cancelled, setCancelled] = useState(false);
     const { toast } = useToast();
@@ -70,7 +110,9 @@ const PaymentSuccess = () => {
 
     // Vyčištění košíku + měření konverze (jednorázově po načtení stránky)
     useEffect(() => {
+        if (!isConfirmed) return;
         clearCart();
+        clearGatewayCheckout();
 
         if (!isPending) {
             const hasBeenTracked = sessionStorage.getItem(`tracked_${orderNumber}`);
@@ -103,7 +145,7 @@ const PaymentSuccess = () => {
                 sessionStorage.setItem(`tracked_${orderNumber}`, 'true');
             }
         }
-    }, [orderNumber, amount, isPending]);
+    }, [orderNumber, amount, isPending, isConfirmed]);
 
     // Jakmile uživatel se stránkou začne pracovat (klik, klávesa, scroll, dotyk),
     // automatické přesměrování zrušíme, ať ho nevytrhne z rozečtené stránky.
@@ -138,6 +180,10 @@ const PaymentSuccess = () => {
             navigate('/');
         }
     }, [autoRedirect, cancelled, countdown, navigate]);
+
+    if (goPayCheck.result !== 'paid') {
+        return <GoPayReturnState result={goPayCheck.result} orderNumber={realOrderNumber} gwUrl={goPayCheck.gwUrl} />;
+    }
 
     return (
         <main className="boostup-v2 min-h-screen bg-bu-cream text-forest-deep flex flex-col">

@@ -183,7 +183,7 @@ export default async function handler(req: Request) {
             line_items: lineItems,
             mode: isSubscription ? 'subscription' : 'payment',
             success_url: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}&orderNumber=${orderNumber}&amount=${finalTotal}${isSubscription ? '&sub=1' : ''}`,
-            cancel_url: `${origin}/checkout`,
+            cancel_url: `${origin}/checkout?payment=cancelled&orderNumber=${encodeURIComponent(orderNumber)}`,
             metadata: {
                 orderId: orderNumber,
                 isSubscription: isSubscription ? 'true' : 'false'

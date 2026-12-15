@@ -10,6 +10,11 @@ import {
     hasGoPayV4ClientCredentials,
     verifyAndFetchGoPayV4Webhook,
 } from './_lib/gopay-v4.js';
+import {
+    cancelUnpaidGoPayOrder,
+    isGoPayFinalUnpaidState,
+    refundPaymentForCancelledOrder,
+} from './_lib/gopay-order-state.js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL || '';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
@@ -165,6 +170,13 @@ export default async function handler(req: Request) {
                     currency: payment.currency,
                     payerEmail: payment.customer?.email,
                 });
+            } else if (payment && isGoPayFinalUnpaidState(payment.state)) {
+                // Zákazník platbu nedokončil a GoPay ji zrušil: storno + vrácení zboží na sklad
+                await cancelUnpaidGoPayOrder(supabaseAdmin, {
+                    orderNumber: payment.order_number,
+                    paymentId: String(payment.id),
+                    gopayState: payment.state,
+                });
             }
 
             return new Response('OK', { status: 200, headers: corsHeaders });
@@ -221,12 +233,27 @@ export default async function handler(req: Request) {
 
         if (paymentData.state === 'PAID') {
             if (String(paymentData.id) !== paymentId) throw new Error('GoPay payment ID mismatch');
-            await fulfillPaidOrder({
+            // Zaplacená už stornovaná objednávka: peníze automaticky vrátit, nic neodesílat
+            const refunded = await refundPaymentForCancelledOrder(supabaseAdmin, {
+                orderNumber: paymentData.order_number,
+                paymentId: String(paymentId),
+                amountMinor: paymentData.amount,
+                currency: paymentData.currency,
+            });
+            if (!refunded) await fulfillPaidOrder({
                 orderNumber: paymentData.order_number,
                 paymentId: String(paymentId),
                 amountMinor: paymentData.amount,
                 currency: paymentData.currency,
                 payerEmail: paymentData.payer?.contact?.email,
+            });
+        } else if (isGoPayFinalUnpaidState(paymentData.state)) {
+            if (String(paymentData.id) !== paymentId) throw new Error('GoPay payment ID mismatch');
+            // Zákazník platbu nedokončil a GoPay ji zrušil: storno + vrácení zboží na sklad
+            await cancelUnpaidGoPayOrder(supabaseAdmin, {
+                orderNumber: paymentData.order_number,
+                paymentId: String(paymentId),
+                gopayState: paymentData.state,
             });
         }
 
