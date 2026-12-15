@@ -9,6 +9,9 @@ import {
 
 /**
  * GET /api/gopay-payment-status?orderNumber=BUP...&id=<GoPay payment id>
+ * POST /api/gopay-payment-status  { orderNumber, id, action: 'abandon' }
+ *   Zákazník se vrátil bez zaplacení a objednávku v pokladně změnil, takže vznikla
+ *   nová. Původní nezaplacenou objednávku stornujeme a zboží vrátíme na sklad.
  *
  * Návratová stránka a pokladna se ptají, jak dopadla platba po návratu z GoPay.
  * Odpověď prozradí jen výsledek (zaplaceno / nezaplaceno / zrušeno) a to jen
@@ -29,14 +32,24 @@ function json(body: { result: GoPayReturnResult; gwUrl?: string }, status = 200)
 }
 
 export default async function handler(req: Request): Promise<Response> {
-    if (req.method !== 'GET') return json({ result: 'unknown' }, 405);
+    if (req.method !== 'GET' && req.method !== 'POST') return json({ result: 'unknown' }, 405);
 
     const { success } = await checkRateLimit(req, 'gopay-payment-status');
     if (!success) return json({ result: 'unknown' }, 429);
 
     const url = new URL(req.url);
-    const orderNumber = (url.searchParams.get('orderNumber') || '').trim();
-    const paymentId = (url.searchParams.get('id') || '').trim();
+    let params: Record<string, unknown> = Object.fromEntries(url.searchParams);
+    if (req.method === 'POST') {
+        try {
+            params = await req.json();
+        } catch {
+            return json({ result: 'unknown' }, 400);
+        }
+        if (params.action !== 'abandon') return json({ result: 'unknown' }, 400);
+    }
+    const abandon = req.method === 'POST';
+    const orderNumber = String(params.orderNumber ?? '').trim();
+    const paymentId = String(params.id ?? '').trim();
     if (!/^[A-Za-z0-9-]{4,40}$/.test(orderNumber) || !/^\d{1,20}$/.test(paymentId)) {
         return json({ result: 'unknown' }, 400);
     }
@@ -72,13 +85,15 @@ export default async function handler(req: Request): Promise<Response> {
     }
 
     const result = classifyGoPayPayment(payment);
-    if (result === 'cancelled') {
+    if (result === 'cancelled' || (abandon && result === 'unpaid')) {
         try {
-            await cancelUnpaidGoPayOrder(supabaseAdmin, {
+            const cancelled = await cancelUnpaidGoPayOrder(supabaseAdmin, {
                 orderNumber,
                 paymentId,
                 gopayState: String(payment.state),
+                resubmitted: abandon,
             });
+            if (abandon) return json({ result: cancelled ? 'cancelled' : result });
         } catch (err: any) {
             // Webhook to při další notifikaci zkusí znovu; zákazník výsledek vidí i tak.
             console.error('[GoPay status] Auto-cancel failed:', err?.message || err);

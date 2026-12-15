@@ -57,6 +57,7 @@ import { CartLineCard, FreeShippingBar } from '@/components/boostup/CartDrawer';
 import { useContent } from '@/context/ContentContext';
 import { trackBeginCheckout } from '@/lib/analytics';
 import {
+  abandonGatewayOrder,
   clearGatewayCheckout,
   fetchGoPayReturnStatus,
   loadGatewayCheckout,
@@ -203,22 +204,31 @@ const CheckoutPage = () => {
   // obnovit košík, se kterým odešel. Zaplacenou objednávku nikdy neobnovovat.
   const cartRef = useRef(cart);
   cartRef.current = cart;
+  // Nezaplacená objednávka, ke které se zákazník vrátil z brány: bez změn ji zaplatí
+  // pod stejným číslem, po změně vznikne nová a tahle se stornuje.
+  const previousGatewayOrderRef = useRef<{ orderNumber: string; paymentId: string } | null>(null);
   const restoreCartAfterGateway = async () => {
     const snapshot = loadGatewayCheckout();
-    if (!snapshot || cartRef.current.length > 0) return;
+    if (!snapshot) return;
 
     let restore = false;
     if (snapshot.provider === 'stripe') {
       const params = new URLSearchParams(window.location.search);
       restore = params.get('payment') === 'cancelled' && params.get('orderNumber') === snapshot.orderNumber;
+      if (restore) clearGatewayCheckout();
     } else if (snapshot.paymentId) {
       const { result } = await fetchGoPayReturnStatus(snapshot.orderNumber, snapshot.paymentId);
-      if (result === 'paid' || result === 'processing') clearGatewayCheckout();
+      if (result === 'paid' || result === 'processing' || result === 'cancelled') clearGatewayCheckout();
+      if (result === 'unpaid') {
+        previousGatewayOrderRef.current = { orderNumber: snapshot.orderNumber, paymentId: snapshot.paymentId };
+        if (snapshot.order && snapshot.signature) {
+          reusableOrderRef.current = { order: snapshot.order, signature: snapshot.signature };
+        }
+      }
       restore = result === 'unpaid' || result === 'cancelled';
     }
     if (!restore || cartRef.current.length > 0) return;
 
-    clearGatewayCheckout();
     restoreCart(snapshot.items);
     toast({
       title: 'Platba nebyla dokončena',
@@ -842,6 +852,13 @@ const CheckoutPage = () => {
         }
 
         reusableOrderRef.current = { order: newOrder, signature: orderSignature };
+
+        // Zákazník původní nezaplacenou objednávku změnil: starou stornovat, ať v CRM nevisí dvě
+        const previous = previousGatewayOrderRef.current;
+        if (previous && previous.orderNumber !== newOrder.id) {
+          previousGatewayOrderRef.current = null;
+          void abandonGatewayOrder(previous.orderNumber, previous.paymentId);
+        }
       }
 
       const orderNumber = newOrder.id;
@@ -937,6 +954,11 @@ const CheckoutPage = () => {
         }
 
         if (!gopayOk || !gopayData?.id) {
+          // Původní objednávka už zaplatit nejde (vypršela, stornovaná): příště vytvořit novou
+          if (gopayData?.code === 'ORDER_NOT_PAYABLE') {
+            reusableOrderRef.current = null;
+            previousGatewayOrderRef.current = null;
+          }
           throw new Error(gopayData?.error || 'Nepodařilo se vytvořit GoPay platbu');
         }
 
@@ -962,7 +984,7 @@ const CheckoutPage = () => {
             const directOutcome = await runDirectGooglePayPayment(gopayData, {
               onBefore3DSRedirect: () => {
                 reusableOrderRef.current = null;
-                rememberCartForGateway({ orderNumber: newOrder.id, provider: 'gopay', paymentId: String(gopayData.id) });
+                rememberCartForGateway({ orderNumber: newOrder.id, provider: 'gopay', paymentId: String(gopayData.id), order: newOrder, signature: orderSignature });
                 setIsLeavingToGateway(true);
                 clearCart();
               },
@@ -998,7 +1020,7 @@ const CheckoutPage = () => {
             if (directOutcome.outcome === 'unavailable') {
               if (gopayData.gw_url) {
                 reusableOrderRef.current = null;
-                leaveCheckoutTo(gopayData.gw_url, { orderNumber: newOrder.id, provider: 'gopay', paymentId: String(gopayData.id) });
+                leaveCheckoutTo(gopayData.gw_url, { orderNumber: newOrder.id, provider: 'gopay', paymentId: String(gopayData.id), order: newOrder, signature: orderSignature });
                 return;
               }
               throw new Error('Google Pay není v tomto prohlížeči dostupný.');
@@ -1028,7 +1050,7 @@ const CheckoutPage = () => {
 
         if (gopayData.gw_url) {
           reusableOrderRef.current = null;
-          leaveCheckoutTo(gopayData.gw_url, { orderNumber: newOrder.id, provider: 'gopay', paymentId: String(gopayData.id) });
+          leaveCheckoutTo(gopayData.gw_url, { orderNumber: newOrder.id, provider: 'gopay', paymentId: String(gopayData.id), order: newOrder, signature: orderSignature });
           return;
         }
 

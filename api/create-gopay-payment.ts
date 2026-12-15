@@ -106,6 +106,17 @@ export default async function handler(req: Request) {
         }
         const { finalTotal, secureItems, currencyCode, order } = secureData;
 
+        // Platit jde jen objednávku, která na platbu čeká (ne stornovanou ani zaplacenou)
+        if (order?.status !== 'pending') {
+            return new Response(JSON.stringify({
+                error: 'Tuto objednávku už nelze zaplatit. Odešlete prosím objednávku znovu.',
+                code: 'ORDER_NOT_PAYABLE',
+            }), {
+                status: 409,
+                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+        }
+
         // TEST MODE BYPASS
         if (process.env.IS_TEST_MODE === 'true') {
             console.log(`[GoPay] TEST MODE ACTIVE. Bypassing gateway for order ${orderNumber}`);
