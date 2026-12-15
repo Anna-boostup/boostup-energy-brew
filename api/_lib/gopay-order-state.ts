@@ -127,6 +127,8 @@ export interface CancelUnpaidOrderInput {
     orderNumber: string;
     paymentId: string;
     gopayState: string;
+    /** Zákazník objednávku nahradil novou: stornovat i s ještě otevřenou platbou. */
+    resubmitted?: boolean;
 }
 
 /**
@@ -137,9 +139,11 @@ export interface CancelUnpaidOrderInput {
  */
 export async function cancelUnpaidGoPayOrder(
     supabaseAdmin: SupabaseLike,
-    { orderNumber, paymentId, gopayState }: CancelUnpaidOrderInput,
+    { orderNumber, paymentId, gopayState, resubmitted = false }: CancelUnpaidOrderInput,
 ): Promise<boolean> {
-    if (!isGoPayFinalUnpaidState(gopayState)) return false;
+    const allowed = isGoPayFinalUnpaidState(gopayState)
+        || (resubmitted && classifyGoPayPayment({ state: gopayState }) === 'unpaid');
+    if (!allowed) return false;
 
     const { data: order, error: fetchError } = await supabaseAdmin
         .from('orders')
@@ -162,7 +166,9 @@ export async function cancelUnpaidGoPayOrder(
             delivery_info: {
                 ...(order.delivery_info || {}),
                 autoCancelledAt: new Date().toISOString(),
-                autoCancelReason: gopayState === 'TIMEOUTED' ? 'gopay_timeouted' : 'gopay_canceled',
+                autoCancelReason: isGoPayFinalUnpaidState(gopayState)
+                    ? (gopayState === 'TIMEOUTED' ? 'gopay_timeouted' : 'gopay_canceled')
+                    : 'customer_resubmitted',
             },
         })
         .eq('id', orderNumber)
@@ -218,9 +224,11 @@ export async function cancelUnpaidGoPayOrder(
 }
 
 /**
- * Pojistka po stornu: když GoPay potvrdí zaplacení objednávky, která už je
- * stornovaná (zákazník dokončil platbu, kterou jsme mezitím v CRM zrušili),
- * vrátíme mu celou částku a necháme v CRM zprávu. Vrací true, pokud se o
+ * Pojistka proti platbě, kterou nikdo nečeká: GoPay potvrdí zaplacení
+ * - objednávky, která už je stornovaná (zákazník dokončil platbu, kterou jsme
+ *   mezitím zrušili), nebo
+ * - objednávky, která už je zaplacená jinou platbou (zákazník zaplatil dvakrát).
+ * Vrátíme mu celou částku a necháme v CRM zprávu. Vrací true, pokud se o
  * platbu postarala (zaplacenou objednávku pak už nezpracovávat).
  */
 export async function refundPaymentForCancelledOrder(
@@ -234,11 +242,15 @@ export async function refundPaymentForCancelledOrder(
         .eq('id', orderNumber)
         .maybeSingle();
     if (error) throw error;
-    if (!order || order.status !== 'cancelled') return false;
+    if (!order || order.status === 'pending') return false;
 
     const storedPaymentId = order.delivery_info?.gopayPaymentId;
-    if (storedPaymentId != null && String(storedPaymentId) !== String(paymentId)) return false;
-    if (order.delivery_info?.lateRefundedPaymentId === String(paymentId)) return true; // už vráceno
+    const isCancelled = order.status === 'cancelled';
+    const isOtherPayment = storedPaymentId != null && String(storedPaymentId) !== String(paymentId);
+    // Stornovaná: vracíme platbu této objednávky. Zaplacená: jen jinou, druhou platbu.
+    if (isCancelled ? isOtherPayment : !isOtherPayment) return false;
+    const refunded: string[] = (order.delivery_info?.refundedPaymentIds || []).map(String);
+    if (refunded.includes(String(paymentId))) return true; // už vráceno
 
     await refund(paymentId, amountMinor);
 
@@ -247,7 +259,7 @@ export async function refundPaymentForCancelledOrder(
         .update({
             delivery_info: {
                 ...(order.delivery_info || {}),
-                lateRefundedPaymentId: String(paymentId),
+                refundedPaymentIds: [...refunded, String(paymentId)],
                 lateRefundedAt: new Date().toISOString(),
             },
         })
@@ -257,11 +269,11 @@ export async function refundPaymentForCancelledOrder(
         await supabaseAdmin.from('messages').insert({
             from_email: 'gopay@boostup.cz',
             from_name: 'GoPay Platební Brána',
-            subject: `↩️ Platba vrácena: stornovaná objednávka ${orderNumber}`,
-            body_text: `Zákazník zaplatil už stornovanou objednávku ${orderNumber}. Platbu ${paymentId} (${amountMinor / 100} ${currency}) jsme automaticky vrátili celou.`,
-            body_html: `<p>Zákazník zaplatil už stornovanou objednávku <strong>${orderNumber}</strong>.</p><p>Platbu <strong>${paymentId}</strong> (${amountMinor / 100} ${currency}) jsme automaticky vrátili celou.</p>`,
+            subject: `↩️ Platba vrácena: ${isCancelled ? 'stornovaná' : 'už zaplacená'} objednávka ${orderNumber}`,
+            body_text: `Zákazník zaplatil ${isCancelled ? 'už stornovanou' : 'podruhé už zaplacenou'} objednávku ${orderNumber}. Platbu ${paymentId} (${amountMinor / 100} ${currency}) jsme automaticky vrátili celou.`,
+            body_html: `<p>Zákazník zaplatil ${isCancelled ? 'už stornovanou' : 'podruhé už zaplacenou'} objednávku <strong>${orderNumber}</strong>.</p><p>Platbu <strong>${paymentId}</strong> (${amountMinor / 100} ${currency}) jsme automaticky vrátili celou.</p>`,
             is_read: false,
-            metadata: { type: 'payment_refunded_after_cancel', orderNumber, paymentId, amount: amountMinor / 100 },
+            metadata: { type: isCancelled ? 'payment_refunded_after_cancel' : 'duplicate_payment_refunded', orderNumber, paymentId, amount: amountMinor / 100 },
         });
     } catch (msgErr) {
         console.error('[GoPay] Failed to log late refund message:', msgErr);

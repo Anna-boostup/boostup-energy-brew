@@ -113,6 +113,15 @@ describe('cancelUnpaidGoPayOrder', () => {
     expect(await cancelUnpaidGoPayOrder(db, { orderNumber: 'BUP1', paymentId: '123', gopayState: 'CREATED' })).toBe(false);
     expect(db.state.updates).toHaveLength(0);
   });
+
+  it('stornuje otevřenou platbu, když ji zákazník nahradil novou objednávkou', async () => {
+    const db = fakeSupabase(pendingOrder, { inventory: ['ginger'] });
+    expect(await cancelUnpaidGoPayOrder(db, { orderNumber: 'BUP1', paymentId: '123', gopayState: 'CREATED', resubmitted: true })).toBe(true);
+    expect(db.state.order!.delivery_info.autoCancelReason).toBe('customer_resubmitted');
+    // Zaplacenou ani autorizovanou platbu tak stornovat nejde
+    const paid = fakeSupabase(pendingOrder);
+    expect(await cancelUnpaidGoPayOrder(paid, { orderNumber: 'BUP1', paymentId: '123', gopayState: 'PAID', resubmitted: true })).toBe(false);
+  });
 });
 
 describe('refundPaymentForCancelledOrder', () => {
@@ -122,12 +131,22 @@ describe('refundPaymentForCancelledOrder', () => {
     const handled = await refundPaymentForCancelledOrder(db, { orderNumber: 'BUP1', paymentId: '123', amountMinor: 22900, currency: 'CZK' }, refund);
     expect(handled).toBe(true);
     expect(refund).toHaveBeenCalledWith('123', 22900);
-    expect(db.state.order!.delivery_info.lateRefundedPaymentId).toBe('123');
+    expect(db.state.order!.delivery_info.refundedPaymentIds).toEqual(['123']);
     expect(db.state.inserts[0].metadata.type).toBe('payment_refunded_after_cancel');
 
     // Opakovaná notifikace už peníze nevrací podruhé
     expect(await refundPaymentForCancelledOrder(db, { orderNumber: 'BUP1', paymentId: '123', amountMinor: 22900, currency: 'CZK' }, refund)).toBe(true);
     expect(refund).toHaveBeenCalledTimes(1);
+  });
+
+  it('vrátí druhou platbu už zaplacené objednávky, první nechá být', async () => {
+    const db = fakeSupabase({ ...pendingOrder, status: 'paid' });
+    const refund = vi.fn(async () => undefined);
+    expect(await refundPaymentForCancelledOrder(db, { orderNumber: 'BUP1', paymentId: '123', amountMinor: 100, currency: 'CZK' }, refund)).toBe(false);
+    expect(await refundPaymentForCancelledOrder(db, { orderNumber: 'BUP1', paymentId: '456', amountMinor: 100, currency: 'CZK' }, refund)).toBe(true);
+    expect(refund).toHaveBeenCalledOnce();
+    expect(refund).toHaveBeenCalledWith('456', 100);
+    expect(db.state.inserts[0].metadata.type).toBe('duplicate_payment_refunded');
   });
 
   it('čekající objednávku nechá na běžné zpracování', async () => {

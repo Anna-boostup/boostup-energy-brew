@@ -1,4 +1,5 @@
 import type { CartItem } from '@/context/CartContext';
+import type { Order } from '@/context/InventoryContext';
 
 /**
  * Košík, se kterým zákazník odešel na platební bránu. Pokladna košík před
@@ -9,6 +10,9 @@ export interface GatewayCheckoutSnapshot {
   provider: 'gopay' | 'stripe';
   paymentId?: string;
   items: CartItem[];
+  /** Původní objednávka a otisk pokladny: nezměněnou objednávku pak zaplatíme znovu pod stejným číslem. */
+  order?: Order;
+  signature?: string;
   savedAt: number;
 }
 
@@ -65,5 +69,19 @@ export async function fetchGoPayReturnStatus(
     return { result, gwUrl };
   } catch {
     return { result: 'unknown' };
+  }
+}
+
+/** Zákazník původní nezaplacenou objednávku nahradil novou: tu starou stornovat. */
+export async function abandonGatewayOrder(orderNumber: string, paymentId: string): Promise<void> {
+  try {
+    await fetch('/api/gopay-payment-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderNumber, id: paymentId, action: 'abandon' }),
+      keepalive: true,
+    });
+  } catch {
+    // Nevadí: původní objednávka se stornuje sama, až GoPay platba vyprší
   }
 }
