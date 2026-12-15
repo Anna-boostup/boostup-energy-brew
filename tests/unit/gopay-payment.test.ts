@@ -29,20 +29,19 @@ vi.mock('@supabase/supabase-js', () => ({
     from: vi.fn((table: string) => {
       if (table === 'orders') {
         return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              single: vi.fn(async () => ({
-                data: {
-                  id: 'ORDER-1',
-                  status: supabaseMockState.orderStatus,
-                  customer_email: 'saved@example.test',
-                  total: 308,
-                  delivery_info: { deliveryMethod: 'courier' },
-                },
-                error: null,
-              })),
-            })),
-          })),
+          select: vi.fn(() => {
+            const row = async () => ({
+              data: {
+                id: 'ORDER-1',
+                status: supabaseMockState.orderStatus,
+                customer_email: 'saved@example.test',
+                total: 308,
+                delivery_info: { deliveryMethod: 'courier' },
+              },
+              error: null,
+            });
+            return { eq: vi.fn(() => ({ single: vi.fn(row), maybeSingle: vi.fn(row) })) };
+          }),
           update: vi.fn((payload: Record<string, unknown>) => {
             supabaseMockState.updatedPayload = payload;
             const filters: Array<[string, unknown]> = [];
@@ -105,6 +104,7 @@ function mockOrder(paymentMethod: string, email: string) {
     currencyCode: 'CZK',
     country: 'CZ',
     order: {
+      status: supabaseMockState.orderStatus,
       customer_email: email,
       delivery_info: {
         paymentMethod,
@@ -162,21 +162,18 @@ it.each([
   }
 );
 
-it('does not store the GoPay payment ID on an order that is no longer pending', async () => {
+it('refuses to create a payment for an order that is no longer pending', async () => {
   vi.stubEnv('IS_TEST_MODE', 'false');
   vi.stubEnv('GOPAY_SHAREABLE_KEY', '');
   supabaseMockState.orderStatus = 'cancelled';
   mockOrder('card', 'saved@example.test');
-  vi.stubGlobal(
-    'fetch',
-    vi
-      .fn()
-      .mockResolvedValueOnce(Response.json({ access_token: 'test-token' }))
-      .mockResolvedValueOnce(Response.json({ id: 43, gw_url: 'https://checkout.gopay.com/' }))
-  );
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
 
   const res = await handler(createRequest());
-  expect(res.status).toBe(200);
+  expect(res.status).toBe(409);
+  expect((await res.json()).code).toBe('ORDER_NOT_PAYABLE');
+  expect(fetchMock).not.toHaveBeenCalled();
   expect(supabaseMockState.updates).toEqual([]);
 });
 
