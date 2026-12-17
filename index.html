@@ -106,9 +106,11 @@
     }
 
     window.addEventListener('error', function(event) {
-      if (event.target.tagName === 'SCRIPT' || event.target.tagName === 'LINK') {
-        // Log resource failures but do not inject UI, to avoid failing CI false-positives
-        console.warn('Resource Load Failure: Source: ' + (event.target.src || event.target.href));
+      var target = event.target;
+      if (target && target !== window && target.tagName) {
+        // Nenačtený zdroj (skript, styl, obrázek, video…): jen zalogovat, bez červeného okna.
+        // Tyto události nemají message, okno by ukazovalo jen „undefined“.
+        console.warn('Resource Load Failure: ' + target.tagName + ' ' + (target.currentSrc || target.src || target.href || ''));
       } else {
         injectEmergencyLog('Runtime Error', event.message + '\n' + (event.error ? event.error.stack : ''));
       }
