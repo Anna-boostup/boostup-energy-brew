@@ -100,9 +100,9 @@ const AccountOrders = () => {
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-2">
                                                 <Button size="sm" variant="outline" asChild>
-                                                    <Link to={`/odstoupeni-od-smlouvy?orderId=${order.id}&email=${encodeURIComponent(order.customer.email || '')}&name=${encodeURIComponent(order.customer.name || '')}&date=${encodeURIComponent(new Date(order.date).toLocaleDateString())}`}>
+                                                    <Link to="/odstoupeni-od-smlouvy" state={{ orderId: order.id, email: order.customer.email || '', name: order.customer.name || '' }}>
                                                         <Undo2 className="w-4 h-4 mr-2" />
-                                                        Vrátit
+                                                        Odstoupit od smlouvy
                                                     </Link>
                                                 </Button>
                                                 <Dialog>
@@ -147,12 +147,13 @@ const AccountOrders = () => {
                                     </Badge>
                                 </div>
 
-                                <div className="flex justify-between items-center pt-2 border-t">
+                                <div className="flex flex-wrap justify-between items-center gap-2 pt-2 border-t">
                                     <span className="font-bold text-lg">{formatPrice(order.total)}</span>
-                                    <div className="flex gap-2">
+                                    <div className="flex flex-wrap gap-2">
                                         <Button size="sm" variant="outline" asChild>
-                                            <Link to={`/odstoupeni-od-smlouvy?orderId=${order.id}&email=${encodeURIComponent(order.customer.email || '')}&name=${encodeURIComponent(order.customer.name || '')}&date=${encodeURIComponent(new Date(order.date).toLocaleDateString())}`}>
-                                                <Undo2 className="w-4 h-4" />
+                                            <Link to="/odstoupeni-od-smlouvy" state={{ orderId: order.id, email: order.customer.email || '', name: order.customer.name || '' }}>
+                                                <Undo2 className="w-4 h-4 mr-2" />
+                                                Odstoupit od smlouvy
                                             </Link>
                                         </Button>
                                         <Dialog>

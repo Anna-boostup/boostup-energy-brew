@@ -1,6 +1,7 @@
 import type React from "react";
 import { Link } from "react-router-dom";
 import { SEO } from "@/components/SEO";
+import { WithdrawalLink } from "@/components/WithdrawalLink";
 import "@/styles/boostup-home.css";
 
 export interface LegalPageProps {
@@ -65,6 +66,7 @@ export function LegalPage({ blocks, seoTitle, seoDescription, children }: LegalP
         </Link>
         {out}
         {children}
+        <WithdrawalLink className="mt-12" />
       </div>
     </main>
   );

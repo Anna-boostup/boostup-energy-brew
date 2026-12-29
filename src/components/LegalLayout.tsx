@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { SEO } from "@/components/SEO";
+import { WithdrawalLink } from "@/components/WithdrawalLink";
 import "@/styles/boostup-home.css";
 
 interface LegalLayoutProps {
@@ -37,6 +38,7 @@ const LegalLayout = ({ children, title, lastUpdated, seoTitle }: LegalLayoutProp
         >
           {children}
         </div>
+        <WithdrawalLink className="mt-12" />
       </div>
     </main>
   );

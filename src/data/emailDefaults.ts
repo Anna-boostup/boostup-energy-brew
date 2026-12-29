@@ -25,7 +25,7 @@ export const EMAIL_DEFAULTS: Record<string, EmailTemplateDefault> = {
 <div style="background:#f9fafb;padding:16px;border-radius:12px;margin:24px 0;border:1px solid #f3f4f6;">
     <p style="margin:0;font-size:16px;color:#4b5563"><strong>BOOSTUP SUPPLEMENTS S.R.O.</strong><br/>Chaloupkova 3002/1a<br/>Královo Pole, 612 00 Brno</p>
 </div>
-<p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Jakmile zásilku převezmeme a zkontrolujeme, budeme Vás informovat a peníze Vám zašleme zpět na uvedený účet.</p>
+<p style="margin:0 0 24px 0;font-size:16px;color:#4b5563">Peníze Vám vrátíme stejným způsobem, jakým jste platili, nebo na účet, který jste uvedli.</p>
 <p style="margin:0 0 0 0;font-size:16px;color:#4b5563">Děkujeme za spolupráci,<br/>Tým BoostUp</p>
         `
     },

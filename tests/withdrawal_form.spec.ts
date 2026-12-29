@@ -1,102 +1,68 @@
 import { test, expect } from './fixtures';
+import type { Page } from '@playwright/test';
 
-test.describe('Odstoupení od smlouvy - Elektronické podání', () => {
-  test('Předvyplnění formuláře přes URL parametry', async ({ page }) => {
-    // Navigace s parametry
+const fillRequired = async (page: Page) => {
+  await page.getByLabel('Jméno a příjmení').fill('Karel Testovací');
+  await page.getByLabel('Číslo objednávky').fill('ORDER-999');
+  await page.getByLabel('E-mail pro potvrzení').fill('karel@testovaci.cz');
+  await page.getByRole('button', { name: 'Pokračovat' }).click();
+};
+
+test.describe('Odstoupení od smlouvy', () => {
+  test('z patičky webu vede jednoznačné tlačítko', async ({ page }) => {
+    await page.goto('/');
+    const button = page.locator('footer').getByRole('link', { name: 'Odstoupit od smlouvy' }).last();
+    await button.scrollIntoViewIfNeeded();
+    await button.click();
+    await expect(page).toHaveURL(/\/odstoupeni-od-smlouvy$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Odstoupit od smlouvy' })).toBeVisible();
+  });
+
+  test('předvyplní údaje z odkazu v CRM', async ({ page }) => {
     await page.goto('/odstoupeni-od-smlouvy?orderId=TEST-123&email=test@example.com&name=Jan%20Novák&date=24.12.2025');
-
-    // Kontrola nadpisu
-    await expect(page.locator('h1').filter({ hasText: 'Oznámení o odstoupení' })).toBeVisible();
-
-    // Kontrola předvyplněných hodnot
-    const nameInput = page.locator('input[value="Jan Novák"]');
-    await expect(nameInput).toBeVisible();
-
-    const emailInput = page.locator('input[value="test@example.com"]');
-    await expect(emailInput).toBeVisible();
-
-    const orderIdInput = page.locator('input[value="TEST-123"]');
-    await expect(orderIdInput).toBeVisible();
-    
-    const dateInput = page.locator('input[value="24.12.2025"]');
-    await expect(dateInput).toBeVisible();
+    await expect(page.getByLabel('Jméno a příjmení')).toHaveValue('Jan Novák');
+    await expect(page.getByLabel('E-mail pro potvrzení')).toHaveValue('test@example.com');
+    await expect(page.getByLabel('Číslo objednávky')).toHaveValue('TEST-123');
   });
 
-  test('Úspěšné elektronické odeslání formuláře (mockované API)', async ({ page }) => {
-    await page.goto('/odstoupeni-od-smlouvy');
-
-    // Mock API volání
-    await page.route('/api/send-email', async (route) => {
-      const request = route.request();
-      expect(request.method()).toBe('POST');
-      
-      const postData = request.postDataJSON();
-      expect(postData.type).toBe('withdrawal_request');
-      expect(postData.customerName).toBe('Karel Testovací');
-      expect(postData.bankAccount).toBe('123456789/0100');
-      
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ message: 'Success' }),
-      });
+  test('odešle odstoupení až po potvrzení, stačí tři povinné údaje', async ({ page }) => {
+    const requests: Record<string, unknown>[] = [];
+    await page.route('**/api/send-email', async (route) => {
+      requests.push(route.request().postDataJSON());
+      await route.fulfill({ json: { success: true, confirmationSent: true, submittedAt: '2027-01-02T09:30:15.000Z' } });
+    });
+    const subscriptionActions: string[] = [];
+    await page.route('**/api/subscription-cancel-public', async (route) => {
+      subscriptionActions.push(route.request().postDataJSON().action);
+      await route.fulfill({ json: { found: true, isSubscriptionOrder: false, hasActiveSubscription: true } });
     });
 
-    // Vyplnění povinných polí
-    await page.locator('textarea[placeholder="Doplňte název zboží, případně množství..."]').fill('BoostUp Lemon 12-pack');
-    
-    // Pro vstupy nemáme id, takže použijeme okolní text
-    await page.locator('input').nth(0).fill('01.01.2026'); // orderDate
-    await page.locator('input').nth(1).fill('ORDER-999'); // orderId
-    await page.locator('input').nth(2).fill('03.01.2026'); // receiveDate
-    await page.locator('input').nth(3).fill('Karel Testovací'); // name
-    await page.locator('input').nth(4).fill('Testovací 123, 100 00 Praha'); // address
-    await page.locator('input').nth(5).fill('karel@testovaci.cz'); // email
-    await page.locator('input').nth(6).fill('123456789/0100'); // bank
-    await page.locator('input').nth(7).fill('V Praze'); // loc
-    await page.locator('input').nth(8).fill('04.01.2026'); // date
+    await page.goto('/odstoupeni-od-smlouvy');
+    await fillRequired(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Zkontrolujte údaje' })).toBeVisible();
+    expect(requests).toHaveLength(0);
 
-    // Kliknutí na odeslat
-    const submitBtn = page.locator('button', { hasText: 'Odeslat elektronicky' });
-    await submitBtn.click();
-
-    // Ověření success toastu
-    const toast = page.locator('.toast, [data-state="open"]').filter({ hasText: /Formulář odeslán/i });
-    await expect(toast).toBeVisible({ timeout: 5000 });
-
-    // Ověření, že se formulář vyčistil
-    await expect(page.locator('input').nth(3)).toHaveValue('');
-    await expect(page.locator('input').nth(6)).toHaveValue('');
+    await page.getByRole('button', { name: 'Potvrdit odstoupení od smlouvy' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Odstoupení jsme přijali' })).toBeVisible();
+    await expect(page.getByText('10:30:15')).toBeVisible();
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      type: 'withdrawal_request',
+      customerName: 'Karel Testovací',
+      orderId: 'ORDER-999',
+      customerEmail: 'karel@testovaci.cz',
+    });
+    // Běžná objednávka nesmí zrušit předplatné stejného zákazníka
+    await expect.poll(() => subscriptionActions).toEqual(['lookup']);
   });
 
-  test('Zobrazení chybového hlášení při selhání API', async ({ page }) => {
+  test('při selhání API zůstanou údaje a jde to zkusit znovu', async ({ page }) => {
+    await page.route('**/api/send-email', (route) => route.fulfill({ status: 500, json: { error: 'Server error' } }));
     await page.goto('/odstoupeni-od-smlouvy');
-
-    // Mock API volání - chyba 500
-    await page.route('/api/send-email', async (route) => {
-      await route.fulfill({
-        status: 500,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Server error' }),
-      });
-    });
-
-    await page.locator('textarea[placeholder="Doplňte název zboží, případně množství..."]').fill('Test zboží');
-    await page.locator('input').nth(0).fill('01.01.2026');
-    await page.locator('input').nth(1).fill('ORDER-999');
-    await page.locator('input').nth(2).fill('03.01.2026');
-    await page.locator('input').nth(3).fill('Karel Testovací');
-    await page.locator('input').nth(4).fill('Testovací 123');
-    await page.locator('input').nth(5).fill('karel@testovaci.cz');
-    await page.locator('input').nth(6).fill('123456789/0100');
-    await page.locator('input').nth(7).fill('Praha');
-    await page.locator('input').nth(8).fill('04.01.2026');
-
-    const submitBtn = page.locator('button', { hasText: 'Odeslat elektronicky' });
-    await submitBtn.click();
-
-    // Ověření chybového toastu
-    const toast = page.locator('.toast, [data-state="open"]').filter({ hasText: /Chyba při odesílání/i });
-    await expect(toast).toBeVisible({ timeout: 5000 });
+    await fillRequired(page);
+    await page.getByRole('button', { name: 'Potvrdit odstoupení od smlouvy' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'nepodařilo odeslat' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Potvrdit odstoupení od smlouvy' })).toBeEnabled();
+    await expect(page.getByText('ORDER-999').first()).toBeVisible();
   });
 });

@@ -37,7 +37,7 @@ const AccountHelp = () => {
             </Card>
 
             <Card icon={FileText} title="Odstoupení od smlouvy (14 dní)">
-                <p>Do 14 dnů máš právo odstoupit od smlouvy s vrácením peněz. Použij <Link to="/odstoupeni-od-smlouvy" className="text-primary underline">formulář pro odstoupení</Link>. U předplatného tím zároveň zastavíme i další platby.</p>
+                <p>Do 14 dnů máš právo odstoupit od smlouvy s vrácením peněz. Použij tlačítko <Link to="/odstoupeni-od-smlouvy" className="text-primary underline">Odstoupit od smlouvy</Link>, najdeš ho i u každé objednávky. U předplatného tím zároveň zastavíme i další platby.</p>
             </Card>
 
             <Card icon={Package} title="Objednávky">
