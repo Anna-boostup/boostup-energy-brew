@@ -7,6 +7,10 @@ import path from 'path';
 import { EMAIL_DEFAULTS } from '../src/data/emailDefaults.js';
 import { checkRateLimit } from './_rate-limit.js';
 import {
+    MAX_WITHDRAWALS_PER_HOUR,
+    WITHDRAWAL_RETURN_HTML,
+    appendToEmail,
+    buildWithdrawalNoticeHtml,
     buildWithdrawalSummaryHtml,
     escapeHtml,
     parseWithdrawal,
@@ -235,6 +239,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let heroImageUrl = '';
     let heroCid = '';
     let itemsHtml = ''; // For order confirmation CMS
+    let orderFooterHtml = ''; // Odkaz na odstoupení (a zrušení předplatného) pod textem objednávky
 
     // Try to fetch template from DB
     let dbTemplate = null;
@@ -422,7 +427,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             try {
                 const { data: ordSub } = await supabaseAdmin.from('orders').select('is_subscription_order').eq('id', orderNumber).maybeSingle();
                 const isSubOrder = !!(ordSub as any)?.is_subscription_order;
-                contentHtml += `<div style="margin-top:28px;padding-top:16px;border-top:1px solid #f3f4f6;font-size:12px;color:${COLORS.secondary};line-height:1.6"><p style="margin:0 0 6px 0">Do 14 dnů máš právo <a href="${BASE_URL}/odstoupeni-od-smlouvy?orderId=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(to)}" style="color:${COLORS.primary};font-weight:600">odstoupit od smlouvy</a>.</p>${isSubOrder ? `<p style="margin:0">Předplatné můžeš kdykoli <a href="${BASE_URL}/zruseni-predplatneho" style="color:${COLORS.primary};font-weight:600">zrušit zde</a>.</p>` : ''}</div>`;
+                orderFooterHtml = `<div style="margin-top:28px;padding-top:16px;border-top:1px solid #f3f4f6;font-size:12px;color:${COLORS.secondary};line-height:1.6"><p style="margin:0 0 6px 0">${buildWithdrawalNoticeHtml(BASE_URL, orderNumber)}</p>${isSubOrder ? `<p style="margin:0">Předplatné můžeš kdykoli <a href="${BASE_URL}/zruseni-predplatneho" style="color:${COLORS.primary};font-weight:600">zrušit zde</a>.</p>` : ''}</div>`;
+                contentHtml += orderFooterHtml;
             } catch (e) { /* odkazy jsou best-effort */ }
 
             // Store order confirmation in the messages table
@@ -462,7 +468,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             try {
                 const { data: ordSubShip } = await supabaseAdmin.from('orders').select('is_subscription_order').eq('id', orderNumber).maybeSingle();
                 const isSubShip = !!(ordSubShip as any)?.is_subscription_order;
-                contentHtml += `<div style="margin-top:28px;padding-top:16px;border-top:1px solid #f3f4f6;font-size:12px;color:${COLORS.secondary};line-height:1.6"><p style="margin:0 0 6px 0">Do 14 dnů od převzetí máš právo <a href="${BASE_URL}/odstoupeni-od-smlouvy?orderId=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(to)}" style="color:${COLORS.primary};font-weight:600">odstoupit od smlouvy</a>.</p>${isSubShip ? `<p style="margin:0">Předplatné můžeš kdykoli <a href="${BASE_URL}/zruseni-predplatneho" style="color:${COLORS.primary};font-weight:600">zrušit zde</a>.</p>` : ''}</div>`;
+                orderFooterHtml = `<div style="margin-top:28px;padding-top:16px;border-top:1px solid #f3f4f6;font-size:12px;color:${COLORS.secondary};line-height:1.6"><p style="margin:0 0 6px 0">${buildWithdrawalNoticeHtml(BASE_URL, orderNumber)}</p>${isSubShip ? `<p style="margin:0">Předplatné můžeš kdykoli <a href="${BASE_URL}/zruseni-predplatneho" style="color:${COLORS.primary};font-weight:600">zrušit zde</a>.</p>` : ''}</div>`;
+                contentHtml += orderFooterHtml;
             } catch (e) { /* odkazy jsou best-effort */ }
             break;
         }
@@ -525,8 +532,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 return res.status(400).json({ error: 'Invalid withdrawal request' });
             }
             const adminSubject = 'Nové odstoupení od kupní smlouvy 📄';
+            const email = withdrawal.customerEmail.toLowerCase();
+
+            // Ochrana proti zahlcení jedné schránky. Chyba databáze odstoupení nezastaví.
+            try {
+                const { count, error } = await supabaseAdmin
+                    .from('withdrawals')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('customer_email', email)
+                    .gte('submitted_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
+                if (error) throw error;
+                if ((count ?? 0) >= MAX_WITHDRAWALS_PER_HOUR) {
+                    return res.status(429).json({
+                        error: 'Z tohoto e-mailu už přišlo několik odstoupení. Další nám prosím pošlete na info@drinkboostup.cz.'
+                    });
+                }
+            } catch (err) {
+                console.error('Failed to check withdrawal limit:', err);
+            }
 
             // Nesoulad s objednávkou odstoupení nezastaví, jen na něj upozorníme obsluhu
+            let orderMatches = false;
             let orderNote = 'Objednávku se nepodařilo ověřit, zkontrolujte ji ručně.';
             try {
                 const { data: order, error: orderError } = await supabaseAdmin
@@ -536,9 +562,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                     .maybeSingle();
                 if (!orderError) {
                     const orderEmail = String((order as any)?.customer_email || '').toLowerCase();
+                    orderMatches = !!order && orderEmail === email;
                     orderNote = !order
                         ? 'Objednávka s tímto číslem v systému není, prověřte ji ručně.'
-                        : orderEmail === withdrawal.customerEmail.toLowerCase()
+                        : orderMatches
                             ? 'Číslo objednávky i e-mail souhlasí.'
                             : 'E-mail se liší od e-mailu v objednávce, ověřte totožnost zákazníka.';
                 }
@@ -552,8 +579,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 <p style="margin:0;font-size:14px;color:${COLORS.secondary}"><strong>Kontrola:</strong> ${orderNote}</p>
             `;
 
-            // Odstoupení nesmí zapadnout: musí projít aspoň zápis do zpráv, nebo e-mail obsluze
-            const [stored, notified] = await Promise.all([
+            // Odstoupení nesmí zapadnout: musí projít aspoň evidence, zápis do zpráv, nebo e-mail obsluze
+            const [recorded, stored, notified] = await Promise.all([
+                (async () => {
+                    const { error } = await supabaseAdmin.from('withdrawals').insert({
+                        order_id: orderMatches ? withdrawal.orderId : null,
+                        order_number: withdrawal.orderId,
+                        customer_name: withdrawal.customerName,
+                        customer_email: email,
+                        is_partial: withdrawal.isPartial,
+                        partial_note: withdrawal.partialNote || null,
+                        bank_account: withdrawal.bankAccount || null,
+                        submitted_at: withdrawal.submittedAt.toISOString()
+                    });
+                    if (error) throw error;
+                    return true;
+                })().catch((err) => {
+                    console.error('Failed to record withdrawal:', err);
+                    return false;
+                }),
                 (async () => {
                     const { error } = await supabaseAdmin.from('messages').insert({
                         from_email: withdrawal.customerEmail,
@@ -584,8 +628,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                     return false;
                 }),
             ]);
-            if (!stored && !notified) {
+            if (!recorded && !stored && !notified) {
                 return res.status(500).json({ error: 'Withdrawal request could not be recorded' });
+            }
+
+            // Jen příznak, stav objednávky mění obsluha v CRM (sklad, vrácení peněz)
+            if (orderMatches) {
+                try {
+                    const { error } = await supabaseAdmin
+                        .from('orders')
+                        .update({ withdrawal_requested_at: withdrawal.submittedAt.toISOString() })
+                        .eq('id', withdrawal.orderId)
+                        .is('withdrawal_requested_at', null);
+                    if (error) throw error;
+                } catch (err) {
+                    console.error('Failed to flag order withdrawal:', err);
+                }
             }
 
             // Potvrzení zákazníkovi: šablona z administrace, jinak výchozí text
@@ -634,12 +692,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         contentHtml = inlineQuillStyles(replacePlaceholders(baseContentHtml, templateData));
     }
 
+    // Šablona z administrace přepíše celý text, odkaz na odstoupení proto doplníme
+    if (orderFooterHtml && !contentHtml.includes(orderFooterHtml)) {
+        contentHtml = appendToEmail(contentHtml, orderFooterHtml);
+    }
+
     // Obsah prohlášení s datem a časem přidáváme vždy, i když ho upravená šablona nemá
     if (withdrawal) {
-        const summary = buildWithdrawalSummaryHtml(withdrawal);
-        contentHtml = contentHtml.includes('</body>')
-            ? contentHtml.replace('</body>', () => `${summary}</body>`)
-            : contentHtml + summary;
+        contentHtml = appendToEmail(contentHtml, buildWithdrawalSummaryHtml(withdrawal) + WITHDRAWAL_RETURN_HTML);
     }
 
     let emailHtml = '';

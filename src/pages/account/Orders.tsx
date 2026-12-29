@@ -10,6 +10,25 @@ import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { OrderDetailDialog, OrderType } from "@/components/orders/OrderDetailDialog";
 import { formatPrice } from "@/lib/utils";
 import { Link } from "react-router-dom";
+import { WITHDRAWAL_PATH } from "@/components/WithdrawalLink";
+
+// Datum doručení neznáme, tlačítko proto po 14 dnech neskrýváme. Lhůtu posoudí obsluha.
+const WITHDRAWABLE_STATUSES = ['paid', 'processing', 'shipped', 'completed'];
+
+const WithdrawOrderButton = ({ order }: { order: OrderType }) => {
+    if (!WITHDRAWABLE_STATUSES.includes(order.status)) return null;
+    return (
+        <Button size="sm" variant="outline" className="h-9" asChild>
+            <Link
+                to={`${WITHDRAWAL_PATH}?orderId=${encodeURIComponent(order.id)}`}
+                state={{ email: order.customer.email || '', name: order.customer.name || '' }}
+            >
+                <Undo2 className="w-4 h-4 mr-2" />
+                Odstoupit od smlouvy
+            </Link>
+        </Button>
+    );
+};
 
 const AccountOrders = () => {
     const { user } = useAuth();
@@ -99,12 +118,7 @@ const AccountOrders = () => {
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-2">
-                                                <Button size="sm" variant="outline" asChild>
-                                                    <Link to="/odstoupeni-od-smlouvy" state={{ orderId: order.id, email: order.customer.email || '', name: order.customer.name || '' }}>
-                                                        <Undo2 className="w-4 h-4 mr-2" />
-                                                        Odstoupit od smlouvy
-                                                    </Link>
-                                                </Button>
+                                                <WithdrawOrderButton order={order} />
                                                 <Dialog>
                                                     <DialogTrigger asChild>
                                                         <Button size="sm" variant="outline">
@@ -112,7 +126,7 @@ const AccountOrders = () => {
                                                             Zobrazit
                                                         </Button>
                                                     </DialogTrigger>
-                                                    <OrderDetailDialog order={order} />
+                                                    <OrderDetailDialog order={order} actions={<WithdrawOrderButton order={order} />} />
                                                 </Dialog>
                                             </div>
                                         </TableCell>
@@ -150,19 +164,14 @@ const AccountOrders = () => {
                                 <div className="flex flex-wrap justify-between items-center gap-2 pt-2 border-t">
                                     <span className="font-bold text-lg">{formatPrice(order.total)}</span>
                                     <div className="flex flex-wrap gap-2">
-                                        <Button size="sm" variant="outline" asChild>
-                                            <Link to="/odstoupeni-od-smlouvy" state={{ orderId: order.id, email: order.customer.email || '', name: order.customer.name || '' }}>
-                                                <Undo2 className="w-4 h-4 mr-2" />
-                                                Odstoupit od smlouvy
-                                            </Link>
-                                        </Button>
+                                        <WithdrawOrderButton order={order} />
                                         <Dialog>
                                             <DialogTrigger asChild>
                                                 <Button size="sm" variant="outline">
                                                     Detail
                                                 </Button>
                                             </DialogTrigger>
-                                            <OrderDetailDialog order={order} />
+                                            <OrderDetailDialog order={order} actions={<WithdrawOrderButton order={order} />} />
                                         </Dialog>
                                     </div>
                                 </div>

@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Printer, FileText, X, Package, Loader2 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
-import { useState, lazy, Suspense } from "react";
+import { useState, lazy, Suspense, type ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 import { useInventory } from "@/context/InventoryContext";
@@ -16,7 +16,7 @@ import { supabase } from "@/lib/supabase";
 
 export type OrderType = any;
 
-export const OrderDetailDialog = ({ order }: { order: any }) => {
+export const OrderDetailDialog = ({ order, actions }: { order: any; actions?: ReactNode }) => {
     const { content } = useContent();
     const { toast } = useToast();
     const { updateOrderPacketaInfo } = useInventory();
@@ -98,6 +98,7 @@ export const OrderDetailDialog = ({ order }: { order: any }) => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    {actions}
                     <Suspense fallback={null}>
                         <InvoiceModal order={order}>
                             <Button variant="outline" size="sm" className="h-9 gap-2 flex-1 sm:flex-initial justify-center">
