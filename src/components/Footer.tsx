@@ -103,7 +103,7 @@ const Footer = () => {
         {/* Bottom */}
         <div className="pt-12 border-t border-primary-foreground/10 flex flex-col md:flex-row justify-between items-center gap-8">
           <p className="text-primary-foreground/90 text-sm font-bold tracking-widest">
-            {content.bottom.copyright}
+            {content.bottom.copyright.replace(/© ?\d{4}/, `© ${new Date().getFullYear()}`)}
           </p>
           <div className="flex gap-8">
             <span className="text-primary-foreground/50 text-xs font-mono tracking-widest uppercase">

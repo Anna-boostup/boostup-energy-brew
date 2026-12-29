@@ -216,7 +216,7 @@ export function Footer() {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-bu-cream/15 py-7 text-xs leading-relaxed text-bu-cream/80">
-          <p>© 2024 BoostUp Supplements s.r.o. Všechna práva vyhrazena.</p>
+          <p>© {new Date().getFullYear()} BoostUp Supplements s.r.o. Všechna práva vyhrazena.</p>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <a className="hover:text-bu-lime" href="/obchodni-podminky">Obchodní podmínky</a>
             <a className="hover:text-bu-lime" href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a>

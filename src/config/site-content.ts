@@ -304,7 +304,7 @@ export const SITE_CONTENT = {
                     { label: "Upozornění", value: "Tento doplněk stravy nenahrazuje pestrou stravu. Obsahuje vysoké množství kofeinu (283 mg/100 ml). Výrobek není vhodný pro děti, těhotné a kojící ženy, pro osoby trpící srdečními onemocněními. V případě užívání léků na předpis se poraďte se svým lékařem. Uchovávejte mimo dosah dětí. Nepřekračujte doporučenou denní dávku. Spotřebujte ihned po otevření lahve." },
                     { label: "Skladování", value: "Skladujte na tmavém místě do 21 °C." },
                     { label: "Vyrobeno", value: "Vyrobeno v České republice." },
-                    { label: "Distributor", value: "Distributor: BoostUp Supplements s.r.o., Chaloupkova 3002/1A 612 00 Brno." },
+                    { label: "Distributor", value: "Distributor: BoostUp Supplements s.r.o., Chaloupkova 3002/1a, Královo Pole, 612 00 Brno." },
                     { label: "Minimální trvanlivost / číslo šarže", value: "Minimální trvanlivost do, číslo šarže:" }
                 ],
                 nutrition: [
@@ -355,7 +355,7 @@ export const SITE_CONTENT = {
                     { label: "Upozornění", value: "Tento doplněk stravy nenahrazuje pestrou stravu. Obsahuje vysoké množství kofeinu (283 mg/100 ml). Výrobek není vhodný pro děti, těhotné a kojící ženy, pro osoby trpící srdečními onemocněními. V případě užívání léků na předpis se poraďte se svým lékařem. Uchovávejte mimo dosah dětí. Nepřekračujte doporučenou denní dávku. Spotřebujte ihned po otevření lahve." },
                     { label: "Skladování", value: "Skladujte na tmavém místě do 21 °C." },
                     { label: "Vyrobeno", value: "Vyrobeno v České republice." },
-                    { label: "Distributor", value: "Distributor: BoostUp Supplements s.r.o., Chaloupkova 3002/1A 612 00 Brno." },
+                    { label: "Distributor", value: "Distributor: BoostUp Supplements s.r.o., Chaloupkova 3002/1a, Královo Pole, 612 00 Brno." },
                     { label: "Minimální trvanlivost / číslo šarže", value: "Minimální trvanlivost do, číslo šarže:" }
                 ],
                 nutrition: [
@@ -406,7 +406,7 @@ export const SITE_CONTENT = {
                     { label: "Upozornění", value: "Tento doplněk stravy nenahrazuje pestrou stravu. Obsahuje vysoké množství kofeinu (283 mg/100 ml). Výrobek není vhodný pro děti, těhotné a kojící ženy, pro osoby trpící srdečními onemocněními. V případě užívání léků na předpis se poraďte se svým lékařem. Uchovávejte mimo dosah dětí. Nepřekračujte doporučenou denní dávku. Spotřebujte ihned po otevření lahve." },
                     { label: "Skladování", value: "Skladujte na tmavém místě do 21 °C." },
                     { label: "Vyrobeno", value: "Vyrobeno v České republice." },
-                    { label: "Distributor", value: "Distributor: BoostUp Supplements s.r.o., Chaloupkova 3002/1A 612 00 Brno." },
+                    { label: "Distributor", value: "Distributor: BoostUp Supplements s.r.o., Chaloupkova 3002/1a, Královo Pole, 612 00 Brno." },
                     { label: "Minimální trvanlivost / číslo šarže", value: "Minimální trvanlivost do, číslo šarže:" }
                 ],
                 nutrition: [
