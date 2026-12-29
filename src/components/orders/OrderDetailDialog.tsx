@@ -16,7 +16,7 @@ import { supabase } from "@/lib/supabase";
 
 export type OrderType = any;
 
-export const OrderDetailDialog = ({ order, actions }: { order: any; actions?: ReactNode }) => {
+export const OrderDetailDialog = ({ order, actions, isAdmin = false }: { order: any; actions?: ReactNode; isAdmin?: boolean }) => {
     const { content } = useContent();
     const { toast } = useToast();
     const { updateOrderPacketaInfo } = useInventory();
@@ -113,7 +113,7 @@ export const OrderDetailDialog = ({ order, actions }: { order: any; actions?: Re
                         <span className="truncate">{content.admin.orders.detail.print}</span>
                     </Button>
 
-                    {order.delivery_info?.deliveryMethod === 'zasilkovna' && (
+                    {isAdmin && order.delivery_info?.deliveryMethod === 'zasilkovna' && (
                         <>
                             {order.packeta_barcode ? (
                                 <Button
