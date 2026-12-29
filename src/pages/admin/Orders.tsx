@@ -144,7 +144,7 @@ const MobileOrderCard = ({ order, onStatusChange }: { order: any, onStatusChange
                                 </TooltipProvider>
                             </div>
                         </DialogTrigger>
-                        <OrderDetailDialog order={order} />
+                        <OrderDetailDialog order={order} isAdmin />
                     </Dialog>
                     {order.status === 'pending' && (
                         <TooltipProvider delayDuration={200}>
@@ -399,7 +399,7 @@ const OrderTable = ({ data, selectedOrders, toggleOrderSelection, onStatusChange
                                                      </TooltipProvider>
                                                  </div>
                                              </DialogTrigger>
-                                             <OrderDetailDialog order={order} />
+                                             <OrderDetailDialog order={order} isAdmin />
                                          </Dialog>
 
                                          {order.status === 'pending' && (
