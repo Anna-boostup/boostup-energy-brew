@@ -56,6 +56,28 @@ test.describe('Odstoupení od smlouvy', () => {
     await expect.poll(() => subscriptionActions).toEqual(['lookup']);
   });
 
+  test('část objednávky s poznámkou a předvyplněné číslo z odkazu', async ({ page }) => {
+    let sent: Record<string, unknown> = {};
+    await page.route('**/api/send-email', async (route) => {
+      sent = route.request().postDataJSON();
+      await route.fulfill({ json: { success: true, confirmationSent: true, submittedAt: '2027-01-02T09:30:15.000Z' } });
+    });
+    await page.route('**/api/subscription-cancel-public', (route) => route.fulfill({ status: 404, json: {} }));
+    await page.goto('/odstoupeni-od-smlouvy?orderId=BUP42');
+    await expect(page.getByLabel('Číslo objednávky')).toHaveValue('BUP42');
+    await expect(page.getByLabel('Celá objednávka')).toBeChecked();
+    await expect(page.getByLabel('Které zboží vracíte?')).toHaveCount(0);
+    await page.getByLabel('Část objednávky').check();
+    await page.getByLabel('Které zboží vracíte?').fill('2 lahvičky');
+    await page.getByLabel('Jméno a příjmení').fill('Karel Testovací');
+    await page.getByLabel('E-mail pro potvrzení').fill('karel@testovaci.cz');
+    await page.getByRole('button', { name: 'Pokračovat' }).click();
+    await expect(page.getByText('2 lahvičky').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Potvrdit odstoupení od smlouvy' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Odstoupení jsme přijali' })).toBeVisible();
+    expect(sent).toMatchObject({ orderId: 'BUP42', isPartial: true, partialNote: '2 lahvičky', leaveBlank: '' });
+  });
+
   test('při selhání API zůstanou údaje a jde to zkusit znovu', async ({ page }) => {
     await page.route('**/api/send-email', (route) => route.fulfill({ status: 500, json: { error: 'Server error' } }));
     await page.goto('/odstoupeni-od-smlouvy');
