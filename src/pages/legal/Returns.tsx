@@ -1,8 +1,9 @@
+import { Link } from "react-router-dom";
 import LegalLayout from "@/components/LegalLayout";
 
 const Returns = () => {
     return (
-        <LegalLayout title="Reklamace a vrácení zboží" lastUpdated="17. února 2026">
+        <LegalLayout title="Reklamace a vrácení zboží" lastUpdated="29. prosince 2026">
             <h2>1. Odstoupení od smlouvy (Vrácení zboží)</h2>
             <p>
                 Jako spotřebitel máte právo odstoupit od smlouvy ve lhůtě <strong>14 dnů</strong> bez udání důvodu. Lhůta běží ode dne převzetí zboží.
@@ -11,10 +12,12 @@ const Returns = () => {
             </p>
             <div>
                 <p>
-                    Pro odstoupení od smlouvy nás prosím kontaktujte na emailu <a href="mailto:info@drinkboostup.cz">info@drinkboostup.cz</a>, kde se domluvíme na dalším postupu.
+                    Odstoupit můžete přímo na webu, bez registrace: použijte tlačítko <Link to="/odstoupeni-od-smlouvy">Odstoupit od smlouvy</Link>.
+                    Najdete ho v patičce webu, na konci této stránky a u objednávek ve svém účtu. Stačí jméno, číslo objednávky a e-mail,
+                    na který vám hned přijde potvrzení. Odstoupit můžete i e-mailem na <a href="mailto:info@drinkboostup.cz">info@drinkboostup.cz</a>.
                 </p>
                 <br />
-                <strong>Postup při reklamaci / vrácení:</strong>
+                <strong>Postup při reklamaci:</strong>
                 <ul className="list-disc pl-6 space-y-2 mt-4 text-muted-foreground">
                     <li>
                         <strong>Informujte nás:</strong> Napište nám na e-mail <a href="mailto:info@drinkboostup.cz">info@drinkboostup.cz</a> nebo zavolejte.

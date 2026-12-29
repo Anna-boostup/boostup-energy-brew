@@ -2,7 +2,7 @@ import { LegalPage } from "@/components/boostup/LegalPage";
 
 const BLOCKS: [string, string][] = [
   ["H1", "VŠEOBECNÉ OBCHODNÍ PODMÍNKY"],
-  ["P", "POSLEDNÍ AKTUALIZACE: 17. ÚNORA 2026"],
+  ["P", "POSLEDNÍ AKTUALIZACE: 29. PROSINCE 2026"],
   ["H2", "1. ÚVODNÍ USTANOVENÍ"],
   [
     "P",
@@ -34,7 +34,11 @@ const BLOCKS: [string, string][] = [
   ["H2", "6. ODSTOUPENÍ OD KUPNÍ SMLOUVY"],
   [
     "P",
-    "Kupující má právo odstoupit od kupní smlouvy ve lhůtě 14 dnů od převzetí zboží. Odstoupení od kupní smlouvy musí být prodávajícímu odesláno ve výše uvedené lhůtě e-mailem na info@drinkboostup.cz (v kopii na fakturace@drinkboostup.cz). Zboží musí být vráceno nepoužité a v původním neporušeném obalu (vzhledem k povaze doplňků stravy).",
+    "Kupující má právo odstoupit od kupní smlouvy ve lhůtě 14 dnů od převzetí zboží. Odstoupení musí být prodávajícímu odesláno ve výše uvedené lhůtě, a to online přes tlačítko „Odstoupit od smlouvy“, nebo e-mailem na info@drinkboostup.cz (v kopii na fakturace@drinkboostup.cz). Zboží musí být vráceno nepoužité a v původním neporušeném obalu (vzhledem k povaze doplňků stravy).",
+  ],
+  [
+    "P",
+    "Tlačítko „Odstoupit od smlouvy“ je v patičce úvodní stránky, na konci obchodních podmínek a u objednávek v uživatelském účtu. Není k němu potřeba registrace. Kupující vyplní jméno, číslo objednávky a e-mail a odstoupení potvrdí tlačítkem „Potvrdit odstoupení od smlouvy“. Prodávající mu bez zbytečného odkladu pošle e-mailem potvrzení s obsahem odstoupení a s datem a časem jeho odeslání.",
   ],
   ["H2", "7. PRÁVA Z VADNÉHO PLNĚNÍ (REKLAMACE)"],
   [
@@ -49,7 +53,7 @@ const BLOCKS: [string, string][] = [
   ["H2", "9. ZÁVĚREČNÁ USTANOVENÍ"],
   [
     "P",
-    "Pokud vztah založený kupní smlouvou obsahuje mezinárodní (zahraniční) prvek, pak strany sjednávají, že vztah se řídí českým právem. Tyto obchodní podmínky nabývají účinnosti dne 24. února 2026.",
+    "Pokud vztah založený kupní smlouvou obsahuje mezinárodní (zahraniční) prvek, pak strany sjednávají, že vztah se řídí českým právem. Tyto obchodní podmínky nabývají účinnosti dne 1. ledna 2027.",
   ],
 ];
 

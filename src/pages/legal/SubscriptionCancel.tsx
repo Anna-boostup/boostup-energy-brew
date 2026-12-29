@@ -146,7 +146,8 @@ const SubscriptionCancel = () => {
                     <p className="text-xs text-forest-deep/85">
                       Chcete <b>odstoupit od smlouvy do 14 dnů</b> (s vrácením peněz)? Použijte{" "}
                       <Link
-                        to={`/odstoupeni-od-smlouvy?orderId=${encodeURIComponent(orderId)}&email=${encodeURIComponent(email)}`}
+                        to="/odstoupeni-od-smlouvy"
+                        state={{ orderId, email }}
                         className="font-semibold underline underline-offset-4"
                       >
                         formulář pro odstoupení
