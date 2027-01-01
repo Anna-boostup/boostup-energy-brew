@@ -147,7 +147,7 @@ export function FinalCta() {
 
 const FOOT_COLS = [
   { t: "Navigace", l: [["Příchutě", "/#prichute"], ["Jak funguje", "/#kdy"], ["Složení", "/#slozeni"], ["Naše vize", "/#proc"], ["FAQ", "/#faq"], ["Pro firmy", "/#firmy"]] },
-  { t: "Podpora", l: [["VOP", "/obchodni-podminky"], ["Ochrana soukromí", "/ochrana-osobnich-udaju"], ["Cookies", "/cookies"], ["Doprava a platba", "/doprava-a-platba"]] },
+  { t: "Podpora", l: [["VOP", "/obchodni-podminky"], ["Ochrana soukromí", "/ochrana-osobnich-udaju"], ["Cookies", "/cookies"], ["Doprava a platba", "/doprava-a-platba"], ["Odstoupit od smlouvy", "/odstoupeni-od-smlouvy"]] },
 ];
 const SOCIAL = [
   ["Instagram", "https://www.instagram.com/drink_boost_up/"],
@@ -216,8 +216,9 @@ export function Footer() {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-bu-cream/15 py-7 text-xs leading-relaxed text-bu-cream/80">
-          <p>© 2024 BoostUp Supplements s.r.o. Všechna práva vyhrazena.</p>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <p>© {new Date().getFullYear()} BoostUp Supplements s.r.o. Všechna práva vyhrazena.</p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a className="inline-flex min-h-11 items-center rounded-full border-2 border-bu-lime px-5 text-sm font-bold text-bu-lime transition hover:bg-bu-lime hover:text-forest-deep" href="/odstoupeni-od-smlouvy">Odstoupit od smlouvy</a>
             <a className="hover:text-bu-lime" href="/obchodni-podminky">Obchodní podmínky</a>
             <a className="hover:text-bu-lime" href="/ochrana-osobnich-udaju">Ochrana osobních údajů</a>
           </div>

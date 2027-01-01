@@ -4,7 +4,7 @@ const RecurringPaymentTerms = () => {
     return (
         <LegalLayout
             title="Podmínky opakované platby"
-            lastUpdated="22. února 2026"
+            lastUpdated="29. prosince 2026"
             seoTitle="Podmínky opakované platby | BoostUp"
         >
             <p>
@@ -81,6 +81,10 @@ const RecurringPaymentTerms = () => {
                 Zákazník má právo odstoupit od smlouvy o předplatném bez udání důvodu ve lhůtě <strong>14 dnů</strong>
                 ode dne uzavření smlouvy (tj. ode dne první objednávky), pokud dosud nebylo zboží expedováno.
                 Po zahájení zásilky (expedici) zboží právo na odstoupení zaniká v souladu s § 1837 písm. a) občanského zákoníku.
+            </p>
+
+            <p>
+                Odstoupit může přímo na webu přes tlačítko <a href="/odstoupeni-od-smlouvy">Odstoupit od smlouvy</a>, bez registrace.
             </p>
 
             <h2>8. Ochrana osobních údajů</h2>

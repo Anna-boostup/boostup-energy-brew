@@ -510,7 +510,7 @@ const AdminDashboard = () => {
                                                             <Eye className="h-6 w-6" />
                                                         </Button>
                                                     </DialogTrigger>
-                                                    <OrderDetailDialog order={order} />
+                                                    <OrderDetailDialog order={order} isAdmin />
                                                 </Dialog>
                                                 
                                                 <InvoiceModal order={order}>

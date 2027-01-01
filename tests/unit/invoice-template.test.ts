@@ -69,10 +69,12 @@ describe("invoice-template & PDF generator", () => {
         expect(rendered).toContain("&lt;script&gt;");
     });
 
-    it("normalizes Czech diacritics and builds valid PDF bytes without WinAnsi crash", async () => {
-        expect(normalizePdfText("Řehoř Čermák — Žižkova ůň ďábel")).toBe(
-            "Rehor Cermak - Zizkova un dabel"
+    it("keeps Czech diacritics and replaces unsupported characters without crashing", async () => {
+        expect(normalizePdfText("Řehoř\u00a0Čermák — Žižkova ůň ďábel")).toBe(
+            "Řehoř Čermák — Žižkova ůň ďábel"
         );
+        expect(normalizePdfText("R\u030Cehor\u030C")).toBe("Řehoř");
+        expect(normalizePdfText("Nguyễn 🍋 京")).toBe("Nguyen");
         const pdfBytes = await buildInvoicePdf(sampleOrder, DEFAULT_INVOICE_TEMPLATE);
         expect(pdfBytes.byteLength).toBeGreaterThan(500);
         const header = new TextDecoder().decode(pdfBytes.slice(0, 5));
